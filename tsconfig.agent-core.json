@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "rootDir": "electron/agent/core",
+    "noEmit": true
+  },
+  "include": ["electron/agent/core/**/*.ts"]
+}

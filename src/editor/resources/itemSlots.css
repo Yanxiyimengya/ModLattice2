@@ -1,0 +1,104 @@
+/* Authentic Minecraft container slot + highlight layers.
+   High specificity keeps LatticeUI's subtle/pressed button styles from erasing
+   the recessed slot bevel or ::before sprite texture. */
+.item-slots .item-slot,
+:root .item-slots .item-slot.l-button,
+:root .item-slots .item-slot.l-button:enabled:hover,
+:root .item-slots .item-slot.l-button:enabled:active,
+:root .item-slots .item-slot.l-button[aria-pressed=true],
+:root .item-slots .item-slot.l-button[aria-pressed=true]:enabled:hover,
+:root .item-slots .item-slot.l-button:disabled {
+  position:relative; isolation:isolate; overflow:visible; border-radius:0; color:white; background:#8b8b8b;
+  box-shadow:inset var(--unit) var(--unit) #373737,inset calc(-1 * var(--unit)) calc(-1 * var(--unit)) white;
+  transition:none;
+}
+:root .item-slots .item-slot.l-button:disabled { opacity:.62; }
+
+/* Layer 1: recessed Minecraft container/slot.png (9-slice keeps 1-unit bevel on 26px outputs). */
+.item-slots .item-slot::before,
+:root .item-slots .item-slot.l-button::before,
+:root .item-slots .item-slot.l-button:enabled:is(:hover,:active)::before,
+:root .item-slots .item-slot.l-button[aria-pressed=true]::before,
+:root .item-slots .item-slot.l-button[aria-pressed=true]:enabled:is(:hover,:active)::before {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-2; opacity:1;
+  background:none; border-radius:0;
+  image-rendering:pixelated; border-image:var(--slot-sprite,none) 1 fill / var(--unit) stretch;
+}
+
+/* Storage uses the same recessed sprite with its own outline and overlay. */
+:root .storage.item-slots .item-slot.l-button::after {
+  content:""; position:absolute; inset:var(--unit); pointer-events:none; z-index:2;
+  border-radius:0; box-shadow:none; background:transparent; opacity:0; transition:none;
+}
+:root .storage.item-slots .item-slot.l-button:enabled:hover::after {
+  opacity:1; background:rgba(255,255,255,.32);
+  box-shadow:inset 0 0 0 max(1px,var(--unit)) rgba(255,255,255,.9);
+}
+:root .storage.item-slots .item-slot.l-button:enabled:active::after {
+  opacity:1; background:rgba(255,255,255,.26); box-shadow:inset 0 0 0 max(1px,var(--unit)) white;
+}
+:root .storage.item-slots .item-slot.l-button.over::after {
+  opacity:1; background:color-mix(in srgb,var(--l-accent) 26%,rgba(255,255,255,.22));
+  box-shadow:inset 0 0 0 max(2px,var(--unit)) var(--l-accent);
+}
+:root .storage.item-slots .item-slot.l-button:focus-visible:not([aria-pressed=true])::after {
+  opacity:1; box-shadow:inset 0 0 0 max(2px,var(--unit)) white;
+}
+.storage.item-slots .item-slot[aria-pressed=true] {
+  outline:clamp(2px,var(--unit),4px) solid var(--l-accent); outline-offset:-1px; z-index:2;
+}
+.storage.item-slots .item-slot:enabled:hover { z-index:3; }
+
+/* Keep highlights inside a single cell. The tint sits behind the icon, the frame in front. */
+:root .recipe-workspace.item-slots .item-slot.l-button {
+  --frame:transparent;
+  --tint:transparent;
+  --stroke:clamp(2px,var(--unit),4px);
+  --edge:transparent;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button:is(:enabled,:disabled)::after {
+  content:""; position:absolute; pointer-events:none; inset:0; border-radius:0; z-index:2;
+  opacity:1; background:none;
+  box-shadow:inset 0 0 0 var(--stroke) var(--frame),inset 0 0 0 calc(var(--stroke) + 1px) var(--edge);
+}
+.recipe-workspace.item-slots .item-slot > .slot-back {
+  position:absolute; pointer-events:none; inset:var(--unit); z-index:-1; background:var(--tint);
+}
+.recipe-workspace.item-slots .materials .item-slot:enabled:hover::before {
+  filter:brightness(1.32);
+}
+.recipe-workspace.item-slots .materials .item-slot[aria-pressed=true] .mark { z-index:3; }
+:root .recipe-workspace.item-slots .item-slot.l-button:enabled:hover {
+  --frame:white;
+  --tint:#ffffff4d;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button:is([aria-pressed=true],[data-current]) {
+  --frame:var(--l-accent);
+  --edge:#ffffffcf;
+  --tint:color-mix(in srgb,var(--l-accent) 28%,transparent);
+}
+:root .recipe-workspace.item-slots .item-slot.l-button:is([aria-pressed=true],[data-current]):hover {
+  --tint:#ffffff5c;
+  --edge:white;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button:focus-visible {
+  outline:2px dashed white; outline-offset:-5px; z-index:2;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button.problem {
+  --frame:var(--l-accent-amber);
+  --edge:#422a12;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button.problem[aria-pressed=true] {
+  --edge:white;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button.over {
+  --frame:#74f6bd;
+  --edge:#09553d;
+  --tint:#65ffbd66;
+}
+:root .recipe-workspace.item-slots .item-slot.l-button:enabled:active {
+  --tint:#ffffff73;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .recipe-workspace.item-slots .item-slot > .slot-back { transition:background-color 80ms ease-out; }
+}

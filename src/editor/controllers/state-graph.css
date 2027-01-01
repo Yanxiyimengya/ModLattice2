@@ -1,0 +1,22 @@
+.controller-graph { flex:1.1; min-height:157px; }
+.count { font:11px var(--l-mono); color:var(--l-text-2); }
+.body,.find-state button { background:transparent; border:0; padding:0; text-align:left; color:inherit; }
+.body { display:block; cursor:inherit; width:100%; font:13px var(--l-mono); }
+.body strong { display:flex; align-items:center; gap:7px; padding:0 16px; height:34px; border-radius:7px 7px 0 0;
+  background:color-mix(in srgb,var(--l-text-3) 17%,var(--l-surface)); }
+.body strong b,.body small,.socket-row span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.body strong i { width:7px; height:7px; flex:none; border-radius:50%; background:var(--l-accent); }
+.body strong .l-icon { margin-left:auto; color:var(--l-accent-amber); }
+.body:has(i) strong { background:color-mix(in srgb,var(--l-accent) 20%,var(--l-surface)); color:var(--l-accent); }
+.body small { display:block; height:25px; padding:0 15px; font:11px/25px var(--l-mono); color:var(--l-text-2); }
+.socket-row { display:flex; align-items:center; gap:7px; height:24px; padding:0 10px 0 13px; cursor:pointer; font-size:11px; color:var(--l-text-2); position:relative; border-top:1px solid var(--l-line); }
+.socket-row em { font:600 11px var(--l-mono); color:var(--l-text-3); }
+.socket-row span { flex:1; }
+.socket-row .l-icon { width:11px; }
+.socket-row:is(:hover,.hot) { background:var(--l-accent-soft); color:var(--l-text); }
+.socket-row.taken,.socket-row.taken em { color:var(--l-accent); }
+.socket-row.hot { color:var(--l-accent-amber); background:color-mix(in srgb,var(--l-accent-amber) 12%,transparent); }
+.socket-row:is(.hot,.invalid) em { color:var(--l-accent-amber); }
+.find-state { position:absolute; left:10px; top:8px; display:grid; width:min(255px,94%); max-height:calc(100% - 16px); overflow:auto; background:var(--l-surface); border:1px solid var(--l-line-strong); border-radius:7px; box-shadow:0 5px 15px #0003; padding:5px; gap:2px; }
+.find-state button { cursor:pointer; padding:6px 9px; border-radius:4px; font:12px var(--l-mono); }
+.find-state button:is(:hover,:first-of-type) { background:var(--l-accent-soft); }

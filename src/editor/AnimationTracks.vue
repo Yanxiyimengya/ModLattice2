@@ -1,0 +1,482 @@
+<script setup lang="ts">
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, watchEffect } from 'vue';
+import { LButton, LIcon, LMenu, LSelect, LTooltip } from 'lattice-ui';
+import { locale, t } from '../../electron/i18n';
+import { channels, roundTime, sampleClip, type Channel, type Key } from '../../electron/platforms/bedrock/animation';
+import { addressId, type AnimationEditor } from './animation/editor';
+import Preview from './Preview.vue';
+import TransportButton from './animation/TransportButton.vue';
+import TimeInput from './animation/TimeInput.vue';
+import StageTools from './voxel/StageTools.vue';
+import ToolButton from './voxel/ToolButton.vue';
+import type { ModelEditor } from './voxel/editor';
+import type { Tool } from './voxel/model';
+
+const { editor: e, workshop:m } = defineProps<{ editor: AnimationEditor; workshop:ModelEditor; session:string }>();
+defineEmits<{ source:[]; newMotion:[] }>();
+const preview=ref<InstanceType<typeof Preview>>();
+const collapsed=ref(false),solo=ref(false);
+const rows=computed(()=>solo.value&&e.bone?e.bones.filter(b=>b.name===e.bone):e.bones);
+function frameSelection(){preview.value?.home();m.focus++;}
+const viewSource=computed(()=>m.active?{
+  resource:m.path, model:m.path, modelId:m.id, material:m.texture, materialImage:m.pixelImage,
+  materialMethod:m.appearance?.method,
+}:{
+  resource:e.path,draft:e.draft,entity:e.target.actor,playerOnly:!e.target.path&&!e.target.actor,
+  model:e.target.path,modelId:e.target.id,material:e.target.texture,materialImage:m.pixelImage??e.target.image,
+  materialMethod:e.target.method,attachment:e.target.attachment,
+});
+const host = ref<HTMLElement>();
+const scroller = ref<HTMLElement>();
+const sheet = ref<HTMLElement>();
+const header = ref<HTMLElement>();
+const folded = ref(new Set<string>());
+const height = ref<number>();
+const zoom = ref(1);
+const width = ref(400);
+const offset = ref(0);
+let scrollY = 0;
+const topRow = ref(0);
+const pageRows = ref(12);
+const rowHeight = 26;
+const focusedBone = ref('');
+const grabbed = ref('');
+// Keep the full scroll range, bone names and channel labels. Only mount
+// markers within one overscan band of the viewport. A focused or grabbed
+// key must survive scrolling until the gesture has finished.
+const rowWindow = computed(() => {
+  const visible = new Set<string>();
+  let row=0;
+  const first=topRow.value-4, last=topRow.value+pageRows.value+4;
+  for (const b of rows.value) {
+    const end=row+(folded.value.has(b.name)?0:b.tracks.length);
+    if (end>=first && row<last || b.name===focusedBone.value || b.name===grabbed.value) visible.add(b.name);
+    row=end+1;
+  }
+  return visible;
+});
+function scroll() {
+  const el=scroller.value;
+  if (!el) return;
+  offset.value=el.scrollLeft;
+  scrollY=el.scrollTop;
+  topRow.value=Math.floor(scrollY/rowHeight);
+}
+const inset = 16;
+const pps = computed(() => Math.min(4000000 / e.range, Math.max(1,width.value - 2*inset) * zoom.value / e.range));
+const span = computed(() => e.range * pps.value + 2*inset);
+const x = (time:number) => inset + time * pps.value;
+// Scroll in bands to avoid re-patching each track for every pixel of pan.
+const band = computed(() => Math.floor(offset.value / 256));
+const keyWindow = computed(() => ({
+  start: ((band.value-1)*256-inset)/pps.value,
+  end: ((band.value+2)*256+width.value-inset)/pps.value,
+}));
+function visibleKeys(keys:Key[]) {
+  if (keys.length<64 || zoom.value<=1 || grabbed.value===keys[0].bone || focusedBone.value===keys[0].bone) return keys;
+  function lowerBound(t:number) {
+    let l=0,r=keys.length;
+    while (l<r) {
+      const mid=(l+r)>>>1;
+      if (keys[mid].time<t) l=mid+1;
+      else r=mid;
+    }
+    return l;
+  }
+  const {start,end}=keyWindow.value;
+  return keys.slice(lowerBound(start),lowerBound(end));
+}
+// Keep the moving cursor outside the scrollable track tree. An inherited custom property
+// on .sheet makes Chromium revisit every key and summary marker on every tick.
+const head = ref<HTMLElement>();
+watchEffect(() => {
+  if (head.value) head.value.style.transform = `translateX(${x(e.time)-offset.value}px)`;
+});
+const at = (pixel:number) => Math.max(0,Math.min(e.range, (pixel - inset) / pps.value));
+const interval = computed(() => {
+  const raw = 63 / pps.value;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  return ([1,2,5,10].find(n => n * unit >= raw) ?? 10) * unit;
+});
+const ticks = computed(() => {
+  const marks: number[] = [];
+  const start = Math.max(0,Math.floor((offset.value-inset) / pps.value / interval.value));
+  for (let i = 0; i < width.value/60 + 3; i++) {
+    const time = roundTime((i+start)*interval.value);
+    if (time <= e.range) marks.push(time);
+  }
+  return marks;
+});
+const menu = (bone:AnimationEditor['bones'][number]) => channels.map(id => ({id,label:t(`assets.${id}`),
+  disabled:e.locked || bone.tracks.some(tr => tr.channel === id)}));
+const clips = computed(() => {
+  const names=e.ids.map(id=>id.split('.').at(-1)!);
+  const unique=new Set<string>(), repeated=new Set<string>();
+  for(const name of names) (unique.has(name) ? repeated : unique).add(name);
+  return e.ids.map((value,i)=>({
+    value,label:repeated.has(names[i])?names[i]+' / '+value:names[i],
+  }));
+});
+const actions = computed(() => [
+  {id:'copy',label:t('commands.copy'),shortcut:'Ctrl+C',disabled:!e.keys.length},
+  {id:'cut',label:t('commands.cut'),shortcut:'Ctrl+X',disabled:!e.keys.length || e.locked},
+  {id:'paste',label:t('commands.paste'),shortcut:'Ctrl+V',disabled:!e.clipboard.length || e.locked},
+  {id:'selectAll',label:t('commands.selectAll'),shortcut:'Ctrl+A'},
+  {id:'delete',label:t('motion.delete'),shortcut:'Delete',disabled:!e.keys.length || e.locked},
+]);
+let resizeFrame = 0;
+let layoutFrame = 0;
+function resumeLayout() {
+  if (!layoutFrame) return;
+  cancelAnimationFrame(layoutFrame);
+  layoutFrame=0;
+  sheet.value?.style.removeProperty('content-visibility');
+}
+// The tab strip and resource tree both measure positions while Vue updates
+// the active document. Defer layout of the outgoing/incoming rows until
+// those measurements are finished, then reveal them before the same paint.
+watch(()=>e.path,(path,old)=>{
+  if (!old || !path || !sheet.value || layoutFrame) return;
+  sheet.value.style.contentVisibility='hidden';
+  layoutFrame=requestAnimationFrame(resumeLayout);
+},{flush:'sync'});
+let observer: ResizeObserver;
+let visibility: IntersectionObserver;
+function measure() {
+  if (scroller.value && header.value) {
+    width.value = Math.max(50,scroller.value.clientWidth - Math.ceil(header.value.getBoundingClientRect().width) - 1);
+    pageRows.value=Math.ceil(scroller.value.clientHeight/rowHeight);
+    scroll();
+  }
+}
+onMounted(() => {
+  // Scrollbar changes can resize the measured grid in the same layout pass.
+  observer = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(measure);
+  });
+  if (scroller.value) observer.observe(scroller.value);
+  visibility = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) e.pause(); });
+  visibility.observe(host.value!);
+  window.addEventListener('keydown', shortcut);
+});
+function suspend() {
+  resumeLayout();
+  cancel();
+  e.pause();
+  cancelAnimationFrame(resizeFrame);
+  window.removeEventListener('keydown',shortcut);
+}
+onActivated(() => window.addEventListener('keydown',shortcut));
+onDeactivated(suspend);
+onBeforeUnmount(() => {
+  suspend();
+  observer?.disconnect();
+  visibility?.disconnect();
+});
+watch(scroller,(el,old) => {
+  if (old) observer?.unobserve(old);
+  if (el) observer?.observe(el);
+  measure();
+}, {flush:'post'});
+watch([() => e.path, () => e.id], ([path],[old]) => {
+  if (path!==old) height.value=undefined;
+  folded.value.clear();
+  zoom.value = 1;
+  // Even a no-op scrollTo forces pending document layout during a tab change.
+  if (offset.value || scrollY) scroller.value?.scrollTo(0,0);
+  offset.value = topRow.value = scrollY = 0;
+  focusedBone.value='';
+});
+function shortcut(event:KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.altKey || (!e.clip&&!m.model) ||
+    document.querySelector('dialog[open], [role=menu]:not([inert])') ||
+    !(event.target instanceof Element) || event.target.closest('input,textarea,select,[contenteditable=true],.monaco-editor,.l-resource-picker') ||
+    !(event.target === document.body || event.target.closest('.animation-editor,.animation-inspector,.model-inspector'))) return;
+  const ctrl=event.ctrlKey||event.metaKey,letter=event.key.toLowerCase();
+  if(!ctrl&&!event.shiftKey) {
+    const shortcuts:Record<string,Tool>={q:'select',w:'position',e:'rotation',r:'scale',p:'pivot'};
+    const tool=shortcuts[letter];
+    if(tool && (tool!=='pivot'||m.active) && (tool!=='scale'||!m.active||m.cube)) {
+      m.choose(tool);event.preventDefault();return;
+    }
+  }
+  if(m.active) {
+    if(ctrl){
+      const map:Record<string,string>={c:'copy',x:'cut',v:'paste',a:'selectAll',d:'duplicate'};
+      if(!m.action(map[letter]))return;
+    }else if(letter==='delete'||letter==='backspace')m.action('delete');
+    else if(letter==='escape')m.pick();
+    else if(letter==='f')frameSelection();
+    else if(letter==='n'&&event.shiftKey)m.addBone();
+    else if(letter==='n')m.addCube();
+    else return;
+    event.preventDefault();return;
+  }
+  if (event.key === ' ' && event.target.closest('button') && !event.target.closest('[data-transport=play],[data-transport=pause]')) return;
+  if (event.ctrlKey || event.metaKey) {
+    if (event.shiftKey) return;
+    const map:Record<string,string> = { c:'copy',v:'paste',x:'cut',a:'selectAll' };
+    if (!e.action(map[event.key.toLowerCase()])) return;
+  } else switch (event.key) {
+    case ' ': if (!event.repeat) e.toggle(); break;
+    case 'Home': e.seek(0); break;
+    case 'End': e.seek(e.duration); break;
+    case 'ArrowLeft': event.shiftKey?e.jump(-1):e.step(-1); break;
+    case 'ArrowRight': event.shiftKey?e.jump(1):e.step(1); break;
+    case 'Delete': case 'Backspace': e.action('delete'); break;
+    case 'K': case 'k': e.add(); break;
+    case 'Escape': cancel(); e.selection=[]; break;
+    default: return;
+  }
+  event.preventDefault();
+}
+function fit() { zoom.value = 1; e.follow = true; scroller.value?.scrollTo({left:0}); }
+async function wheel(event:WheelEvent) {
+  const el = scroller.value!;
+  // Chromium can translate Shift+wheel into deltaX before dispatch.
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 26
+    : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientHeight : 1;
+  const dx = event.deltaX * unit, dy = event.deltaY * unit;
+  if (!event.ctrlKey) {
+    if (event.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+      e.follow = false;
+      el.scrollLeft += dx || dy;
+    } else el.scrollTop += dy;
+    return;
+  }
+  const next = Math.min(1024, Math.max(1, zoom.value * Math.exp(-(dy || dx) * .0028)));
+  if (next === zoom.value) return;
+  e.follow = false;
+  const anchor = Math.max(0, Math.min(width.value,event.clientX-header.value!.getBoundingClientRect().right));
+  const moment = (anchor + el.scrollLeft - inset) / pps.value;
+  zoom.value = next;
+  await nextTick();
+  if (el === scroller.value) el.scrollLeft = x(moment)-anchor;
+}
+watch(() => [e.time,e.follow,width.value], () => {
+  const el = scroller.value;
+  if (!el || !e.follow || zoom.value === 1) return;
+  const pos = x(e.time), margin = Math.min(width.value*.18,85);
+  if (pos > el.scrollLeft + width.value-margin) el.scrollLeft = pos-width.value+margin;
+  else if (pos < el.scrollLeft+inset) el.scrollLeft = pos-margin;
+});
+function selectBone(name:string) {
+  const tool=m.currentTool;
+  e.selectBone(name,tool==='select'||tool==='pivot'?undefined:tool);
+  const row = Array.from(host.value!.querySelectorAll<HTMLElement>('[data-bone]')).find(el => el.dataset.bone === name);
+  row?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function toggleFold(name:string) {
+  if (folded.value.has(name)) folded.value.delete(name);
+  else folded.value.add(name);
+}
+function insert(name:string, ch:Channel, at?:number) {
+  folded.value.delete(name);
+  e.add(name,ch,at);
+}
+function cursor(event:MouseEvent) {
+  const el = scroller.value!;
+  return e.snapped(at(el.scrollLeft+event.clientX-el.getBoundingClientRect().left-header.value!.offsetWidth));
+}
+function scrubLane(event:PointerEvent, bone:string, channel?:Channel) {
+  // Scrub through the transparent line, without covering keys in its path.
+  const local = event.clientX - header.value!.getBoundingClientRect().right + scroller.value!.scrollLeft;
+  if (Math.abs(local-x(e.time)) > 5.5) e.selectBone(bone,channel);
+  begin(event,'scrub');
+}
+type Gesture = { element:HTMLElement; type:'resize'|'scrub'|'key'; id:number; x:number; y:number; height:number; scroll:number; key?:Key; revision:unknown };
+let gesture: Gesture | undefined;
+const delta = ref(0);
+const selected = (k:Key) => e.selectedIds.size>0 && e.selectedIds.has(addressId(k));
+// A new selection only invalidates the previous and next sets of bones.
+// Keep the full selectedIds dependency on those rows, including multi-select.
+const selectedBones = computed(() => new Set(e.selection.map(k => k.bone)));
+// Drag a temporary projection, keeping the Monaco draft unchanged until drop.
+// A conflicting destination shows the original pose and a red key, never a
+// preview that silently replaces the stationary key.
+const projection = computed(() => {
+  if (!delta.value || !e.clip) return;
+  const tracks = e.clip.tracks.map(tr => {
+    if (!tr.keys.some(selected)) return tr;
+    const keys = tr.keys.map(k => selected(k) ? {...k,time:roundTime(k.time+delta.value)} : k);
+    keys.sort((a,b) => a.time-b.time);
+    return {...tr,keys};
+  });
+  if (tracks.some(tr => tr.keys.some((k,i) => k.time<0 || (i>0 && tr.keys[i-1].time===k.time)))) return {conflict:true};
+  return {conflict:false,pose:sampleClip({...e.clip,tracks},e.time,e.context).pose};
+});
+// The viewport subscribes to samples directly. A clock tick shouldn't rebuild
+// the transport, menus, ruler or the per-bone memo dependency arrays.
+const pose = () => e.livePose ?? projection.value?.pose ?? e.sample.pose;
+function setBones(next:AnimationEditor['skeleton']) {
+  if (next.length!==e.skeleton.length || next.some((b,i) =>
+    b.name!==e.skeleton[i].name || b.parent!==e.skeleton[i].parent)) e.skeleton=next;
+}
+function begin(event:PointerEvent,type:Gesture['type'],k?:Key) {
+  if (event.button !== 0 || gesture || !e.clip) return;
+  const el = scroller.value!;
+  const timeline = el.parentElement!;
+  if (k && (event.ctrlKey || event.metaKey || event.shiftKey || !selected(k))) {
+    e.selectKey(k,event.ctrlKey || event.metaKey,event.shiftKey);
+    if (!selected(k)) return;
+  } else if (k) e.seek(k.time,false);
+  else if (type === 'scrub') e.seek(cursor(event),false);
+  host.value!.focus({preventScroll:true});
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  grabbed.value=k?.bone ?? '';
+  gesture = { type, element:event.currentTarget as HTMLElement, id:event.pointerId, x:event.clientX, y:event.clientY, height:timeline.offsetHeight,
+    scroll:el.scrollLeft, key:k, revision:e.clip };
+}
+function move(event:PointerEvent) {
+  const g = gesture;
+  if (!g || g.id !== event.pointerId) return;
+  if (g.revision !== e.clip) return cancel();
+  const el = scroller.value!;
+  if (g.type === 'resize') {
+    height.value = Math.max(110,Math.min(host.value!.clientHeight-105,g.height+g.y-event.clientY));
+  } else if (g.type === 'scrub') e.seek(cursor(event),false);
+  else if (g.key && !e.locked) {
+    const diff = (event.clientX-g.x + el.scrollLeft-g.scroll) / pps.value;
+    if (Math.abs(diff*pps.value) < 3) delta.value = 0;
+    else delta.value = roundTime(e.snapped(g.key.time+diff)-g.key.time);
+  }
+}
+function cancel() {
+  const g = gesture;
+  gesture = undefined;
+  grabbed.value='';
+  delta.value = 0;
+  if (g?.element.hasPointerCapture(g.id)) g.element.releasePointerCapture(g.id);
+}
+watch([() => e.clip, () => e.locked], cancel);
+function commitInput(event: PointerEvent) {
+  const input = document.activeElement;
+  if (input instanceof HTMLInputElement && input !== event.target &&
+      input.closest('.animation-inspector,.animation-editor,.model-inspector')) input.blur();
+}
+function finish(event:PointerEvent) {
+  if (gesture?.id !== event.pointerId) return;
+  if (delta.value && gesture.revision === e.clip) e.shift(delta.value);
+  else if (gesture.key && !event.ctrlKey && !event.metaKey && !event.shiftKey && e.keys.length>1) e.selectKey(gesture.key);
+  cancel();
+}
+</script>
+
+<template>
+  <section ref="host" class="animation-editor" :class="{'model-editor':m.active}" tabindex="-1" :aria-label="t(m.active?'voxel.edit':'motion.clip')"
+           @pointerdown.capture="commitInput" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel">
+    <KeepAlive>
+      <Preview v-if="m.active||e.clip" ref="preview" :session="session" v-bind="viewSource" :standalone="false"
+               :tools="m.stage" :motion-pose="m.active?undefined:pose" :selected-bone="e.bone"
+               @bones="setBones" @select-bone="selectBone" @perspective="e.perspective = $event">
+        <StageTools v-if="m.stage" :editor="m" :can-edit="e.target.kind==='model'&&!!e.target.path&&!e.target.path.startsWith('@')"
+          @new-motion="$emit('newMotion')" @focus="frameSelection"/>
+      </Preview>
+    </KeepAlive>
+    <template v-if="e.clip">
+      <div v-show="!collapsed" class="timeline-resize" role="separator" aria-orientation="horizontal" :aria-label="t('motion.resize')"
+           @pointerdown.prevent="begin($event,'resize')" @dblclick="height = undefined"></div>
+      <section class="timeline" :class="{collapsed}" :style="{height:height&&!collapsed ? height+'px' : undefined}" :aria-label="t('motion.timeline')">
+        <div class="transport">
+          <ToolButton :name="collapsed?'up':'down'" :label="t(collapsed?'voxel.expand':'voxel.collapse')" @click="collapsed=!collapsed"/>
+          <LSelect class="clip-picker" :model-value="e.id" :label="t('motion.clip')" :title="e.id" :options="clips"
+                   @update:model-value="e.choice=$event"/>
+          <LTooltip :text="t('motion.newClip')">
+            <LButton variant="subtle" icon="plus" icon-only :label="t('motion.newClip')" :disabled="e.locked" @click="e.newClip"/>
+          </LTooltip>
+          <span class="divider"/>
+          <TransportButton name="first" :label="t('motion.first')" @click="e.seek(0)"/>
+          <ToolButton class="key-jump" name="before" :label="t('voxel.before')+' · Shift+←'" @click="e.jump(-1)"/>
+          <TransportButton name="prev" :label="t('motion.prev')" @click="e.step(-1)"/>
+          <TransportButton :name="e.playing?'pause':'play'" :label="t(e.playing?'motion.pause':'motion.play')" :disabled="e.rate===0" @click="e.toggle"/>
+          <TransportButton name="stop" :label="t('motion.stop')" @click="e.seek(0)"/>
+          <TransportButton name="next" :label="t('motion.next')" @click="e.step(1)"/>
+          <ToolButton class="key-jump" name="after" :label="t('voxel.after')+' · Shift+→'" @click="e.jump(1)"/>
+          <TransportButton name="last" :label="t('motion.last')" @click="e.seek(e.duration)"/>
+          <TransportButton name="loop" :label="t('motion.loop')" :active="e.clip.loop===true" :disabled="e.locked" @click="e.field('loop',e.clip.loop!==true)"/>
+          <TimeInput :editor="e"/>
+          <small>/ {{ t('motion.seconds',{time:+e.duration.toFixed(4)}) }}</small>
+          <span class="spacer"/>
+          <ToolButton name="track" :label="t('voxel.focusTrack')" :active="solo" :disabled="!e.bone&&!solo" @click="solo=!solo"/>
+          <TransportButton name="snap" :active="e.snap" :label="t('motion.snap')" @click="e.snap=!e.snap"/>
+          <TransportButton name="follow" :active="e.follow" :label="t('motion.follow')" @click="e.follow=!e.follow"/>
+          <TransportButton name="fit" :label="t('motion.fit')" @click="fit"/>
+          <span class="divider"/>
+          <TransportButton name="add" :disabled="!e.bone || e.locked" :label="t('motion.add')" @click="insert(e.bone,e.channel)"/>
+          <LMenu :items="actions" :label="t('motion.tools')" @select="e.action">
+            <template #trigger="{toggle}">
+              <LButton variant="subtle" icon="more" icon-only :label="t('motion.tools')" @click="toggle"/>
+            </template>
+          </LMenu>
+        </div>
+        <div ref="scroller" class="lanes" :data-zoom="zoom" role="region" tabindex="0"
+             :aria-label="t('motion.tracks')" :aria-description="t('motion.zoom')" @wheel.prevent.stop="wheel" @scroll="scroll"
+             @pointerdown.self="e.follow=false">
+          <div ref="sheet" class="sheet" @pointerdown.self.prevent="begin($event,'scrub')" :style="{'--span':span+'px','--interval':(interval*pps)+'px','--end':x(e.duration)+'px'}">
+            <div class="ruler-row">
+              <div ref="header" class="tree-cell tree-head">
+                <span>{{ t('motion.tracks') }}</span>
+                <LTooltip :text="t('motion.zoom')"><LIcon name="info"/></LTooltip>
+              </div>
+              <div class="ruler" @pointerdown.prevent="begin($event,'scrub')">
+                <span v-for="mark in ticks" :key="mark" :style="{left:x(mark)+'px'}">{{ mark }}</span>
+              </div>
+            </div>
+            <!-- Only the ruler and playhead need updating during playback. -->
+            <template v-for="b in rows" :key="b.name"
+                      v-memo="[b, e.bone === b.name, e.bone === b.name && e.channel,
+                               selectedBones.has(b.name) && e.selectedIds, selectedBones.has(b.name) && delta,
+                               folded.has(b.name), rowWindow.has(b.name), e.locked, pps, locale(),
+                               rowWindow.has(b.name) && keyWindow, grabbed===b.name, focusedBone===b.name]">
+              <div class="bone-row" :class="{chosen:e.bone===b.name}" :data-bone="b.name">
+                <div class="tree-cell">
+                  <LButton variant="subtle" icon-only :icon="folded.has(b.name) ? 'chevronRight' : 'chevronDown'"
+                           :label="t('motion.fold')" :style="{visibility:b.tracks.length?'visible':'hidden'}" @click="toggleFold(b.name)"/>
+                  <button class="bone-name" :class="{missing:b.missing}" :title="b.name" @click="e.selectBone(b.name)" @dblclick="toggleFold(b.name)">
+                    <LIcon v-if="b.missing" name="alert"/>{{ b.name }}
+                  </button>
+                  <LMenu :items="menu(b)" :label="t('motion.addTrack')" @select="insert(b.name,$event as Channel)">
+                    <template #trigger="{toggle}"><LButton variant="subtle" icon-only icon="plus" :label="t('motion.addTrack')" :disabled="e.locked" @click="toggle"/></template>
+                  </LMenu>
+                </div>
+                <div class="lane" :class="{offscreen:!rowWindow.has(b.name)}" @pointerdown.prevent="scrubLane($event,b.name)">
+                  <template v-if="rowWindow.has(b.name)">
+                    <i v-for="k in new Set(b.tracks.flatMap(tr=>visibleKeys(tr.keys).map(k=>k.time)))" :key="k" class="summary" :style="{left:x(k)+'px'}"/>
+                  </template>
+                </div>
+              </div>
+              <template v-if="!folded.has(b.name)">
+                <div v-for="tr in b.tracks" :key="tr.channel" class="track" :data-channel="tr.channel" :class="{current:e.channel===tr.channel && e.bone===tr.bone}">
+                  <div class="tree-cell">
+                    <button class="channel" @click="e.selectBone(tr.bone,tr.channel)">{{ t(`assets.${tr.channel}`) }}</button>
+                    <TransportButton name="add" :disabled="e.locked || !tr.editable" :label="t('motion.add')" @click="insert(tr.bone,tr.channel)"/>
+                  </div>
+                  <div class="lane" :class="{offscreen:!rowWindow.has(b.name)}" @pointerdown.prevent="scrubLane($event,tr.bone,tr.channel)"
+                       @focusin="focusedBone=b.name" @focusout="focusedBone=''"
+                       @dblclick.self="insert(tr.bone,tr.channel,cursor($event))">
+                    <button v-for="k in rowWindow.has(b.name) ? visibleKeys(tr.keys) : []" :key="k.time" class="keyframe" :aria-pressed="selected(k)" :data-conflict="selected(k) && projection?.conflict" :data-time="k.time"
+                            :aria-label="tr.bone+' / '+t(`assets.${tr.channel}`)+' / '+t('motion.seconds',{time:k.time})" :title="t('motion.seconds',{time:k.time})+' / '+t('motion.drag')"
+                            :style="{left:x(k.time+(selected(k)?delta:0))+'px'}"
+                            @pointerdown.stop.prevent="begin($event,'key',k)" @click.stop="!$event.detail && e.selectKey(k)" @dblclick.stop>
+                      <i/><span v-if="delta && selected(k)">{{ roundTime(k.time+delta) }}</span>
+                    </button>
+                  </div>
+                </div>
+              </template>
+            </template>
+          </div>
+        </div>
+        <div class="cursor-layer" aria-hidden="true" :style="{width:width+'px'}">
+          <div ref="head" class="playhead"><div class="playhead-cap"/></div>
+        </div>
+      </section>
+    </template>
+    <div v-else-if="!m.active" class="invalid-item">
+      <p>{{ t('assets.badClip') }}</p>
+      <LButton v-if="e.source && !e.ids.length" @click="e.newClip">{{ t('motion.newClip') }}</LButton>
+      <LButton @click="$emit('source')">{{ t('workbench.source') }}</LButton>
+    </div>
+  </section>
+</template>
+<style scoped src="./animation/timeline.css"></style>

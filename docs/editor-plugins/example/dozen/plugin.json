@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "id": "example.dozen",
+  "version": "1.0.0",
+  "permissions": ["item.readStackSize", "item.suggestStackSize"],
+  "imports": {
+    "@example/limits": { "provider": "example.limits", "version": "1.0.0" }
+  },
+  "contributes": {
+    "commands": [
+      { "id": "dozen", "title": "堆叠上限 ≤ 12", "when": { "kind": "item" }, "entry": "command.js" }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "codex",
+    "label": "Codex",
+    "executable": "codex",
+    "npmEntry": "@openai/codex/bin/codex.js",
+    "windowsPackage": "OpenAI.Codex",
+    "windowsEntry": "app/resources/codex.exe",
+    "install": ["mcp", "add", "{name}", "--", "{command}", "{args}"],
+    "inspect": ["mcp", "get", "{name}", "--json"],
+    "transportField": "transport",
+    "remove": ["mcp", "remove", "{name}"]
+  }
+]

@@ -1,0 +1,173 @@
+.ml-agent .reply-text {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.reply-text .reply-literal { white-space: pre-wrap; }
+.reply-text .reply-summary {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: 100%;
+  padding: 2px 0;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+.reply-text .reply-summary span { margin-left: auto; font-size: 11px; text-align: right; }
+.reply-text .reply-summary:hover { color: var(--l-accent); }
+.reply-text .reply-excerpt { color: var(--l-text); }
+.reply-text :is(.reply-summary, .image-source, .image-note) svg { width: 13px; height: 13px; }
+.reply-body :where(p, ul, ol, blockquote, details, .reply-code, .reply-table, .reply-equation) {
+  margin: 8px 0;
+}
+.reply-body :where(h1, h2, h3, h4, h5, h6) {
+  margin: 13px 0 5px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.reply-body :where(h1, h2) { font-size: 15px; }
+.reply-body h3 { font-size: 14px; }
+.reply-body :where(ul, ol) { padding-inline-start: 1.55em; }
+.reply-body li + li { margin-top: 3px; }
+.reply-body li :where(ul, ol) { margin: 3px 0; }
+.reply-body li::marker { color: var(--muted); }
+.reply-body blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--l-line-strong);
+  color: var(--muted);
+}
+.reply-body hr { margin: 12px 0; border: 0; border-top: 1px solid var(--l-line); }
+.reply-body details { border-left: 2px solid var(--l-line-strong); padding-left: 9px; }
+.reply-body summary { font-size: 12px; }
+.reply-body small:not(.image-source small) { display: inline; }
+.reply-body mark { background: var(--tint); color: var(--l-text); }
+.reply-body :where(a) {
+  color: var(--l-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.reply-body a:hover { color: var(--l-text); }
+.reply-body :is(a, summary, [tabindex]):focus-visible { outline: 1px solid var(--l-accent); outline-offset: -1px; }
+.reply-body :is(kbd, :not(pre) > code) {
+  padding: 1px 4px;
+  font: 12px/1.6 var(--l-mono);
+  border-radius: 4px;
+  color: var(--l-text);
+  background: var(--wash);
+  box-decoration-break: clone;
+}
+.reply-body kbd { border: 1px solid var(--l-line-strong); }
+.reply-body :is(.reply-table, .reply-code, .image-source),
+.ml-agent .reply-code {
+  border: 1px solid var(--l-line);
+  border-radius: 6px;
+  overflow: hidden;
+  max-width: 100%;
+}
+.reply-body .reply-table { overflow: auto; max-height: 330px; }
+.reply-body table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.reply-body :is(th, td) {
+  padding: 5px 8px;
+  min-width: 4em;
+  max-width: 22em;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  border-bottom: 1px solid var(--l-line);
+}
+.reply-body thead th { position: sticky; top: 0; z-index: 1; background: var(--l-bg); }
+.reply-body :is(th, td):not([align]) { text-align: left; }
+.reply-body :is(th, td) + :is(th, td) { border-left: 1px solid var(--l-line); }
+.reply-body tbody:last-child tr:last-child td { border-bottom: 0; }
+.reply-body tbody tr:hover { background: var(--wash); }
+.reply-body th { font-weight: 600; }
+.ml-agent .reply-code { background: var(--l-bg); }
+.ml-agent .reply-code .code-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 1px 3px 1px 9px;
+  border-bottom: 1px solid var(--l-line);
+  user-select: none;
+}
+.ml-agent .reply-code .code-bar > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-agent .reply-code .code-bar svg { width: 13px; height: 13px; }
+.ml-agent .reply-code pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  max-height: 300px;
+  white-space: pre;
+  tab-size: 2;
+  font: 12px/1.6 var(--l-mono);
+}
+.ml-agent .reply-code pre code { font: inherit; }
+.ml-agent .reply-code.thinking-code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.62;
+  color: var(--muted);
+  max-height: 260px;
+}
+.reply-code :is(.hljs-attr, .hljs-title, .hljs-name, .hljs-selector-tag) { color: var(--l-accent-steel); }
+.reply-code :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: var(--l-accent-teal); }
+.reply-code :is(.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-meta) { color: var(--l-accent-violet); }
+.reply-code :is(.hljs-number, .hljs-variable, .hljs-type, .hljs-attribute) { color: var(--l-accent-amber); }
+.reply-code .hljs-deletion { color: var(--l-accent-rose); }
+.reply-code .hljs-comment { color: var(--muted); font-style: italic; }
+.reply-body .reply-equation, .reply-body .reply-math {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+.reply-body .reply-math { display: inline-block; padding-block: 2px; margin-block: -2px; }
+.reply-body .reply-equation { display: block; text-align: center; padding-block: 5px; }
+.reply-body .katex-display { margin: 0; width: max-content; min-width: 100%; }
+.reply-body .katex { font-size: 1.13em; }
+.reply-body .reply-image {
+  max-width: 100%;
+  max-height: 260px;
+  height: auto;
+  min-width: min(88px, 100%);
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 5px;
+  background: var(--wash);
+}
+.reply-body .reply-image[width="32"], .reply-body .reply-image[width="16"] { image-rendering: pixelated; }
+.reply-body :is(.image-source, .image-note) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  font-size: 12px;
+  vertical-align: middle;
+}
+.reply-body .image-source { padding: 5px 9px; }
+.reply-body .image-source span { min-width: 0; overflow-wrap: anywhere; }
+.reply-body .image-source:hover { background: var(--wash); }
+.reply-body .image-note { color: var(--muted); }
+.reply-body > :first-child, .reply-body :is(blockquote, li) > :first-child { margin-top: 0; }
+.reply-body > :last-child, .reply-body :is(blockquote, li) > :last-child { margin-bottom: 0; }

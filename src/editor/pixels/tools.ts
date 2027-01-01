@@ -1,0 +1,83 @@
+import { locale } from '../../../electron/i18n';
+import type { Tool } from './model';
+
+export const keys:Record<Tool,string>={
+  select:'M',wand:'W',move:'V',pencil:'B',eraser:'E',picker:'I',bucket:'G',gradient:'D',
+  line:'L',rectangle:'R',ellipse:'O',pan:'H',
+};
+export const toolGroups:readonly (readonly Tool[])[]=[
+  ['select','wand'],['move','pan'],['pencil','eraser'],['picker'],['bucket','gradient'],['line','rectangle','ellipse'],
+];
+export const tools=toolGroups.flat();
+const zh={
+  title:'像素编辑器',select:'矩形选区',wand:'魔棒',move:'移动',pencil:'铅笔',eraser:'橡皮擦',picker:'取色器',
+  bucket:'油漆桶',gradient:'线性渐变',line:'直线',rectangle:'矩形',ellipse:'椭圆',pan:'平移',
+  fit:'适应窗口',actual:'原始大小',grid:'像素网格',zoomIn:'放大',zoomOut:'缩小',undo:'撤销',redo:'重做',
+  swap:'交换颜色',foreground:'前景色',background:'背景色',size:'笔刷大小',round:'圆形笔刷',square:'方形笔刷',
+  filled:'实心',outline:'描边',perfect:'完美像素',mirrorX:'左右对称绘制',mirrorY:'上下对称绘制',contiguous:'连续区域',tolerance:'容差',
+  swatches:'预设色板',sampled:'图片颜色',favorites:'自定义色板',recent:'最近使用',sortHue:'按色相排列',
+  pin:'将前景色加入自定义色板',unpin:'从自定义色板移除',ramp:'将前景色到背景色的 8 阶渐变加入自定义色板',
+  rotation:'旋转选区',angle:'旋转角度',applyAngle:'应用旋转',rotateBack:'逆时针旋转 90°',
+  flipX:'水平翻转',flipY:'垂直翻转',rotate:'顺时针旋转 90°',selectAll:'全选',deselect:'取消选择',delete:'清空选区或图层',
+  cut:'剪切',copy:'复制',paste:'粘贴',fill:'填充前景色',
+  layer:'图层',opacity:'不透明度',add:'新建图层',duplicate:'复制图层',remove:'删除图层',up:'上移',down:'下移',merge:'向下合并',
+  show:'显示图层',hide:'隐藏图层',flatten:'PNG 仅保存可见图层的合成图，关闭文档后不保留分层。',
+};
+const en:typeof zh={
+  title:'Pixel editor',select:'Rectangular marquee',wand:'Magic wand',move:'Move',pencil:'Pencil',eraser:'Eraser',picker:'Eyedropper',
+  bucket:'Paint bucket',gradient:'Linear gradient',line:'Line',rectangle:'Rectangle',ellipse:'Ellipse',pan:'Pan',
+  fit:'Fit to view',actual:'Actual size',grid:'Pixel grid',zoomIn:'Zoom in',zoomOut:'Zoom out',undo:'Undo',redo:'Redo',
+  swap:'Swap colors',foreground:'Foreground',background:'Background',size:'Brush size',round:'Round brush',square:'Square brush',
+  filled:'Filled',outline:'Outline',perfect:'Pixel perfect',mirrorX:'Mirror left/right',mirrorY:'Mirror top/bottom',contiguous:'Contiguous',tolerance:'Tolerance',
+  swatches:'Swatches',sampled:'Image colors',favorites:'Custom palette',recent:'Recent colors',sortHue:'Sort by hue',
+  pin:'Add foreground to custom palette',unpin:'Remove from custom palette',ramp:'Add an 8-color foreground to background ramp',
+  rotation:'Rotate selection',angle:'Rotation angle',applyAngle:'Apply rotation',rotateBack:'Rotate 90° counterclockwise',
+  flipX:'Flip horizontally',flipY:'Flip vertically',rotate:'Rotate 90° clockwise',selectAll:'Select all',deselect:'Deselect',delete:'Clear selection or layer',
+  cut:'Cut',copy:'Copy',paste:'Paste',fill:'Fill with foreground',
+  layer:'Layer',opacity:'Opacity',add:'New layer',duplicate:'Duplicate layer',remove:'Delete layer',up:'Move up',down:'Move down',merge:'Merge down',
+  show:'Show layer',hide:'Hide layer',flatten:'PNG saves the visible composite. Layers only persist while this file is open.',
+};
+export function labels(){return locale()==='zh-CN'?zh:en;}
+export const paths={
+  select:'M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M3 12h.1M21 12h.1M12 3v.1M12 21v.1',
+  wand:'M3 18 15 6l3 3L6 21zM12 9l3 3M7 2v5M4.5 4.5h5M19 14v6m-3-3h6m-2-15v2m-1-1h2',
+  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+  pencil:'M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5',
+  eraser:'M3 14 14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H8l-5-5a1.5 1.5 0 0 1 0-2ZM8 9l7 7m-5 5h11',
+  picker:'M14 5l5 5m-3-3 4-4m-7 3L4 15v3l-1 3 3-1h3l9-9M8 13l3 3',
+  bucket:'M4 3l8 8M2.5 12.5l9-9 8 8-9 9a2 2 0 0 1-3 0l-5-5a2 2 0 0 1 0-3zM4 12h15m1 3q-4 6 0 6t0-6Z',
+  gradient:'M3 5h18v14H3zM6 5v14M9 5v14m3-14v2m0 3v2m0 3v2m3-9v1m0 4v1m0 4v1m3-8v.2',
+  line:'M7 17 17 7M3 17h4v4H3zM17 3h4v4h-4z',rectangle:'M3 5h18v14H3z',
+  ellipse:'M2 12a10 8 0 1 0 20 0 10 8 0 1 0-20 0z',
+  pan:'M7 13V5a1.7 1.7 0 0 1 3.4 0v5-6.4a1.7 1.7 0 0 1 3.4 0V10 5a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v6a7.7 7.7 0 0 1-13.7 5l-4.5-6a1.9 1.9 0 0 1 3-2Z',
+  fit:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 9h8v6H8z',
+  grid:'M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18',
+  undo:'M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12h-3',redo:'M15 4l6 6-6 6m5-6H10a6 6 0 0 0 0 12h3',
+  zoomOut:'M5 12h14',zoomIn:'M5 12h14M12 5v14',swap:'M3 8h18l-5-5M21 16H3l5 5',
+  round:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z',square:'M4 4h16v16H4z',
+  filled:'M4 4h16v16H4zM4 10l6-6M4 16 16 4M6 20 20 6M12 20l8-8M18 20l2-2',outline:'M4 4h16v16H4z',
+  perfect:'M2 18h6v-5h6V8h7M3 6l2 2 5-5',
+  swatches:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  sampled:'M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4M15 8h1',
+  favorites:'M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1z',
+  recent:'M3 10a9 9 0 1 1 1.5 7M3 4v6h6m3-3v5l4 2',
+  sortHue:'M2 6h11M2 12h8M2 18h5M17 4v16m-4-4 4 4 4-4',
+  pin:'M5 12h14M12 5v14',unpin:'M5 12h14',
+  ramp:'M2 17h5v4H2zm7-7h5v11H9zm7-7h5v18h-5z',
+  rotateBack:'M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6M14 10h-4v5h4z',
+  applyAngle:'M4 12l5 5L20 6',
+  mirrorX:'M12 2v20M8 6 2 18h6zM16 6l6 12h-6z',mirrorY:'M2 12h20M6 8l12-6v6zM6 16l12 6v-6z',
+  flipX:'M12 9v12M8 10 2 20h6zM16 10l6 10h-6zM5 5h14l-3-3',
+  flipY:'M9 12h12M10 8l10-6v6zM10 16l10 6v-6zM5 5v14l-3-3',
+  rotate:'M20 4v6h-6m6 0a8.5 8.5 0 1 0-.5 6M10 10h4v5h-4z',
+  selectAll:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h10v10H7z',
+  deselect:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M9 9l6 6m-6 0 6-6',
+  delete:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  cut:'M3 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0M3 18a3 3 0 1 0 6 0 3 3 0 0 0-6 0M8 8l13 12M8 16 21 4',
+  copy:'M9 9h12v12H9zM5 15H3V3h12v2',paste:'M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6m-6 4h4',
+  fill:'M3 3h18v18H3zM4 14l6-5 5 5 5-3M5 18h14M9 15h4',
+  add:'M4 12h16M12 4v16',duplicate:'M8 8h13v13H8zM4 15H3V3h12v1M11 14.5h7m-3.5-3.5v7',
+  up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',merge:'M3 17h18v4H3zM12 2v11m-5-5 5 5 5-5',
+  hide:'M2 12q10-15 20 0-10 15-20 0zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  show:'M3 3l18 18M2 12q3-5 5-5m-5 5q6 9 14 6M10 5q6-2 12 7l-3 4',
+};

@@ -1,0 +1,33 @@
+export const zh = {
+  'guide.components': "{kind}组件",
+  'guide.configure': "配置组件",
+  'guide.configureHelp': "点击添加组件，按名称或 ID 搜索。单击数值可精确输入，左右拖动可微调。拖动分组标题调整顺序，右键标题可重置、移动或移除。",
+  'guide.contents': "文档目录",
+  'guide.find': "查找文档",
+  'guide.models': "模型与贴图",
+  'guide.modelsHelp': "从「项目资源」拖入图标、手持模型和模型贴图。选择素材后可调整导入参数并重新导入。右键可管理文件。",
+  'guide.official': "在浏览器查看 Minecraft 官方参考 ↗",
+  'guide.organize': "整理资源",
+  'guide.organizeHelp': "从空白处拖动框选，或用 Ctrl 点选、Shift 连选资源。拖动已选行可一起移动，按 Delete 或右键可确认删除。拖到文件夹会导入其中，拖到文件会导入同级。其他位置沿用选中目录或所选文件的共同父目录，没有明确位置时导入项目根。虚拟移动保留原生路径和 ID。",
+  'guide.search': "查找主题或组件 ID",
+  'guide.select': "展开分类并选择组件查看说明。",
+  'guide.share': "分享与导出",
+  'guide.shareHelp': "分享项目时请保留原生包、Sources 和 lattice。关闭项目后可删除 .lattice 缓存。分发游戏包请用“项目”菜单中的导出命令。",
+} as const;
+
+export const en = {
+  'guide.components': "{kind} Components",
+  'guide.configure': "Configure Components",
+  'guide.configureHelp': "Click Add Component and search by name or ID. Click a value to enter a number or drag horizontally to fine-tune it. Drag group headers to reorder them. Right-click a header to reset, move, or remove a group.",
+  'guide.contents': "Table of Contents",
+  'guide.find': "Search Documentation",
+  'guide.models': "Models and Textures",
+  'guide.modelsHelp': "Drag an icon, held model, or model texture from Project Resources. Select an asset to adjust its import settings and reimport it. Right-click an asset to manage files.",
+  'guide.official': "Open the Minecraft reference in your browser ↗",
+  'guide.organize': "Organize Resources",
+  'guide.organizeHelp': "Drag from empty space or use Ctrl or Shift to select files. Drag the selection to move it, or press Delete or right-click to review deletion. Drop onto a folder to import inside it or onto a file to import beside it. Other drops use the selected folder or the common parent of selected files, falling back to the project root. Virtual moves preserve native paths and IDs.",
+  'guide.search': "Search topics or component IDs",
+  'guide.select': "Expand a category and select a component to view its details.",
+  'guide.share': "Share and Export",
+  'guide.shareHelp': "Include the native packs, Sources, and lattice when sharing a project. You can delete the .lattice cache after closing the project. To distribute a game package, use Export Minecraft Package in the Project menu.",
+} satisfies Record<keyof typeof zh, string>;

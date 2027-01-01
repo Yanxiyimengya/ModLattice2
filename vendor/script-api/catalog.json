@@ -1,0 +1,2665 @@
+[
+  {
+    "name": "@minecraft/common",
+    "version": "1.0.0",
+    "file": "common-1.0.0.d.ts.gz",
+    "integrity": "sha512-7WObMvUWaS2zBVBZwc150Kd/apLUYa5tx2fvkLe3JoviEKm7QjZNLghZV9sV/STXmd9k3HBKTKvRyGdNaTIVBA==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/common",
+    "version": "1.1.0",
+    "file": "common-1.1.0.d.ts.gz",
+    "integrity": "sha512-stbUtINCXbcLNRlGNVX68xRC6ZYq3k3CYmfptwrCcPBEUjVOpVkSj3H4Y0qiSYB+1rVWv7DgiP7Uf9++50Ne5g==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/common",
+    "version": "1.2.0",
+    "released": "1.20.70",
+    "file": "common-1.2.0.d.ts.gz",
+    "integrity": "sha512-JdmEq4P3Z/FtoBzhLijFgMSVFnFRrUoLwY8DHHrgtFo0mfLTOLTB1RErYjLMsA6b7BGVNxkX/pfFRiH7QZ0XwQ==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/common",
+    "version": "1.3.0",
+    "released": "1.26.20",
+    "file": "common-1.3.0.d.ts.gz",
+    "integrity": "sha512-GLT8USFhvEyeTTFHZAgszbrnoT007hmXmK+aO4l+2A1up9/zwZ+4e8R8F0KcKrCWDjLEqkOJtPow0hQCcNJ++Q==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.20.70",
+    "file": "debug-utilities-1.0.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-EOcORSuhSq0H/QFfwSzkP2ScXru3TCYop0nGTWg3nOT6G7o3g4jAXiUx9m/a2jaZ7PIu2zTl4912F49CLzox4A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.20.80",
+    "file": "debug-utilities-1.0.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-V3uCoiQeVmTJYjn3ybSY/wZkrRDLk3hyeEDZFZoqmBExDCeaOBbjuuYqP3UKe977/intCKJVZLSjSqHMJvhgJQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.0",
+    "file": "debug-utilities-1.0.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-UV7XFFlJMa4sxLJwBeuJD9BpTsWW7dNZFAqFlRLCnl09/g+IOMsO4tVuEhsNO3Yim0W1RQAbluHQpFhSmRBW5A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.100",
+    "file": "debug-utilities-1.0.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-yvtuHQgQ0iEtsWmsN/6DsyrINRGqs/IVWMgQmHoQ5+SvyHIiNa2EFalwY9Au1w05KS30sodod+ji+QgHJwKKgQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.111",
+    "file": "debug-utilities-1.0.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-jvtQxncgpJDckonuz9ITm1M83kZPBJmtB1CvbvE1Sou249a0CVsMDgq9j47NRLIljQm1J9RzpWp1eUXzeNJKjA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.120",
+    "file": "debug-utilities-1.0.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-pUAX8oiVzXgWjmng9nXyOERuCCUaO2f3h9RI/MYWwRIWTOcXehhFXGmpepIXkLvgPa9rwqGchQRLc3hqsUkaYw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.130",
+    "file": "debug-utilities-1.0.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-aC05JTxvMed0O/4A+hgmXsgt5gy6a0iKGRb01gUbW/QJcGpSneZFS8DUC2iP+kTl8DKp7RCrj8YFDlpO/2E/WQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.20",
+    "file": "debug-utilities-1.0.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-kSvp5yIKYu+DJ7Mx9UjVZ5K+aMahm/qqtP07DUTm/TmtkLnWBJ0PMAB+ldegtey51WDbwK9tBDV2dV/C0T0Awg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.30",
+    "file": "debug-utilities-1.0.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-gkb2F13YYsEdrDFveUUej/tl44wkIrZN5Vsfjxz34OQ8kq+hmmI2FsAC/ztABnnpvzbTEQU8+Xd88k8YD2Dcug==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.40",
+    "file": "debug-utilities-1.0.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-vJhqwdFt+TcwSZGTTHJibOx1VzGNvHq14qCxBo8iOswZZE1iAjWRxTANj4Vz+VkF4hReqeNZdkBtkVeklbe5ZQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.50",
+    "file": "debug-utilities-1.0.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-y32H09/8L+sfR397OpAAzTWQpgtTUYcXIuWCYYBwENKYUwmnfTm3mkMkmmA+GBezBohXlcdb202tQkPkCnmy4w==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.60",
+    "file": "debug-utilities-1.0.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-0G/nd8UIYThlCh+oSOEZvzfakmeAo+qDS3s+fw4TBK8YCs3jn98ihO9LxfpN1hIuCUoV+M4ZBFnaMSylzYVLEg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.70",
+    "file": "debug-utilities-1.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-VZyT8sLpcO07Qq01kHf6lnYPOVKGxZXxUiI2klDnbTbOKv+JbujJeU2thyBnVQazcHjj1nytkgc1MdXsS9360Q==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.80",
+    "file": "debug-utilities-1.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-LbJfSwEouMpLdYmj+fj1tdIeas7KtXdr2Jh7qtF25iXjVVwxnsAZIWh3o3ASdXNRSx8nKs93CYHsaMXdFsILtw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.21.90",
+    "file": "debug-utilities-1.0.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-mz22+v9CyqjqRzgn/AbVmWi0aRWt68WyDcdsmC2WjRdQdDMFj+4g3Bp3AaGHIla8HPq11UtXz0dIhSdOd4mOwQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.0",
+    "file": "debug-utilities-1.0.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-ieF5fyDEWZ03ySGb1Qh1hyDDM5DuvuxQdGpCJWz3egYjJ4MLoI02Ucb982Fj+HDJlMB1vljzYrB+188S+/iPWg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.10",
+    "file": "debug-utilities-1.0.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-gTuviXmV1spsTk0rC1l3gKV2kHhB54nd779v7gAbXPpD/Nd0+4w2i+n/KcW9pTDOqr4q3sEyKVCg35qfKLW5Rg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.20",
+    "file": "debug-utilities-1.0.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-Eke9f5q5D+G405ZdOJGk+0TOwKZlX9tWvRiGd4821TrRcldh4Irtda6Iqln8s1ZLDMU6Ytm/0JkC7ZxLXgAAdQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.30",
+    "file": "debug-utilities-1.0.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-Iqo+3Ci5KH3g5Kb/Yy51dqiu2WpntmdNjGK6MRrdNN+cjYXA1kcFTrt998K3os15Nx1J4rbkKkFgonXRKL98rQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.9.0-beta.1.26.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.40",
+    "file": "debug-utilities-1.0.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-4JvxODw+8w0U3srQ23vZzmzt8HTginiOApszde9baW4NvS/nEz4KAlwlLRXqNcLTCCS2JNcg6vbgpjjlkHz4gg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.10.0-beta.1.26.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.50",
+    "file": "debug-utilities-1.0.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-L9awSCUH4NwA6j46O4BfFX5tpGKLH1rSM0wQx2XVjEy37RAFbSMzt9z0AQYU0YLTGFxw0qrmMXAfUCZzFnSR1A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.11.0-beta.1.26.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.60",
+    "file": "debug-utilities-1.0.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-2IuZvQdTLcrubPu6gHwlvsVMPAES1xCoFmSHthqzdrR2fI4ey8HrOv63Jfqc9quTfIrQc8VhLoFTWtKbMkXXpQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.12.0-beta.1.26.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/debug-utilities",
+    "version": "1.0.0-beta",
+    "game": "1.26.70",
+    "file": "debug-utilities-1.0.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-4fIv1dOQn+Q9c+PCAAwrpByoTNPo81gQ1KkhAivOOkpH+3Wsj0IzcTvNGQU4k7TdVLxs6MaXHkkzxdvN39rKfg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.13.0-beta.1.26.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.100",
+    "file": "diagnostics-1.0.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-KwgobwH/HVt4Zy08PV+r2MX9LA0CO54ambIufXWAq+RQHmbwfa1jtM3gTNk9WDA3TYECjXkSnOINWy+aK52Gew==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.100-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.111",
+    "file": "diagnostics-1.0.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-Md34xSttGK7N4lWN3cpMaOeoXJuVmC1+7tFL5C4AXL5B8kA7NLoX+Nt10Ib1fAkp9IY68WB0DmODpmYdV9h8qg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.111-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.120",
+    "file": "diagnostics-1.0.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-wwdCIITpA+OpeWblQMttylqF+OXoX5tiuLK1urbzeYIM09vJcDjPC+ocKL/q0Me6dLV3V8i/Bc7eKdKHwHaZBg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.120-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.130",
+    "file": "diagnostics-1.0.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-lTQgKirBLk2l1uw5Tw+diCj9UCA7Q30FtUJzG2YbE+6ZMXoU7/L6zBgRIW42IEx+Ck2lyPfGf1MAqAiF2TqoZw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.130-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.70",
+    "file": "diagnostics-1.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-spRb9GhpGhduB4soEUZKBYdBALy5HEYbG+J8PC6kz2XkUXDblLJSjw2kv03evZDV8Gw6sZZo9SisHYavLn8KyA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.80",
+    "file": "diagnostics-1.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-uN9HrfiwkifaIkO47NorudPrH79Ua/itL2cGnClVFP4z4ZqtlHTdDGRDbheKncGi+aB1y6u4RhFwgEvFyMeF8Q==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.21.90",
+    "file": "diagnostics-1.0.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-4gH9+ZsXChM9M74Rm/3/ZcBWdUKG2yDJVrjarSa+XUIcehYsYvu1O1oNexiT3Y3HvFQ6nUjf3GCXXI7vmgny5Q==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.90-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.0",
+    "file": "diagnostics-1.0.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-G5QpzSoGHCes52/qkVL46lb9iynKBZsaNX+zpK++OLWoTW1sKPPrV+YhKa3K448qNg+Hqt7RcquScnjD90zFMQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.10",
+    "file": "diagnostics-1.0.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-rixvblCd5iJ/VkxIFitYhUPinCGnsLtrhr2ltGkhKZaY+zoL71JFz2DrAkrEO2/3cjUagLYaU3KmfHC87y7Qog==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.10-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.20",
+    "file": "diagnostics-1.0.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-O0QlIoqU3kqOs3k29kZ5umdrkfJsy3QmXOV37nuAIc2KOafbwocSJ6f5k1iz8pt5BRu0g5mP6yS5m9CseT9a0A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.30",
+    "file": "diagnostics-1.0.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-ezRXiyD9bUFHbgBLMRyw/J3/F0Kbsq//lrYk3cYPBQA7H5c6hpg0WjrIK7PzIh1bKHEe5QgrxAH9nEg34YY8zw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.40",
+    "file": "diagnostics-1.0.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-PuzanxBvUNkypBss/QeEkVihWBNMhXnlldg94awZ7gjdzUBMFnBsMRRdnQ5WthKks4TFutIjHaChkaAgpzUtZA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.50",
+    "file": "diagnostics-1.0.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-+1j+8ZyM6nqt46xMickTS5sfoOTg35CNODkUv5BXPDz4C/kZEDR+sQW2qwZpaCRKKf32QFQ17h96KrbTccdC3A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.60",
+    "file": "diagnostics-1.0.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-SbnsZoHd3w/erMUeUixLkk0kff6A4BfhZ88wqmCMTmbLl6bnqIXen05DJ5Jw7S7QxSUod0ljNRwaHWbr3ek7qQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/diagnostics",
+    "version": "1.0.0-beta",
+    "game": "1.26.70",
+    "file": "diagnostics-1.0.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-jkNbdqUdINtfPSzwEm+coPiiHlknoF71kQ8VPYNpQ+beKltuGAewtkDKfVUhCz6soAopIBFqLHau5SxVBeD6bg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.0.0",
+    "file": "server-1.0.0.d.ts.gz",
+    "integrity": "sha512-Qp1rPHHhk61fP7tOMIU8bHU2fOA06YyMcmje5EFJS97ZJNp6AzbClC/5W5moC/1itrLRL4Ks0QjeIYnEk3ON1Q==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.1.0",
+    "file": "server-1.1.0.d.ts.gz",
+    "integrity": "sha512-pkstnJYH8y9DAnNE3ykCVW2HkgqcTnT3Q6KGC7j5zg0VjXdiexc9mjQp2jnlMrMtelhcqDzeVb133iOqBFeg9g==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.10.0-beta",
+    "game": "1.20.70",
+    "file": "server-1.10.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-LzF4F42BXeFbwdmD8CAEzMwYWtxMJUI/WFhZxyJB5nMLgjthhiTVPQ4aq0jIVyitD/w4afQ62/1xe0V7Qc6eHw==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.10.0",
+    "released": "1.20.80",
+    "file": "server-1.10.0.d.ts.gz",
+    "integrity": "sha512-liBalm1XKMtf7LPyKZ4VcuwxAbprKcAHnG6b0VUdULezOz/RFj2gqmfyA0qE8azMMa8KVPmnl7hYq4KjoGZmmA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.11.0-beta",
+    "game": "1.20.80",
+    "file": "server-1.11.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-nedguYKlNHbwe34YlmwF4R1K3ZDW3qzD7xnxODt9PuSwyFfmQzTG0JbN6ulBrMdE60VwQ3qBr46sGO6xtaNJSA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.11.0",
+    "released": "1.21.0",
+    "file": "server-1.11.0.d.ts.gz",
+    "integrity": "sha512-sVTKkAR7fgcgRrBrl+QiqlwiL07JTCSRbwSLpkmsPDvgfhH4bQsdPXC8fWZGRxwKikC4/oBxGq5j6pJp87yF6Q==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.12.0-beta",
+    "game": "1.21.0",
+    "file": "server-1.12.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-Dkn+H+q/tKZOmjoKDSF9gVXtcc2hn92EvwgkFG0JMxwYYI77gjn8UqYR4I3eZdlM0TJsY0MlyF8IIvRDywJkGA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.12.0",
+    "released": "1.21.20",
+    "file": "server-1.12.0.d.ts.gz",
+    "integrity": "sha512-aBS3vEN4DyPU7g4dshuWBRTDpa8M6gOu5XAgyLcMVR756rwlUpRP/TUSDhGqrb3Sz2yY0q4MvG+/OqPYumFWSg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.13.0",
+    "released": "1.21.20",
+    "file": "server-1.13.0.d.ts.gz",
+    "integrity": "sha512-LYmYRLjZZ5b+AO2GArQorBBo6Ad18ZmdoK2jx7mmo7Jo/gFXLiSq2xEJuLb5WBXTaBg4rBiersQiAbTj3QjNHQ==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.14.0-beta",
+    "game": "1.21.20",
+    "file": "server-1.14.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-FczVv4P7Qq9UZf+RTaProO43elCeCJ1/4C8z1uLQhQGx2Q+onTpp+2z10K+VrdMSooEMRIBndFhM0hw0e/SDXw==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.14.0",
+    "released": "1.21.30",
+    "file": "server-1.14.0.d.ts.gz",
+    "integrity": "sha512-4oOdkbjD7UBwRUtmPcYvMmyxtDGyUipM6X4h1LjjwrZ07078q8su8F4Almj/R2Qn+e573mLJzQyGUhgtu071ZQ==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.15.0-beta",
+    "game": "1.21.30",
+    "file": "server-1.15.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-t9NhnP2W+7agojr5IWXZnC4uy9SGfcIrSFEqvNxj/NaT29/DXtH+1nJq7wLa5kGwyBlG/lDz6/CpiWn4PBv+Kg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.15.0",
+    "released": "1.21.40",
+    "file": "server-1.15.0.d.ts.gz",
+    "integrity": "sha512-KpXtxwuwr0hSBbTYOaMR6hSLG+UBWvifhkmnu2Tx32567hBp2N4DxVmoIXT0swQ8RFvv1o6PyGHXqm3Qfw1wOg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.16.0-beta",
+    "game": "1.21.40",
+    "file": "server-1.16.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-W8fpwtvMavkVqcjGVeREI4wKfK+IDdDQo4XCuC9hqhY8iBzexx0+kLdsgdKis4e/sTFBKbunqMWesXKN1b63pg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.16.0",
+    "released": "1.21.50",
+    "file": "server-1.16.0.d.ts.gz",
+    "integrity": "sha512-Rm4lVM8/T8+QLIyAer3tPz1P5FAvJc5MhFrYzIt+sdd6y4DVENu4y9/Vucb19mBXJB/+Dt7uDb8RQG/xAWVExA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.17.0-beta",
+    "game": "1.21.50",
+    "file": "server-1.17.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-1z4JDpAuHqkYAqSV2URQdpl9rHMxkSuY2b7TspIODNCmX/aiDUiQrB1rjAiKv6/OTMnIU3TZ+7NezBZbPt4azQ==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.17.0",
+    "released": "1.21.60",
+    "file": "server-1.17.0.d.ts.gz",
+    "integrity": "sha512-wiirWhwGcUexaPTxsJ6es7pHVil0o6dG6YCUKBeMOfgZI4x8Rt2MP6UQhgEj7NqlCwzk39/EdRoiVyEx4davJQ==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.18.0-beta",
+    "game": "1.21.60",
+    "file": "server-1.18.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-feZjUgO7W1RvzO7IVO08hTNVvjQTS5BOGxZLeMfLl1Mv49u8iiZz8zpM/gJvEarm26qEPRXhEkAZjoXUDx+8Og==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.18.0",
+    "released": "1.21.70",
+    "file": "server-1.18.0.d.ts.gz",
+    "integrity": "sha512-X3HKKezj3ZeUCBay6FJOtUq56rq8fnYRpgKaW7PgRcOJyIaLatuq/Ml01mQdUtxlKdMxZdkDS3w0SnENVfaudA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.19.0",
+    "released": "1.21.80",
+    "file": "server-1.19.0.d.ts.gz",
+    "integrity": "sha512-Nq42tLYRcH8AIxpBq1F9/sXia75Vp7k7SXnV+t+yaFNKHwE7LZIfJ3TSbQ4THWTbf1VjwnbSUfJ0qVb3aTDCug==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.2.0",
+    "file": "server-1.2.0.d.ts.gz",
+    "integrity": "sha512-z+H0TCo+JDufiUbq00VPQjzbL61j4l7WyNh5ERWQwfngVhuQkkcjlaDLRwixIRzHasCUANxN2EZzd3rCdE5W+A==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.3.0",
+    "file": "server-1.3.0.d.ts.gz",
+    "integrity": "sha512-FlR3ZpUi+KelJjf3EsYE50ymPfnWt61YZH3lwgvCdgjAJ2JeLz1zYupHkvoIvkqNhx7mkhe4kMnNXvh2OS5y2g==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.4.0",
+    "file": "server-1.4.0.d.ts.gz",
+    "integrity": "sha512-Qe4UhF15j3aL/DBAsxbKZ5jZSONar2NMkL5nXjcoK+xBo0QM3L7fDyDuIBTxuXDNeFjU6SEe130leGztHoqYGQ==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.5.0",
+    "file": "server-1.5.0.d.ts.gz",
+    "integrity": "sha512-4R50srYzksXaOXZp1M4RkQ9KMw26F3Y3YC+YEInFpIjVmQr9OEitAgjUm4+mmIRwxuh7JsuBcE5yinDpYx59/g==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.6.0",
+    "file": "server-1.6.0.d.ts.gz",
+    "integrity": "sha512-V/jt0tY5aFnOPriFqOdWwdBSX+Pg/B/VGEynwZuST5yZLuBfJ1xb3888o1j//npFUbjv5iLQdm19ZbHscUrf5w==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.7.0",
+    "file": "server-1.7.0.d.ts.gz",
+    "integrity": "sha512-4q9N3vdLZMAUxPo//bovimPbPLuPbHbQC507ZB2h++dqOGWUGnCcTXTNRg2zkBwMonAzWHONkUsVr5tsi9BHcg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.8.0",
+    "released": "1.20.60",
+    "file": "server-1.8.0.d.ts.gz",
+    "integrity": "sha512-YqH8eowsC2eAaJ/EXgUC+zfyo+iWa0jTCuLC/2zEpObg6nCJRjy0NIhIZqzxspbUOgf+qakNjNZIhLMwL+a6Fg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.9.0-beta",
+    "game": "1.20.60",
+    "file": "server-1.9.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-HmqmaQzX/SE2Q4yVezlLn/wc/cthts+4CEenFq5+YUFpXJ0fYV+LJ3GBvskWcRymNimoroP9D3R8WQXdpTnaKw==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "1.9.0",
+    "released": "1.20.70",
+    "file": "server-1.9.0.d.ts.gz",
+    "integrity": "sha512-PhOLfCYM83t24TY3+8WA5zCRGCyG/89VC6ZSi4Ye92QZORC/0Td5JIh2ctJtUhAiYCbct/Ph/Of3BCi8/itr6A==",
+    "requires": {
+      "@minecraft/common": "^1.1.0"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.0.0-beta",
+    "game": "1.21.70",
+    "file": "server-2.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-K2Lda/cMhOI3RgZ6zwi6KYRykYcWu9BHbxy33JeHf6RubO41e2NRQ03j7CHLL4rTWhMOGD2T/vbnkj17etZhbg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.0.0-beta",
+    "game": "1.21.80",
+    "file": "server-2.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-pA5vTV25etB2wywkpK0O7dU1X2DRvs6aeWZlRdlGpNDXPKBQC+3c+fnwwEZadxXqsbvUkXmU8LY0IZlc25pTkg==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.0.0",
+    "released": "1.21.90",
+    "file": "server-2.0.0.d.ts.gz",
+    "integrity": "sha512-X2LmT82eO0oCjOFaFgg6zoGenAUSyrG+YvIbe7/FSPj9hpMt4BtOIs7axoQUUvMx2NNbq8uEsnQadMMrDDBmUA==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.1.0-beta",
+    "game": "1.21.90",
+    "file": "server-2.1.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-gh/CAx14MyY6phazjjOUOotp33Xi52ZSa1jZk1ptpAobDSni14bLooLNndOwfvijPp34WcbuNgJeCDg3tOkt3A==",
+    "requires": {
+      "@minecraft/common": "^1.1.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.1.0",
+    "released": "1.21.100",
+    "file": "server-2.1.0.d.ts.gz",
+    "integrity": "sha512-yT7MH47hqhJ3C208Y3g7bEo52aT5q9DZApxH5y3+qQ9voqazF35t3FeTd6aw2S7C07HA6yZOmNZ7p79b3PCJXg==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.10.0-beta",
+    "game": "1.26.40",
+    "file": "server-2.10.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-PygRGiom/LRXV/fxcZ0ygCzCzF8pRp+PoqnVX+saazdOMXUvu940fZZjXCaTdjvasLp8tN4i3EgJV1aTxidKAQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.10.0",
+    "released": "1.26.50",
+    "file": "server-2.10.0.d.ts.gz",
+    "integrity": "sha512-d3t8upGn+q4veQdlT6glfllm5ws3gKmTkKhOiL/fkSuoovJVNfyQn76pXVTZm8HVkWYrC8fbKUjOKHWHU3Xmqw==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.11.0-beta",
+    "game": "1.26.50",
+    "file": "server-2.11.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-l0ax/JeelRa1dXfPlKtIB4XLEgS896/LmTyYiWshyg63j+Kh9+eOffh4XAZ4/3/xgkQfYuICfUwmYhja77usew==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.11.0",
+    "released": "1.26.60",
+    "file": "server-2.11.0.d.ts.gz",
+    "integrity": "sha512-w3iTWtltjahU95RSIkGXtFxf9gABY8OGMzruLq5A5WnLbrA2lwwsdA47ymXo0F4z290wuK8lOs9Emsv2yAg4Yg==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.12.0-beta",
+    "game": "1.26.60",
+    "file": "server-2.12.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-eJZLQ+Z/BPdXdtV2fVbPoSfEDTIW2pJtqtA0LFGckKFyZnDZ4liwfAZqb+uIF3jZLb7jNSM7gkdgD9vwq3PfKw==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.12.0",
+    "released": "1.26.70",
+    "file": "server-2.12.0.d.ts.gz",
+    "integrity": "sha512-w2occc15UEZ0gA4ECQ21x2bC6IhZcr2oV3oG65IddrhfuYevu3jm3Ud1lOjPpadhHPU+KAhkcIz2ZVcNjlxMMQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.13.0-beta",
+    "game": "1.26.70",
+    "file": "server-2.13.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-oQhnpD+rApoCvMzLfEy0r/WxglL4yo1Ix0A1vPpQrPBV8Kx+QAsMpR7FTD1K9nAhHw++yG4xcGHJr48X2xJ1Xw==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.2.0-beta",
+    "game": "1.21.100",
+    "file": "server-2.2.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-X6W841dcMqIPK6xar+GowUyXDwCUPnJpVRrwT3+Vwt/VylVZqOhk7Xr0rnViGKKxCO49YvN1NF4pmK2ISE57oQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.2.0",
+    "released": "1.21.111",
+    "file": "server-2.2.0.d.ts.gz",
+    "integrity": "sha512-Tn+Sr7IK71LptVOumTSWWXpjYgCqgCCwB8BosnU1fUltJV3JsNTnRtQMHlzQwSDGwTF0P0HJFhDALoOMlG/j2Q==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.3.0-beta",
+    "game": "1.21.111",
+    "file": "server-2.3.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-to7c9cgaMOUqEpNNq/ALJ5BrQ85yUYdnkIfqs5DubWnizBVmJlIuEAjT5bLghiea0+bkLN1u+Ha5w50fKP7yhQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.3.0",
+    "released": "1.21.120",
+    "file": "server-2.3.0.d.ts.gz",
+    "integrity": "sha512-2SXAjZPb67TRjVGVhSXST8ha9p9zrRw0LiCY6+Ul4RN62+j3BbeCMtvOlVLvZV/KjGJyw3fFxIw7SsTzi2szYw==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.4.0-beta",
+    "game": "1.21.120",
+    "file": "server-2.4.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-Yz4ZiIExjRQwOGMjp5R4ywpPSQnkctnfrG4zIFGPYaPXC7fASlPnHiTcqsLWLgjQCQsqg6NJoHdKewekuyfwrQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.4.0",
+    "released": "1.21.130",
+    "file": "server-2.4.0.d.ts.gz",
+    "integrity": "sha512-xd9dOWQ4RhPQBCt2aui9tp/GCnjvXpi6ZHVxaUr0SPDHfh/GkMRWnyf2Ud6D3pEThp/0giOEtHY1sx2HN9Qd+A==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.5.0-beta",
+    "game": "1.21.130",
+    "file": "server-2.5.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-ljSc6OcVifiUaasy/GmFr+ydYZxAuYLi/9TSzGq9uDBPytvNpoTiUEOt/HgtDPFLtLt+eeq0zf8/PmhlhNqeGQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.5.0",
+    "released": "1.26.0",
+    "file": "server-2.5.0.d.ts.gz",
+    "integrity": "sha512-fh+1lByNo5tav75Xz0StOjBLUnWEQabg4K+RV7B7acGjdO5YkPnpXa2vw1ABuppgLuiBb2+E5letoCAj89bUBQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.6.0-beta",
+    "game": "1.26.0",
+    "file": "server-2.6.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-I8GFHqE4LNnmI5FnCpCGjbURHbdzYJdZtJ9vqfjlJ8TkWKlrrJVQpIr6IDghG0jon1Zv0zMJUWprpo6wsedkVg==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.6.0",
+    "released": "1.26.10",
+    "file": "server-2.6.0.d.ts.gz",
+    "integrity": "sha512-/l1gbUHcTl/3gb3cB7Ilb8pfW1QytoAc+iMXUPSzvv8cxGluf6M635jl29P8Bid3iVmUB9hWyCUZtRUVVlk5ew==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.7.0-beta",
+    "game": "1.26.10",
+    "file": "server-2.7.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-VhjR8Nuj5/a/5djKlCWxExoiYhIuf47sxv3KqBgsGVDVkq9ezjBh5paCZNjkInu2mrEIwEQehs9Tq+7uIVf6Ng==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.7.0",
+    "released": "1.26.20",
+    "file": "server-2.7.0.d.ts.gz",
+    "integrity": "sha512-2gI80wxSBQ/U6JvGVYVDlbbSOywU8WPy6b5lvfetkWCKU+c//7UdY6dDAU2DkKmR/DzxmPqyy7YAKXwGJduRWQ==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.8.0-beta",
+    "game": "1.26.20",
+    "file": "server-2.8.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-oxrzclVYyf3WDotWBQ5YauQ47CksnOhDdlm/jX1LPvWvNo6atMYCls6kWLE5CsQrMBwEfwb5pazFxXeUh/4ZMw==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.8.0",
+    "released": "1.26.30",
+    "file": "server-2.8.0.d.ts.gz",
+    "integrity": "sha512-5VPlToP3IihUWrLHQJdNPSq++vPYnB+IZUVdO6kJ/VWVE29pN230f9SiCD28XU+Ujfh/EdjU3anktXG77pjWLA==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.9.0-beta",
+    "game": "1.26.30",
+    "file": "server-2.9.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-KhYSda6eAyFCVC5mcnVE6F0lyXmZJQGpF1D07t7b0rNztFVp7Eh0/nvPRfBNUs90G4O1reAS7jZBHl9Kp9+cZA==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server",
+    "version": "2.9.0",
+    "released": "1.26.40",
+    "file": "server-2.9.0.d.ts.gz",
+    "integrity": "sha512-tzPwJbcXs4H3daAy5v0KldOMUwgSr4cc5x6TpEvsr3Jto9XtvsBcNUVLVdni5NEZCizQ0mzBwnLCXgxyYpR91A==",
+    "requires": {
+      "@minecraft/common": "^1.2.0",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.20.60",
+    "file": "server-admin-1.0.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-02jNGJXX+0G7Pl/pP7tGMVo01GDvnzw0+UqI9QiVxNvcA3Pe9cY10cLvXPkUhaOrfVbDcdygvJa+ddmIRWGfhA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.20.70",
+    "file": "server-admin-1.0.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-6uReBi4UaWKUzvN7kEd2zFO6qST7tOF9sgD1SV5HeE3O9rQdCo5M9cYwZqT/DmGtwbBowQJW6IGzvnxF1m+pqg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.20.80",
+    "file": "server-admin-1.0.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-QALFdzSU0LodgKC2TyEZPdH6gnmSbx2oN0Hw1rMiLeWlbfCFaVhA5WYv+gPBTcVutl34tK1nA0YkSeFLfPN7cA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.0",
+    "file": "server-admin-1.0.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-75y5CLbZDeqzYyGiPzdelj2Rsb6icL51QPsIB/rakLDEJR3vVJH8B+A1wQfRYfioq7ifPdkR+ci5r/5kTdIH9w==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.100",
+    "file": "server-admin-1.0.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-ohxyxcJd12uBA4afT8fwdJj+5g5kfm4g5JwcJHiHa3Njy8lLIoXO53cPk53y/QqeO5FZYN6RBki1eB1TsHyDuA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.111",
+    "file": "server-admin-1.0.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-r0501S5UuPUFhzdV+MgJ/cYk1u3C2XgJeOIGde6xv7YJygNhJ5wIIyFbACnC6CLVD/1GVDEWxLqxy6rszsFMFg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.120",
+    "file": "server-admin-1.0.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-QkBAdbCEIU1Mv0i37h0fMeuMFCk6HQSg/2epmPzlQZ6PkroNkzoxNSS1XHwqGvbbYNRyjISb9X9IOuLAXmCJvg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.130",
+    "file": "server-admin-1.0.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-956X0TiGQWmYIHwBRXE/6LlnFOVaITwle3f1jJWF84sEAjH0JbzAt8Ihsl0UcjCEzTpU8AAdxpNlFr+sxJHluQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.20",
+    "file": "server-admin-1.0.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-q405MobmJjmyKcegPid68OsP+ZgFdnaqGvIHmUp0QuUHmEsiIrVqFrYWRMaPXkzsSDq/SPG5FlvjAd1o1ChQyQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.30",
+    "file": "server-admin-1.0.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-K9I6qVbog3MDPfOCHX9Kuoy1OoRKY7j7zIbODCD3fN3//YS3alpyMOW2ONIjnO7c3YGKxbhI5cfZNRidtwHMEQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.40",
+    "file": "server-admin-1.0.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-2mxz9vLUAELlvcWWveDP5KBizy7Esja1kxuJ9y0Z0zLvYsHaJi19nK727pwl1v7GAyW3a6tW7uqwmubJLu64+Q==",
+    "requires": {
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.50",
+    "file": "server-admin-1.0.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-cf6iIGpowisXrNQWqypvpz6HlrTk/XUyYpOJHshdt6qF8XkYoa6wvVPukr099u8OonQEqn7y8KC7BOSb5eqGbg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.60",
+    "file": "server-admin-1.0.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-XtTl+ew7xY7aL2wfDA98zkhJxLpBK1ML/knuFznE1LlUYvwqDlICCGN4Uhel1LR8DkVB6jja09IAOEFhI2tfJA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.70",
+    "file": "server-admin-1.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-te4HK0c2UVB0M56RbOe38Els2fsCuZIact6LX5biDZ1RklKHLW6mr3V8jcCKqU+bGpa92hV6Fc8yqDEeFa7kBw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.80",
+    "file": "server-admin-1.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-BZXVo2yXDdfdNyjyH2ofoMvo100gtxtkVaxZgC2IaNaTi0LgDUwM1e7yjf4T98PAnxKZcI9G0f1mYzzMd0IChg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.21.90",
+    "file": "server-admin-1.0.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-Fgo9nPy4B94bzAPGyXYpluKfwIWKd2Tc+XHXoWX624WkjZt1YqdyBCmKaur7KeON8b41k3mkrWNOn+fw3gXnfw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.0",
+    "file": "server-admin-1.0.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-kHMhrZnbLSq/oKkMeK6ydV4SVybODBFHpH5XYqp4YO0w6rx4Ae9+yLh1ysIwWTV16O7inm+sBTCdWzKK88SSIA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.10",
+    "file": "server-admin-1.0.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-twvqKqvTBYATLChz2MoGxkXMBpf/zk98NbfOh3HuPg0TBdmP4aYxgp1Yth93kvei2Mb6KFNM3yOYaW8DsFCFZg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.20",
+    "file": "server-admin-1.0.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-pRRsFJOL2IRza+PCMHcJrceEJTMIlE1Q3w4QZfCLqdtYXSLoc5NTWKAAHH47N9TtvJ/xR6y9gpkicxKhfIRyBA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.30",
+    "file": "server-admin-1.0.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-6DmT5CctSkJCjiW4d50sG5IuNUhlnxIAecfA8LtvvtvlQL+F95cXPSxH5kgq18fRRbrmKP8d21WWa9zKeVyPeg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.40",
+    "file": "server-admin-1.0.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-6yyxgSIzfSKvtQwb4A53xb5GMs8sFpJElxOag26+ZXTA9ItD9N8ylZtUIkksWxACnAIFX/tgzPX0brdcCWNLwA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.9.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.50",
+    "file": "server-admin-1.0.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-tXsuM1xvEV+wCQR4dG+jtwdnKQPPxoeUvQ3vuPLrgqJg2HHo3KsrSpRoEBjRYZ9mPBU64YqiLuKyouU75u7Kdg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.9.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.60",
+    "file": "server-admin-1.0.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-UOTD0RFb1FU2pWGSO8vp/IjGIpE2y6XTKLA21nNzg5LGicXDdUdOXVO0rpNhzYPEaK4mB+Lv/pGgOYnCK/va9g==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.9.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-admin",
+    "version": "1.0.0-beta",
+    "game": "1.26.70",
+    "file": "server-admin-1.0.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-sgvBW7+mnHpyUYlqR7vBoniwaFx26JWEdf3dZEpqp2Aqd9Q9luv8OdljtkIgDw0qOx5xwj1vlL2qMM782OkA8g==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.9.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.20.60",
+    "file": "server-editor-0.1.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-a/Uh1gsWKp5MNalt+XPJWa4FnVwRZb1dOVxv9p9vg/h+DuoUsvT55PwSBAaseXUzyBw2HRcFO4xxrb/yAnMUTw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.9.0-beta.1.20.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.20.70",
+    "file": "server-editor-0.1.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-ofln0YBX/nNwNVLjrXimunB8Z8o8RE0nEwVe0QMMbTeHKAYbEHKO9A/Gxt4lzUqZO/4LP5U6HG1G2zdWDR5IQg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.10.0-beta.1.20.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.20.80",
+    "file": "server-editor-0.1.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-q9BwZYztIMuZztlD2anyrVFGaBciabK7iDuFii4SDTa7ICbZnPKr1TvLbG1AXYDO5V7NRG9VKRMZOZngATOzTA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.11.0-beta.1.20.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.0",
+    "file": "server-editor-0.1.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-JzPoG88//HbE/y2dU2BazSKYkyyz0nxWa/o0yUbfFgOwO2zuZIZzal72yCpIsITTqNkDpymvxr7UBvecHf7bLA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.12.0-beta.1.21.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.100",
+    "file": "server-editor-0.1.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-VUHaosG8PhkOh8nOjtSpSIi5xpq2y9JflonFgvWEYVf+XI5TLpZKjUf1mN0n57jrg07/HXEpXjKLmNI/Qke8tQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.2.0-beta.1.21.100-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.111",
+    "file": "server-editor-0.1.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-+GxiHzdu53qUyUp/k/iLgtZIQJaQLz5s8pNsffAbxsY9/zJ+QZV7dr+gziiuWzcEbajVKfH15RsVry7ZqlQ1zQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.3.0-beta.1.21.111-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.120",
+    "file": "server-editor-0.1.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-UAKO7OZQO3vrRd5eiYr6ek0eRqxjcioerzebNd3NcDX9k2hYgS6wi1SJKmRCnKA4a/6w/vwuzM/ADhneNqn5ow==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.4.0-beta.1.21.120-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.130",
+    "file": "server-editor-0.1.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-8wQsqMo7VVjAMc2fgIBVW6n0HW2sy5ldEdTTf830Kc6mieyk2Dn1Cn+62WP/U63DF7KPlblVmZZkcLwLRAHd/Q==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.5.0-beta.1.21.130-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.20",
+    "file": "server-editor-0.1.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-bL1e/wxf1nl3ES8t2kagAJb+wKJeLOc38MorX7yo9J+i1OEeFUVjgsJRoCOhmlmzdcnEejk9YxzIMoLAaPYiUg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.14.0-beta.1.21.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.30",
+    "file": "server-editor-0.1.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-ruiZVoyLtn8M6RjeLgH4vzoajxB1keWpHZgjCkDCUwLWrKMzl1/muhCPn8zon2JyJ+ZSlxUNbANKbncDQFZ/Jg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.15.0-beta.1.21.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.40",
+    "file": "server-editor-0.1.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-xbX1mYnRfFVT8Edr2f9+E4xKFpNDgxaVbfuX4qDnuJjvCqgnpXXZ/5RLPDNoHc8M1a56Bj9jMAPc+6FE8uSRNg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.16.0-beta.1.21.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.50",
+    "file": "server-editor-0.1.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-KaW69rTjoJxLDaUH1dACNfbepMW1qqm2mvjZGhW/s1Bpkk+K3WTEws1jZEnf6o8Qvz4uh+eRxf/We3wlsMF3zA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0-beta.1.21.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.60",
+    "file": "server-editor-0.1.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-AiP+fnH4lZD0uTdvZa873BNzDlMyWqGum/GLJp/ofykoow2k9dllaYgLe8umj4qY3cqy5XFMsorYdNA2AUGsGA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.18.0-beta.1.21.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.70",
+    "file": "server-editor-0.1.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-1mJceBpBQlfLSKE5+GuGgGv7H0KfpUig6nzlbBk1f2WcQjGJK3W7YApIL2tjmnng2sqkLnzkjPg1RCqq7ijP6A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0-beta.1.21.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.80",
+    "file": "server-editor-0.1.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-5/4KxgL9B/Vzebr9pKhpnUDSzGivZK2GWo41uyxlwTWnqhMt0oXAiomjhiGp/c4lTA2/Gp08Gi1XuKOOZLJQJg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0-beta.1.21.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.21.90",
+    "file": "server-editor-0.1.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-9VPuiK6y6Ia4dflKzWQNgL71NsrmaGGpVKNZC0airlRAl9ZISBbE1cyhfuznOR4AFre+FgAf1L7u/RhaZXRSWg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.1.0-beta.1.21.90-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.0",
+    "file": "server-editor-0.1.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-CVLyTfpqnMyn1x/rPU3GnQBdg+eq6MKh4yH2zijBe/0mfv/CVKiAXf5ycHP4FYOGgl11w+T6nkkV/4nXYQHxog==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.6.0-beta.1.26.0-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.10",
+    "file": "server-editor-0.1.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-aPWuWDjDMY46fg9s510OcR9FYu04KKyI2i0bIOp6H0UG70fvqbqsaQAeayrzEDJmKSHhrkuNvjrMsEgicbTxcw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.7.0-beta.1.26.10-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.20",
+    "file": "server-editor-0.1.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-uSAolfTVevroV4uZbGP9RjIV93kuBkrHUCfwA2JQz5yCBsMPALt8DOyqhdcVSfY4n0fnrUP3L8bEYwsJuJpRgQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.8.0-beta.1.26.20-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.30",
+    "file": "server-editor-0.1.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-pkyh42EHHz6u/MEW9CmW0Azn33mP4QxL7Fcb7q4Av0aQsY8aRalQHM5C55iJ5l60WcNug1ZezY+gX8ALOOrHQw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.9.0-beta.1.26.30-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.40",
+    "file": "server-editor-0.1.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-3o11cvFqwvE2C+Y6H+JIMrdjAOr6ipuFulT3ofjV3/YBldTu7iLMP7pgMP18AZZBZ2uMoZjd24u//7aLFDgL6A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.10.0-beta.1.26.40-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.50",
+    "file": "server-editor-0.1.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-CkYtwlVnSHZsFVhkgleQlc6k7noCaub2llbJOaCbr2Px/eZEjxdAm7xfHERjqs3v5UdzIcGVVwVT0P/0saQRRA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.11.0-beta.1.26.50-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.60",
+    "file": "server-editor-0.1.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-KCacKUEJB/cyCLKC5eDUCiXF5GNJgi3o2MflAkN1mLuVh5wESSyoq4ExJTkd8ZqxcUWeo81m/em0X2kaY7e5nQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.12.0-beta.1.26.60-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-editor",
+    "version": "0.1.0-beta",
+    "game": "1.26.70",
+    "file": "server-editor-0.1.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-S8MqFj4+umRKX7JBt70pmsF4oTKZTqLDDKlWSSqcWH4MBvoOX+nQJfFPkziVHy3bWvGuTwamwLV6mJ7/6XFDxg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.13.0-beta.1.26.70-stable",
+      "@minecraft/vanilla-data": ">=1.20.70"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "0.1.0",
+    "released": "1.21.30",
+    "file": "server-gametest-0.1.0.d.ts.gz",
+    "integrity": "sha512-Mq1I+qeDe50Gr83dniA7rp8ubAb+uVRzOgUA1uMXBDHrlMKgbyomSQOue1c0RLUW4utuKXewX49JjiknBFr84g==",
+    "requires": {
+      "mojang-minecraft": "^0.1.0",
+      "@minecraft/common": "^1.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.20.60",
+    "file": "server-gametest-1.0.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-aEW9HzYA3VeT/EzcZznyFbEecXXSGiTRtrJyCq0RixBDaFsCRSnYjucy5ln2L/GELDqUbd4IfydZftm2G9oYFQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.20.70",
+    "file": "server-gametest-1.0.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-SdYQ9goxaL7ybMpDEAjlmE9RQBNLgQ3BmSH2AR6V+G035Y/39HZ1pqYJY6IN+QmoAkBm2sTSHX0Gzj0gtBaIuQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.20.80",
+    "file": "server-gametest-1.0.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-Vel8vMD7HPeXPuRQyf3oPjq7eVZvLFovjDsvs19grRs6e4K7zoiHRvsUnpCtcOJhZook5NiOtdpm0PrJbymNUA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.0",
+    "file": "server-gametest-1.0.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-ZwLfFSi28EznvnOar7dbq1ZeBiWmTELLOuBL/x2PZ7y0tYLPDXrMoJLvqk5n/aa/yCDJiJOZMjPcJ7MeKHXobw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.100",
+    "file": "server-gametest-1.0.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-6x+1o7YNieBpTN/ciZIeqrBLI7NSu31CkNFcV4y0xlXfXXzwOhHoORB59s0NtERFcV8JJPJTDesm2RdJj2VcmA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.111",
+    "file": "server-gametest-1.0.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-OAZrOTn0DhjmrslJc6GupRGeffn7QawVgsFk99oWSvR4X2P9Ok3XMgCyM91RpeBG4csrSDMUoZ2lYUWwe5CnGQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.120",
+    "file": "server-gametest-1.0.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-wDOQyRF/x5TsLy1WI/xvptkiqqa5L/3RqaHd8iTgqWgj+Xv7iEC4MUAjOQxCjZkuX7yLfA8LJ1ICuaPhKTlVNA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.4.0-beta.1.21.120-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.130",
+    "file": "server-gametest-1.0.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-17kwE/Oesv/EGKGjd/QkrZX5gFjfK72p3kouAre8INO0VF1vZbur0N3A21XofQj7hOLtEGxfRbqYZYm0mvjuDQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.5.0-beta.1.21.130-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.20",
+    "file": "server-gametest-1.0.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-MLtOr0H3am4kIw73hI786T2ZLjnudSAaYBhiYSIoP8B46Rk1mdSCp5pbOSmYw3iOnjiZ1s/WcdaXzFb08M4G8A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.30",
+    "file": "server-gametest-1.0.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-Wjy7S5oggE9M7kigVqJjg2K95w3tvKGKcpTzSp6EKCSK+VDzSQbMz9YgtuLadVzZZ7W/0n6Iqq0XZxzLD4jDVw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.40",
+    "file": "server-gametest-1.0.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-RjQOtvtnT1fhZjl7knFNqu/rGgC3ENPz0r5ujxB6o2km5heBmYpeXRWsT3NyUCUDhewVMsCdr0WEYB3DPf2MHw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.50",
+    "file": "server-gametest-1.0.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-lddUryiR7BxiltCAESRYax4HChyD/WNlwkvulLYdXIs4bTRs8ZmimFaqw0qckd/PQGfdqQJTwMYgtPuFXWmYmw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.60",
+    "file": "server-gametest-1.0.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-BBjAxv6skPAn4GvBT1JGXdcF/yTIXHqRgEgoBglhcTt6kgU0zjta2uw0+WR3m2dFsliP22WqTBj5Jw+c9BvvPA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.70",
+    "file": "server-gametest-1.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-dx87s2d3Nt85gylG+D3MCwh2Itzpwv3/GimzVD0xE/j+5Tbws33/zr0BMeVqSS/hj7UBtXerMWslYnyyBJKVoA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.80",
+    "file": "server-gametest-1.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-SxsVM2/XPUA3JK2PWXKpfEc7PBZH4R0m3a+TGWbpRDyRHzb7jH4BEW8HA3RT6TFtToJPx0TaE5DDbwKgVKlqgA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.21.90",
+    "file": "server-gametest-1.0.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-1ykNiKx8pxPmP2doA1Yz4HKB7oY2PLeDsgA3ieDCV6+wAo7xahk0Sw8/lVumLBDc3meQUuttp0Jt3TPapbe2Ug==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.0",
+    "file": "server-gametest-1.0.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-R9GC5Gha2xlA1ESE8T+hCVuw9OyYvHP+Y1z1Ty7Pu1VxYm7WCuN5MShLKkUTGPvhlyE0+2hXq+Cu5g8Lx5V3Tg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.6.0-beta.1.26.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.10",
+    "file": "server-gametest-1.0.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-Al9G0bR1/6t3INy/fr2xaZHMBUPFJoupJf3bjWdwXWmBeWR+i5azmebi9bxIdJCUkwMYJhMJDW+IvJOzgVx0sA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.7.0-beta.1.26.10-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.20",
+    "file": "server-gametest-1.0.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-AIw2pK3YKdwkmpaaUbzzgzxllvRmHsjqNhMnNbAC9j5vGDdLW7y3X8sPavw57LGypj9wXffcBGWcMyYQdY2x1A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.8.0-beta.1.26.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.30",
+    "file": "server-gametest-1.0.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-DZ85TMUB8Kjzhfb7AGKqxLNCqDSlaVNyVRi19JBTPwXR8PuMzO3P2hg5KOhseOfGInE9puRDf6L5udl+sxW9og==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.9.0-beta.1.26.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.40",
+    "file": "server-gametest-1.0.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-xr3WTrEZ8BV37Qvf/UGsQJ/7keJWV1FVrkNu+IJ8Qs/tUXbQqqyZQ6wjGaGwzxPz9lr11VE6EH4UYp+8Mll0Dg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.10.0-beta.1.26.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.50",
+    "file": "server-gametest-1.0.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-JrPSqkvcOSnAbaKRNcRKLuXL7frNKbWOBdrNZkU6oLDSblmuDGeMX+XI6DjxDrxS16fdzJolCb2pEAyvomkMyw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.11.0-beta.1.26.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.60",
+    "file": "server-gametest-1.0.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-cpEzSKe0eGEMhRl+XANIvYqbx0awgFTv6RqIATvQf5KOWmY7Co8vmO1+kROun7hfsCH9RsbQCHmMhuAxolE9hA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.12.0-beta.1.26.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-gametest",
+    "version": "1.0.0-beta",
+    "game": "1.26.70",
+    "file": "server-gametest-1.0.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-QkJnlXaqrTyAyQE7/RJY9ddnTLZlD+rOS/ISZrLKAZ9q0JuNXMlI4qcFcT6wzmrfMS4v38swHU5qd1DZ+hDdYQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0 || ^2.13.0-beta.1.26.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.20.60",
+    "file": "server-net-1.0.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-JUEdkGDLc8kmLApqTRu0UDWbZLAygxOyrY5PNEeCnaBQ09daO8/AstbH89l0ML4bwcxUNzdgeuiOgbxJxZLAqg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.20.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.20.70",
+    "file": "server-net-1.0.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-ozFc/T/DkkC5o0kFjanjhY3MV/X9m6Wo9X44FzHwnHKMhTtPYmiFZWTWtIZIpxN3elVOpCaJa8GDDDNm5qf6AQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.20.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.20.80",
+    "file": "server-net-1.0.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-4I15HblLeFp7TQkrMWzGk9Jybl+oix/PwWtfzgVKy9raHctSfwzAk7p1NBN2XAUImNRl9pGUnJY2F3aRO33GDA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.20.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.0",
+    "file": "server-net-1.0.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-HgTkYSJVxcEkyTClbXak3aGaQ86Zev3y5hK6sB3HwXtpeJvupli+WinCHdLcgnDfrgiIkWST/GXeyXByxVTcQQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.100",
+    "file": "server-net-1.0.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-xPEd37o0z4rZDMptq/v9MhbIhJWBfWkD9sywdgpgChfsaGwYRqfdXm8/uQYREMwzBIzDMPc4siasUb9N+w5cfQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.100-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.111",
+    "file": "server-net-1.0.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-SgaU85kZ4VYiA+JVd4k7cvib2j56lU8clShkhM5moylzTjkJ8zzLpVDWMFOFvTFJrmfHRitUcVCDxfrbLuoa9g==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.111-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.120",
+    "file": "server-net-1.0.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-MMupJsQRaeyEMrK47aTe/S9sioadGNYVoz1ApBen7N6bDBmhJISm6H3X25Jy4eb6rwVvth+SvJ6hbrZyVocMnQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.120-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.130",
+    "file": "server-net-1.0.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-Z30nvjO/IpoXeuzpWW5zYCcV9mMDYL5iMd9nICwXZlR6JT6iSBwYwbUjM+cGrGyErMRANdIWBVYZeCSlQ78S6w==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.130-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.20",
+    "file": "server-net-1.0.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-kpnY8N2UIULskoAL5iAsNHU+21l2CyHmuK2mYQpdVRQB75GyQhs0BB2+JOZDs+H8WLb8JyyqNu3MgVT+u6PaaA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.30",
+    "file": "server-net-1.0.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-oox6NepBRJJ1AsM3CTtC7KndXU+ZTuHBFW4dNWcBj3+cqr44bGT/TdTk2tNTV9CKbEcdRMw/fd+tt9wRf1h4jg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.40",
+    "file": "server-net-1.0.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-nUE2fqbQhQN9ZBoZox9xcuJ+Z1qif9XFClFti5kVo/e04FbPzx5oAdM84mEsLZwT0/0VjmfHC1KkdKblqqHdDQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.50",
+    "file": "server-net-1.0.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-u0dQ4iabscbT1FNY0evf34TuqDAnYLJJPnClM8FKjmC8J57u9JaSzBRVvXz5CAiEUhMQ1iPlshRqSCPkYydgCw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.60",
+    "file": "server-net-1.0.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-JDCM79iygu/XqW93GEoBvcIqZnPdLDGvPHSMMs2rrxbgKtT2pPHNenXJ36lHSrYVC71SdATSF97ZMi5ddfQLeA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.70",
+    "file": "server-net-1.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-wSoOTwD7Ri1AkU1XWWUufQ4481DqGsBpMmO162oDW+HM5p0f0auruBCXALgjvE0qgqqQ1nWaYJYEvg92Uu/uNA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.70-stable",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.80",
+    "file": "server-net-1.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-yRLIIrRhmCK0QwzsD0N73rUPtXyiPdWXTltkQeeeJA7UVX5YzXRbfNIzb8yhRM1PTx3TekIdyAQjrrfcMCZW0A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0-beta.1.21.80-stable",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.21.90",
+    "file": "server-net-1.0.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-7/5wQEJEotmuP3UnhU4h0zxG2sCvntxcT1AlQzkOB0MBSZC9wbEvVukfpVqlDeN6jnURjaPhLzp8omNhbKp2uw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.21.90-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.0",
+    "file": "server-net-1.0.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-taIn90xq9DdwinwbUKQRCjggFYmZi/C5zxfpmYdBmFGn4YutQueUSkl2BQXER24hSAHIxHyM+rx1RzQIoRoNfg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.10",
+    "file": "server-net-1.0.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-7tK/cLa1ovsUX3lDTEY8MWSfqdED6cO4UiNO2upMpbIh3kHtOTSzdFAcAP+kFf2lUdcyHQrs2fiRk0K/8vBaDA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.10-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.20",
+    "file": "server-net-1.0.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-A4Z5fatdvaR6rGCiMzuZ375Q0ZQa75wlHhFtjeZ5SPBDJwmq7pxVt1ayhLZCQcsyNLsM+l+M1Qta2UgFI3mmtw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.30",
+    "file": "server-net-1.0.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-qWCpe8HqczETbsrZ+WZYinR/ICGB2/nKk2mjE8KENGu/VGukh/BGmnFH8KesRcmkCHICvPcdIVYTgo982FzdAw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.40",
+    "file": "server-net-1.0.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-jnj5WEUKH5pJgQ45hE+1Hwij2eyi5NyjD9OHPXTsoIQzCIIbOIs4lIkEBspOqSOrjcy6hJ7jTjbJJH768Ne4mw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.50",
+    "file": "server-net-1.0.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-lpxrrG9kVlZoqD8V8SgZV5espAZF1TW6lua3Vq7+gPpJ2YCFGyF5qDkgzvGzku5UQaK0dNBzfWi7dp6fpNotOA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.60",
+    "file": "server-net-1.0.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-c/7M/VFDEJ/MoJscfOj43Z1h25Ym0Lk+GMa1QUjLeG93Y5A31yZ/fEiUBZN2rgCX0spNl4Kw0wqaxMuJyZeyjQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-net",
+    "version": "1.0.0-beta",
+    "game": "1.26.70",
+    "file": "server-net-1.0.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-qt6EjfEughkIHqnbQ3IdHY1fjLbdZzYjNevpTDuTqcjvjzdQFyLxCMHf9oGuuRXHLNOekr13Q5/Q2ZxjCyMuzQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.17.0 || ^2.0.0",
+      "@minecraft/server-admin": "^1.0.0-beta.1.26.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.0.0",
+    "file": "server-ui-1.0.0.d.ts.gz",
+    "integrity": "sha512-7QlqeY35D4V8mLswQo5+7cGBSUVu14PcjJX+pvG9s78RRQwx579+8jZcRKmiatW96fKO2juMbRo+0pVFouM62A==",
+    "requires": {
+      "@minecraft/server": "1.2.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.1.0",
+    "file": "server-ui-1.1.0.d.ts.gz",
+    "integrity": "sha512-Gnf+GHjjT4VFoXEt7qjrfDRipDgc93YcXbgTmdPTQ5Og3DIRD003ahH97tGMZmeNdsB+ymvAquf+o2o9W2pDjw==",
+    "requires": {
+      "@minecraft/server": "^1.2.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.2.0-beta",
+    "game": "1.20.60",
+    "file": "server-ui-1.2.0-beta.1.20.60-stable.d.ts.gz",
+    "integrity": "sha512-gSn4ZtyY/DsZ2LBXMX/nRQAFcj38Pb+lEUwqWKt+YCuD6SnmUT9VnZoJmaeHZD0SlvroICXi5HFfgDd7LaH6eQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.2.0-beta",
+    "game": "1.20.70",
+    "file": "server-ui-1.2.0-beta.1.20.70-stable.d.ts.gz",
+    "integrity": "sha512-ZLiTAv/Ab8lBeZDrBxc7Y61n1oQjEX9pBy1qhms1XiQvA8i712C/eblf/pdegjswhE2ecOMpvCgnLmHkf346pA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.2.0-beta",
+    "game": "1.20.80",
+    "file": "server-ui-1.2.0-beta.1.20.80-stable.d.ts.gz",
+    "integrity": "sha512-yl+PYNEp07aq198ChTADh5zS+Rxm3iDURZps5XYVgirukAUpgWXBTlpIQ9BA/gQmh7wsVKYJH4wmX2J9jUNmXQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.2.0-beta",
+    "game": "1.21.0",
+    "file": "server-ui-1.2.0-beta.1.21.0-stable.d.ts.gz",
+    "integrity": "sha512-NwPBc/weVbXh0RRJvc/rXrfW4YrIy87AkmrivMPb/kumb8FRYrU7KccgVB1xrL8ikpD25Zum7X4xUW7vkEoTLg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.2.0",
+    "released": "1.21.20",
+    "file": "server-ui-1.2.0.d.ts.gz",
+    "integrity": "sha512-5TNs9mp7jW1nbcybobL0Kmnc4ioOuadp9ys7hHna1lS0rYT0ssC7Ba6bZc+xb7QhIaVsxtt8ChZwOP+paT44ww==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.2.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.3.0-beta",
+    "game": "1.21.20",
+    "file": "server-ui-1.3.0-beta.1.21.20-stable.d.ts.gz",
+    "integrity": "sha512-brESKHzcEXVhqeoHnnxXn8v/RGZ0Vxrr+IRsfV8qEDLu0J8KAYt513ZxowbU8QOQ4u962iwexWiwgR4usP8RDQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.3.0",
+    "released": "1.21.30",
+    "file": "server-ui-1.3.0.d.ts.gz",
+    "integrity": "sha512-Vgo7s+gxjHaNmm8lYTW+HL1JguyZggsn1UB86++eqV1KoRlLnqJH1wBJU2OIb1kQ6HXH0pnL206pxmRy7lmmjg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.3.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.4.0-beta",
+    "game": "1.21.30",
+    "file": "server-ui-1.4.0-beta.1.21.30-stable.d.ts.gz",
+    "integrity": "sha512-Ky3X8vnQnAZ43CciWvSvTjxThir46mGjq87FJzSGicdQEG2YlyAMygdxOnce3BBuPUTsEUGcEdFbnNGE4LinmQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.4.0-beta",
+    "game": "1.21.40",
+    "file": "server-ui-1.4.0-beta.1.21.40-stable.d.ts.gz",
+    "integrity": "sha512-kOToVzCmBUl9myLwirLL+viNYAiSbBFhbsiyZlw5tweKpa6YlkwA/nVGStVM8q9mUW4rOZPP2cH8iuOxuMgV4A==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.4.0-beta",
+    "game": "1.21.50",
+    "file": "server-ui-1.4.0-beta.1.21.50-stable.d.ts.gz",
+    "integrity": "sha512-5eNZOmabKye4nSDhCRms5ZwAaJZcEF4XjGx6u3NEJ+DBNab8CqQxyQhHT0HhZ9Az5omqg6TkqJ272cb5OMFDvg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "1.4.0-beta",
+    "game": "1.21.60",
+    "file": "server-ui-1.4.0-beta.1.21.60-stable.d.ts.gz",
+    "integrity": "sha512-LuQSi6AkgNMEMni8KR0oFQag3q3YEmTfD+yG9Q5BaxYmKBcBaOIG7ex4AOXwbd28mHQ++P7lhAmZAtprlx6jLQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^1.8.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.0.0-beta",
+    "game": "1.21.70",
+    "file": "server-ui-2.0.0-beta.1.21.70-stable.d.ts.gz",
+    "integrity": "sha512-NYZD2Ru6bR7TCf5dayR+orqHlDLaHLa6Zr5MOS00avTRXGrr+FMseA2Pp4PPWRXh2EnMHaKoQcOuYe9aaJ2ZzQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0-beta.1.21.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.0.0-beta",
+    "game": "1.21.80",
+    "file": "server-ui-2.0.0-beta.1.21.80-stable.d.ts.gz",
+    "integrity": "sha512-t222gVbv6QhGr6/yUNgHRXoQbD1qC+g92E+hVGqz8ANqI9ud18+UG+hfxaF9JCrNg71pv46PIi9oV5elVtz4oA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0-beta.1.21.80-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.0.0",
+    "released": "1.21.90",
+    "file": "server-ui-2.0.0.d.ts.gz",
+    "integrity": "sha512-K1xFK1OEJSNfIgyRElaoxDTW/nbEqjBp1YnUdyPCs4kGDglwoXNyFz3wzMOkvT04CJXSifZGcTJeWda4C6OkXw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.21.100",
+    "file": "server-ui-2.1.0-beta.1.21.100-stable.d.ts.gz",
+    "integrity": "sha512-LbaWONltzTY6YlNg512bXss1FdIn6VeNaQLfWl//OQX19dgJiVjlXZ3geJM3PHgIcjLfMxn9pH31i+EyWGLZsg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.21.111",
+    "file": "server-ui-2.1.0-beta.1.21.111-stable.d.ts.gz",
+    "integrity": "sha512-y6kY3Re60zdGne4YCaWoSs27l3cxTVd/eHQyDkrr9xQWbkzgHzkivTc+RD1gkUUYW7lekUopFY8VRXo1UPRbYQ==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.21.120",
+    "file": "server-ui-2.1.0-beta.1.21.120-stable.d.ts.gz",
+    "integrity": "sha512-DGSNr1Zm8yz0K20nQnHmtujyhHosat3H/szVrCeQQitV4q6bqQh8Rf5gnQoGqY9pEcfeJJKsl/H65h5UNxr7mA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.4.0-beta.1.21.120-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.21.130",
+    "file": "server-ui-2.1.0-beta.1.21.130-stable.d.ts.gz",
+    "integrity": "sha512-XMT5DLhHthjkj82uHHRq4XRJy6IWs1XwhLATLZ2ynNtPBgQp6srB3xudfOrYHUP1bO+uqvmAQAIApUqO05uEDg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.5.0-beta.1.21.130-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.21.90",
+    "file": "server-ui-2.1.0-beta.1.21.90-stable.d.ts.gz",
+    "integrity": "sha512-chM2uPvf64NmC9399N9NGYv0MQEOjKuRyN5Xpxh9hGGya+QlyRPhqUmUH791lFOPrshfjl23G8dsISmLo60yJA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.26.0",
+    "file": "server-ui-2.1.0-beta.1.26.0-stable.d.ts.gz",
+    "integrity": "sha512-fhqI+CcMBj5YvaVz/yBZn+uL2/bjklC2tNjTVX4nO48MywN2gehTSkO+V6FqaKTsnEXJ7kPkXiSdBnsZ0KSfKw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.6.0-beta.1.26.0-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.26.10",
+    "file": "server-ui-2.1.0-beta.1.26.10-stable.d.ts.gz",
+    "integrity": "sha512-VYiTN2W79wzqaUjGiSzVjdSyWcF2fcOXP0lr3aql2zelvcYesQfIKYzr3AKR2mzf1d4veLvs2/jOhnJKHjxWAA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.7.0-beta.1.26.10-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0-beta",
+    "game": "1.26.20",
+    "file": "server-ui-2.1.0-beta.1.26.20-stable.d.ts.gz",
+    "integrity": "sha512-7m7glKSEl39dDEtYi1sxaDqh9iMECs1NHn1g6RTJp1qbo1uNtV1a8xJdlJRajqDhQgvWMMV8Hv4f4d334pa5Lw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.8.0-beta.1.26.20-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.1.0",
+    "released": "1.26.30",
+    "file": "server-ui-2.1.0.d.ts.gz",
+    "integrity": "sha512-7zXyqK6HI62aH0RlfObLitBc7EldpoAH3AeC8JWOaI6CCNoCi2DG2U78ELdq+NrUIjvCE87Bix/I+hgXsQ5AdA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.2.0-beta",
+    "game": "1.26.30",
+    "file": "server-ui-2.2.0-beta.1.26.30-stable.d.ts.gz",
+    "integrity": "sha512-OMkGdrU5w/g/oIHR6ltpxbTNzEDYcDoHI56jW5FOBK+U6UwBO5wQteAPVvKKcBqD8KsY0R72xw1cKNfVwwJFIg==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.9.0-beta.1.26.30-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.2.0-beta",
+    "game": "1.26.40",
+    "file": "server-ui-2.2.0-beta.1.26.40-stable.d.ts.gz",
+    "integrity": "sha512-Ab/k5lYMktAjVttv3u//SCCc/AUmKnzJYA+ZvvAoKxQ1hEDwLC2OhGF+YF/S/mkSX6oPK8hD6I8bJBEq2CyCOw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.10.0-beta.1.26.40-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.2.0",
+    "released": "1.26.50",
+    "file": "server-ui-2.2.0.d.ts.gz",
+    "integrity": "sha512-jzFieMDz3Js5XP8K9IN7dnpf4lOnk8BzkkZP9pCzMURGsorJpJdNDssBvQ/tikcTYltvBUMRb5KTk0p0lA/ruA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.3.0-beta",
+    "game": "1.26.50",
+    "file": "server-ui-2.3.0-beta.1.26.50-stable.d.ts.gz",
+    "integrity": "sha512-5Ez1duL+SIMCmPvL1IPcsDcKE+MTRaqdHNT+upoMutLYEYnzNFXxmFb5BEBiK22bfCBuHi28KBHWX2JCr6AVuA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.11.0-beta.1.26.50-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.3.0",
+    "released": "1.26.60",
+    "file": "server-ui-2.3.0.d.ts.gz",
+    "integrity": "sha512-ziMm+Vww85F8xblLh3TdeuH79axWvPoaFamhBmaTxQdvjs9CyytMsd0HSCwQNrAqVyJEohD9JqL40RxqSJnLiw==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.4.0-beta",
+    "game": "1.26.60",
+    "file": "server-ui-2.4.0-beta.1.26.60-stable.d.ts.gz",
+    "integrity": "sha512-R8SrLY2IAMF3uqEQ9lu5ljx64MVMc72ZF6cRjXGxl8E1jdWyALoKxvBsCNFB61ssTmMYVWh3uOBi7G//VQeLwA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.12.0-beta.1.26.60-stable"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.4.0",
+    "released": "1.26.70",
+    "file": "server-ui-2.4.0.d.ts.gz",
+    "integrity": "sha512-URtni305a9z1yzTwwCDGluL+qHF5nyIESE1DkA/erdZE4p9bHqNyQf9REfGwvc/5yL9x2WlGmb+ip5xeoyXFaA==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0"
+    }
+  },
+  {
+    "name": "@minecraft/server-ui",
+    "version": "2.5.0-beta",
+    "game": "1.26.70",
+    "file": "server-ui-2.5.0-beta.1.26.70-stable.d.ts.gz",
+    "integrity": "sha512-InGijyOgHGXu34yteQCizXMni2bwIkpYmQXzT0yRAoBwU1qkzHcHj8Xc6PhtkwgGwEyo/41sRRhTVuBcpxKt3w==",
+    "requires": {
+      "@minecraft/common": "^1.0.0",
+      "@minecraft/server": "^2.0.0 || ^2.13.0-beta.1.26.70-stable"
+    }
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.20.60",
+    "released": "1.20.60",
+    "file": "vanilla-data-1.20.60.d.ts.gz",
+    "integrity": "sha512-hG7H7FhbKGrnq6Ak1fgN2HiZTNTgNmLluJdw7Y9Ctq5DXVw4Ywv/VQ1UswNe+n/j+RsvVRCLd5Hk7MXbnGAdog==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.20.70",
+    "released": "1.20.70",
+    "file": "vanilla-data-1.20.70.d.ts.gz",
+    "integrity": "sha512-t6NGlfaI7d/HyQFrHe2rvqPujdlRkTz7futtKoFilC7bh/9ZjA8Hu4LTPI597zJd3SdR1I9Rp8dwooK2apDLSg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.20.80",
+    "released": "1.20.80",
+    "file": "vanilla-data-1.20.80.d.ts.gz",
+    "integrity": "sha512-eQUBaDy1RtZxcu74Gpv4k5uEGzDseB+QruuokXgfcC/dHaZkpD4KCNFSsbDbISBpJ+6BbnidTQLVQai8OCkxpg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.0",
+    "released": "1.21.0",
+    "file": "vanilla-data-1.21.0.d.ts.gz",
+    "integrity": "sha512-OuEsfTsb2oecM2n9BNVXdhk4qjDSatRSuH+FrScpydaibPNV7jG166cGbltu7VujWETRYpAMVzSGxZRfom0Rmg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.100",
+    "released": "1.21.100",
+    "file": "vanilla-data-1.21.100.d.ts.gz",
+    "integrity": "sha512-e0UtUhy94q3N74Z4YeCyrV9ppuqRgAbxnWumPlyEFMBtDyTWnpHfSFxVr4Q8NieCpKktY2dmUZulUp3g39dhWg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.111",
+    "released": "1.21.111",
+    "file": "vanilla-data-1.21.111.d.ts.gz",
+    "integrity": "sha512-g8FL41gddAp5KWuJ0nbJPgCkxtGZtHYQ9XnxdQGumxlSpAuz2xAnV0zvieXuqHk20Ta6N3j9JD35Wkf4Iy0pZg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.120",
+    "released": "1.21.120",
+    "file": "vanilla-data-1.21.120.d.ts.gz",
+    "integrity": "sha512-Ku2oGRngFsJ/w34Fkx3T5BP5LnMGapKtrxO0ftVQFab8ipc9Yli+65B4MzorqH4zmcmoxyT1RE/1CA9JLfYEpw==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.130",
+    "released": "1.21.130",
+    "file": "vanilla-data-1.21.130.d.ts.gz",
+    "integrity": "sha512-qo4UDFgTU7BSWpAcGRLHFZEvLATNkDE/02efjCAay9XAqGIquEWfCnDZfAVStczQYxkOG487T3pE+m9neSlSmA==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.20",
+    "released": "1.21.20",
+    "file": "vanilla-data-1.21.20.d.ts.gz",
+    "integrity": "sha512-4dDfZ4onn8oGAsTpS6KNMjH7mgeRHP9uEJRov9kTxJQCnRZwygp4gZE5qZqC+1p5gvyuM7GBA37IJhNj4rXSzg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.30",
+    "released": "1.21.30",
+    "file": "vanilla-data-1.21.30.d.ts.gz",
+    "integrity": "sha512-1pOmPoQy3uOFEsWsXpiezARYKO+gbWiDx9OxMsKXY2ycH+DWa/sAkKyJUsY4KunOdGIrDvMm5cAwv9MDirEnIQ==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.40",
+    "released": "1.21.40",
+    "file": "vanilla-data-1.21.40.d.ts.gz",
+    "integrity": "sha512-w2WE287D0z9SkbJGT36fvDWUbDL7ZRV4JtK7J4nR9nDzSyCSp2uKXx/kq3/5ddfhraSgnuRdk1m9S41zFGKRbw==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.50",
+    "released": "1.21.50",
+    "file": "vanilla-data-1.21.50.d.ts.gz",
+    "integrity": "sha512-4tOzFRGyMxuFLJPo/tN68/FKQwTAxINxFVz4frRcSBliVbAq6hDsDcRcUykWCRFbIU59HG73r6DxwqDOc3Z3wQ==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.60",
+    "released": "1.21.60",
+    "file": "vanilla-data-1.21.60.d.ts.gz",
+    "integrity": "sha512-vapAzwzAuzAKZBuPmSN1e7nPUanBaED9g883HE4+XjAE7Qst6XppKdzUyUdFYJOmi0n6fkJQ6zWAUpfWtdvS6Q==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.70",
+    "released": "1.21.70",
+    "file": "vanilla-data-1.21.70.d.ts.gz",
+    "integrity": "sha512-ZRucoKOWTvRMu0qVSlPTr/rVzZsMe/GVdoCUzzxg77QUzJE+2tc+lqdNNcby7Oa43v+fDdj2f5rlOPUG7Cu7Tg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.80",
+    "released": "1.21.80",
+    "file": "vanilla-data-1.21.80.d.ts.gz",
+    "integrity": "sha512-wm6GkTrVbl/8oFFyXL7iDaYj1a+sH6fpYthonxCmoWK/48mf1x1ZvrTZB1rdJFnMo7euNDMnib6uXut6qFmzpw==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.21.90",
+    "released": "1.21.90",
+    "file": "vanilla-data-1.21.90.d.ts.gz",
+    "integrity": "sha512-Ca983n2C4mYWb3X+f73k4jCzxnBoxh88VQD4o8wfHbTFujpkO/RCWkvRWSE7fGBxrLF391OvRigKONGJ6SreJQ==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.0",
+    "released": "1.26.0",
+    "file": "vanilla-data-1.26.0.d.ts.gz",
+    "integrity": "sha512-jFIXJXGW0SzVazD3h+PW378YJF937mCZRR+7REJben6M44+yuLPWSf32VVTlmTHJeVsX6XbVnxWY9xWud6iUig==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.10",
+    "released": "1.26.10",
+    "file": "vanilla-data-1.26.10.d.ts.gz",
+    "integrity": "sha512-MViGntJ2xc+1eVDEBNBTFpIZ2kg2ygnOUR2aBqn7WzxuBYKda4eBEruDCGLuctgdqleebzqAdBPSndQ/z27cJA==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.20",
+    "released": "1.26.20",
+    "file": "vanilla-data-1.26.20.d.ts.gz",
+    "integrity": "sha512-bscvQ8TTQBWy/4PQj/XUFJuYDfjcEi2I4TTkn8aZpbY13tpFM+plviuprx0DGC2rMPZRWO1pizM51dx76sbpKw==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.30",
+    "released": "1.26.30",
+    "file": "vanilla-data-1.26.30.d.ts.gz",
+    "integrity": "sha512-fuLY09TsvwRk+7+J6YRujNZT+hyve9qmPK9QUwzpx1DCT2hplVxjWVI/T+Eh03jaNLqWJwGFLLyGbKRW9S3qvA==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.40",
+    "released": "1.26.40",
+    "file": "vanilla-data-1.26.40.d.ts.gz",
+    "integrity": "sha512-6CKqzKXmTaQOKofuTPiJVE5SqFXs8nRTHDujvL77rT/9cRArsdzagRcPFBcbhL8MnGjsINXxkdqFnjUqhZjxsA==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.50",
+    "released": "1.26.50",
+    "file": "vanilla-data-1.26.50.d.ts.gz",
+    "integrity": "sha512-hh6W6JM7pUuNhfnrAI6d7KR7mTz4bgy5GVhc37Jj9oBI1zWqkFdVzhogGxplWUPTBl5b6ua7Q58gkQ6o1MtRtw==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.60",
+    "released": "1.26.60",
+    "file": "vanilla-data-1.26.60.d.ts.gz",
+    "integrity": "sha512-6ARh4/fbNRA4XRRrMO3ys0ldO208ipcpyLAf4tpc3KXw/E6EUeaFKuFqJ2ESMQ6sSUUIfK1dNXm9MtFdWj9BPg==",
+    "requires": {}
+  },
+  {
+    "name": "@minecraft/vanilla-data",
+    "version": "1.26.70",
+    "released": "1.26.70",
+    "file": "vanilla-data-1.26.70.d.ts.gz",
+    "integrity": "sha512-LAAogBCLjHxLHzseAeZffEB8za5eK+vJ6V8H0g5hYjCsDi+9UQR/uFrt3azSMc5nUVEb/S/sqvGrHItNd6Q/xw==",
+    "requires": {}
+  }
+]

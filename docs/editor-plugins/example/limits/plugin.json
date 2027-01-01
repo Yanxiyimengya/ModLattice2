@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "example.limits",
+  "version": "1.0.0",
+  "contributes": {
+    "libraries": [
+      { "specifier": "@example/limits", "entry": "limits.js" }
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "format": "1.20.0",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20/ItemObject v1.20.json",
+    "sha256": "4653537a5e9a6090cf849710c9861d34a1064341f9decc198c456cb5f92a0472"
+  },
+  {
+    "format": "1.20.20",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20.20/ItemObject v1.20.20.json",
+    "sha256": "b5036d07285009d8ec52003fd5703eef88b8dd2fe4376d36117d975ed9272f01"
+  },
+  {
+    "format": "1.20.30",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20.30/ItemObject v1.20.30.json",
+    "sha256": "ae0f6c17e4d94a181c701c29393e66aeb5244897fd34f4573bc4c6bb9358bade"
+  },
+  {
+    "format": "1.20.40",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20.40/ItemObject v1.20.40.json",
+    "sha256": "88e2a3d7219a2884a8629f32126f7dd563db0eb4d6a00fbdc8300dadbab2b84f"
+  },
+  {
+    "format": "1.20.50",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20.50/ItemObject v1.20.50.json",
+    "sha256": "3a6157a0c96d0ec5d1d5252a2222dd9806dcb482b6595feb54454bc8cafb51b6"
+  },
+  {
+    "format": "1.20.60",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.20.60/ItemObject v1.20.60.json",
+    "sha256": "fa67e5290c3f8849726c69386c240c3ca87e921018c0f108fe6409f61605ee0e"
+  },
+  {
+    "format": "1.20.80",
+    "tag": "v1.21.0.3",
+    "file": "metadata/json_schemas/Components v1.20.80.json",
+    "sha256": "a6c8761e46e27b5c747333be7bcccfca0adb483349a9cc142b7efe0ea0c4be59"
+  },
+  {
+    "format": "1.21.10",
+    "tag": "v1.21.40.3",
+    "file": "metadata/json_schemas/Components v1.21.10.json",
+    "sha256": "a3b0e45f377fc18ccf281d49e5ea9ccd627e7c91e29407a5379fff9bcb3b970a"
+  },
+  {
+    "format": "1.21.30",
+    "tag": "v1.21.40.3",
+    "file": "metadata/json_schemas/Components v1.21.30.json",
+    "sha256": "f070cf8c6c679dc20028a99c1429a082e4bce610ad979ab6cbb30d8a32afae8c"
+  },
+  {
+    "format": "1.21.40",
+    "tag": "v1.21.40.3",
+    "file": "metadata/json_schemas/Components v1.21.40.json",
+    "sha256": "72b06940de71733463606a953a4d93d1dedd1ffda26f916feb5f0f6a995ee3f1"
+  },
+  {
+    "format": "1.21.50",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.21.50/Components v1.21.50.json",
+    "sha256": "30ac058d2dfd58030fdf1c3d654e6584f7d94b1d51005516746e0343c7cb954a"
+  },
+  {
+    "format": "1.21.60",
+    "tag": "v1.21.60.10",
+    "file": "metadata/json_schemas/item/v1.21.60/Components v1.21.60.json",
+    "sha256": "452a3b15fe704493c32692cf6440f886d5d2de6dd71470500faf62f74fc3523b"
+  },
+  {
+    "format": "1.21.80",
+    "tag": "v1.21.80.3",
+    "file": "metadata/json_schemas/server/1.21.80/item/Components.json",
+    "sha256": "2021b630dfaf3862cbfc7f1b9f58a790345df39d824761fa23a8c543a0aabdb5"
+  },
+  {
+    "format": "1.21.90",
+    "tag": "v1.21.100.6",
+    "file": "metadata/json_schemas/server/1.21.90/item/ItemObject.json",
+    "sha256": "2d74862c29799988563527cc4179e0640abcc053c45a10bc5432dc4e44dd3514"
+  },
+  {
+    "format": "1.21.110",
+    "tag": "v1.21.130.3",
+    "file": "metadata/json_schemas/server/item/1.21.110/ItemObject.json",
+    "sha256": "5d3988885aa69cfc19985d256fb30a5ce42eef5ac0e1ce6a7b2bfe19838a7e7b"
+  }
+]

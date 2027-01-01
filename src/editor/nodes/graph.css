@@ -1,0 +1,90 @@
+.node-graph {
+  --graph-bg: var(--canvas,var(--l-bg));
+  --graph-node: var(--l-surface);
+  --graph-line: color-mix(in srgb,var(--l-text-2) 68%,transparent);
+  --graph-selected: var(--l-accent);
+  --graph-hot: var(--l-accent-amber);
+  --graph-grid: color-mix(in srgb,var(--l-text) 12%,transparent);
+  position:relative;
+  container:graph / inline-size;
+  display:flex;
+  flex-direction:column;
+  isolation:isolate;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  color:var(--l-text);
+  font-size:12px;
+}
+.graph-pane {
+  position:relative;
+  container:graph-pane / size;
+  min-height:0;
+  flex:1;
+  overflow:clip;
+  background-color:var(--graph-bg);
+  outline:none;
+  touch-action:none;
+  user-select:none;
+  cursor:grab;
+}
+.graph-pane[data-grid=dots]{background-image:radial-gradient(circle,var(--graph-grid) .9px,transparent 1.1px)}
+.graph-pane[data-grid=lines]{background-image:linear-gradient(var(--graph-grid) 1px,transparent 1px),linear-gradient(90deg,var(--graph-grid) 1px,transparent 1px)}
+.graph-pane:active,.graph-node:active{cursor:grabbing}
+.graph-pane:is(.connecting,.boxing){cursor:crosshair}
+.plane,.graph-edges{position:absolute;top:0;left:0;width:1px;height:1px;transform-origin:0 0}
+.graph-edges g{cursor:pointer;color:var(--graph-line)}
+.graph-edges .origin{color:var(--l-text-2)}
+.graph-edges .muted{color:var(--l-text-3)}
+.graph-edges .dim:not(.hot,.chosen){opacity:.26}
+.graph-edges .accent,.graph-edges .active,.draft{color:var(--graph-selected)}
+.graph-edges .warning,.rejected{color:var(--graph-hot)}
+.graph-edges :is(.hit,.wire){fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.hit{stroke:transparent;stroke-width:12px;pointer-events:stroke}
+.wire{stroke:currentColor;stroke-width:1.6px;pointer-events:none}
+.dashed .wire,.draft{stroke-dasharray:5 4}
+.graph-edges text{font:500 11px var(--l-mono);fill:currentColor;paint-order:stroke;stroke:var(--graph-bg);stroke-width:4px;stroke-linejoin:round}
+.graph-edges :is(.hot,.chosen){color:var(--graph-hot)}
+.graph-edges :is(.hot,.chosen,.active) .wire,.draft{stroke-width:2.6px}
+.graph-edges .chosen .wire{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--graph-hot) 42%,transparent))}
+.graph-node {
+  position:absolute;
+  box-sizing:border-box;
+  border-radius:8px;
+  background:var(--graph-node);
+  outline:1px solid var(--l-line-strong);
+  box-shadow:0 3px 10px #0002;
+  cursor:grab;
+}
+.graph-node:is(:hover,.source){outline-color:var(--graph-selected)}
+.graph-node.selected{outline:2px solid var(--graph-selected);box-shadow:0 0 0 4px var(--l-accent-soft),0 3px 12px #0002}
+.graph-node.target{outline:2px solid var(--graph-hot)}
+.connecting .graph-node.target{outline-color:var(--graph-selected)}
+.connecting .graph-node.rejected{outline:2px dashed var(--graph-hot);cursor:not-allowed}
+.connecting .graph-node > :deep(:not(.graph-port)){pointer-events:none}
+.graph-port {
+  position:absolute;
+  z-index:2;
+  transform:translate(-50%,-50%);
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:2px solid var(--graph-bg);
+  background:var(--l-text-2);
+  border-radius:50%;
+  color:var(--l-text);
+  width:12px;
+  height:12px;
+  box-sizing:border-box;
+  cursor:crosshair;
+}
+.graph-port::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.graph-port[data-side=in]{left:0}
+.graph-port[data-side=out]{left:100%}
+.graph-port.icon{width:20px;height:20px;background:var(--graph-node);box-shadow:0 0 0 1px var(--l-line-strong)}
+.graph-port .l-icon{width:12px;height:12px}
+.graph-port:disabled{pointer-events:none}
+.graph-port:enabled:hover,.graph-port.armed,.connecting .graph-port[data-side=in]:enabled{background:var(--graph-selected);color:var(--graph-bg);box-shadow:0 0 0 3px var(--l-accent-soft)}
+.graph-port.linked,.graph-port.invalid,.connecting .graph-port.armed.invalid{background:var(--graph-hot);color:var(--graph-bg)}
+.graph-marquee{position:absolute;border:1px solid var(--graph-selected);background:var(--l-accent-soft);pointer-events:none}
+.graph-tip{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);pointer-events:none;padding:5px 9px;background:var(--graph-node);color:var(--graph-selected);border:1px solid var(--l-line);border-radius:6px;box-shadow:0 2px 6px #0002;white-space:nowrap}
