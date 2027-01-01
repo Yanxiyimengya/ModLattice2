@@ -332,8 +332,8 @@ export function attachDesktop(win: BrowserWindow, url: string, launch?:Launch) {
       return folder;
     },
 
-    async exportItems(session,version,targets) {
-      const batch=await projects.prepareItems(session,version,targets);
+    async exportItems(session,version,targets,mc) {
+      const batch=await projects.prepareItems(session,version,targets,mc);
       return saveItems(win,locale,batch);
     },
     async exportPackage(session, target, output, expectedHash) {

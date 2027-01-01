@@ -28,7 +28,7 @@ export function category(record:ResourceRecord,body:JsonObject,food=false){
 }
 
 export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Array,resources:ResourceRecord[],
-  byKey:Map<string,PortableItem>,loader:Loader,allowed:Set<string>):Families {
+  byKey:Map<string,PortableItem>,loader:Loader,allowed:Set<string>,classic?:string):Families {
   const result:Families={blocks:[],entities:[],particles:[],trades:[],files:{},labels:{}};
   const data='data/'+namespace+'/',assets='assets/'+namespace+'/';
   const put=(file:string,value:unknown)=>{
@@ -245,7 +245,7 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
   const keys=(kind:string)=>new Set(resources.flatMap(r=>platformKind(r.kind)===kind&&r.key?[r.key]:[]));
   const blocks=keys('block'),entities=keys('entity'),items=new Set([...byKey.keys(),...blocks]);
   const {rules,scripts:programs}=compileBundle(subscriptions,byKey,{blocks,entities,items},loader,
-    (path,field)=>{throw failure('studio.sharedInvalid',{id:path,field});});
+    (path,field)=>{throw failure('studio.sharedInvalid',{id:path,field});},classic);
   if(programs.length)result.scripts=programs;
   for(const program of programs)for(const key of program.keys??[])
     result.labels['key.modlattice.'+namespace+'.'+key.id.replace(':','/')]=key.label;

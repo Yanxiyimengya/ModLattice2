@@ -100,7 +100,7 @@ export interface Desktop extends Application.RecentOperations<RecentProject> {
   registerTerrain(session: string, path: string, hash: string | null, draft?: boolean): Promise<string>;
   changeAsset(session: string, path: string, hash: string, destination: string | null, importsHash: string | null, atlasHash: string | null, terrainHash?: string | null): Promise<void>;
   exportPackage(session: string, target: string, output?:import('./platforms/bedrock/compatibility/report').PackageRequest, expectedHash?:string): Promise<string | null>;
-  exportItems(session:string,version:string,targets:import('./application/itemTargets').ItemTarget[]):
+  exportItems(session:string,version:string,targets:import('./application/itemTargets').ItemTarget[],mc?:import('./application/itemTargets').JavaVersion):
     Promise<{folder:string;files:string[];issues:import('./i18n').Text[]}|null>;
   checkPackage(session: string, target: string, review?:boolean, output?:import('./platforms/bedrock/compatibility/report').PackageRequest): Promise<import('./platforms/bedrock/compatibility/report').PackCheck>;
   previewScene(session:string,request:import('./platforms/bedrock/world/types').PreviewRequest):Promise<import('./platforms/bedrock/world/types').PreviewResult>;

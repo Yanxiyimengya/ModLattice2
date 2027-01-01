@@ -1,5 +1,5 @@
 import { channelValidation, closeResponse } from '../../application/ipc';
-import { loaders, scopes, tabs } from '../../application/itemTargets';
+import { javaVersions, loaders, scopes, tabs } from '../../application/itemTargets';
 import type { Desktop } from '../../api';
 import { isLocale } from '../../i18n';
 import {
@@ -64,7 +64,7 @@ export function createDesktopIpc(rules:ProjectRules) {
     registerIcon:[session,file,baseline,optional(bool)],registerTerrain:[session,file,baseline,optional(bool)],
     changeAsset:[session,file,hash,nullable(file),baseline,baseline,optional(baseline)],
     exportPackage:[session,word,optional(output),optional(hash)],checkPackage:[session,word,optional(bool),optional(output)],
-    exportItems:[session,word,list(one('bedrock',...loaders),4,1)],
+    exportItems:[session,word,list(one('bedrock',...loaders),4,1),optional(one(...javaVersions))],
     previewScene:[session,preview],worldScene:[session,scene],readDocument:[session,file],
     readPixels:[session,file],savePixels:[session,file,hash,requireValue(data=>data instanceof Uint8Array && data.length>0 && data.length%4===0 && data.length<=64*MiB)],
     scriptImports:[session,source],saveScripts:[session,scripts],saveDocument:[session,file,source,baseline,optional(scope)],

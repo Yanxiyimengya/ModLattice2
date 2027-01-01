@@ -87,7 +87,7 @@ const desktop: Desktop = {
   changeAsset: (session, path, hash, destination, importsHash, atlasHash, terrainHash) =>
     ipcRenderer.invoke('changeAsset', session, path, hash, destination, importsHash, atlasHash, terrainHash),
   exportPackage: (session, target, output, hash) => ipcRenderer.invoke('exportPackage', session, target, output, hash),
-  exportItems: (session,version,targets) => ipcRenderer.invoke('exportItems',session,version,targets),
+  exportItems: (session,version,targets,mc) => ipcRenderer.invoke('exportItems',session,version,targets,mc),
   checkPackage: (session, target, review, output) => ipcRenderer.invoke('checkPackage', session, target, review, output),
   previewScene: (session,request) => ipcRenderer.invoke('previewScene',session,request),
   worldScene: (session,request) => ipcRenderer.invoke('worldScene',session,request),

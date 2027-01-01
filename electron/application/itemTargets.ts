@@ -1,11 +1,21 @@
 import type { BuildProfile, ResourceRecord } from '../kernel/types';
+import targets from './javaTargets.json';
 
 export const loaders = ['fabric','forge','neoforge'] as const;
 export type Loader = typeof loaders[number];
 export type ItemTarget = 'bedrock' | Loader;
 export const gameVersion = '1.21.4';
-export const loaderVersions = {fabric:'0.16.14',forge:'54.1.0',neoforge:'21.4.109-beta'} as const;
-export const fabricApi = '0.119.4+1.21.4';
+export type JavaVersion=keyof typeof targets;
+export const javaVersions=Object.keys(targets) as JavaVersion[];
+export function isJavaVersion(value:unknown):value is JavaVersion {
+  return typeof value==='string'&&Object.hasOwn(targets,value);
+}
+export function javaTarget(version:JavaVersion){
+  const {loaders,java,pack,api,scripts}=targets[version];
+  return {loaders:loaders as Partial<Record<Loader,string>>,java,pack,api,scripts,classic:'classic' in targets[version]};
+}
+export const loaderVersions=targets[gameVersion].loaders;
+export const fabricApi=targets[gameVersion].api;
 export const runtimeVersion = '1.6.4';
 export const itemTargets=['bedrock',...loaders] as const;
 export const isItemTarget=(name:string):name is ItemTarget=>itemTargets.some(t=>t===name);
@@ -14,9 +24,10 @@ export function targetReport(targets:ItemTarget[],defaults:ItemTarget[],files:{t
     !targets.includes(t)?'notChecked':files.some(f=>f.target===t)?'passed':'failed']));
   return {targets,status};
 }
-export function requirements(target:ItemTarget,version:string){
-  return target==='bedrock'?['Bedrock '+version]:['Minecraft '+gameVersion,'Java 21',target+' '+loaderVersions[target],
-    ...(target==='fabric'?['Fabric API '+fabricApi]:[])];
+export function requirements(target:ItemTarget,version:string,mc:JavaVersion=gameVersion){
+  const pin=javaTarget(mc);
+  return target==='bedrock'?['Bedrock '+version]:['Minecraft '+mc,'Java '+pin.java,target+' '+pin.loaders[target],
+    ...(target==='fabric'?['Fabric API '+pin.api]:[])];
 }
 export const portableKinds = ['item','texture','recipe','block','entity','model','animation','biome','dimension','trade','particle','loot','script'] as const;
 export const scopes=['common','bedrock','java'] as const;

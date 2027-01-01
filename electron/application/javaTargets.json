@@ -1,0 +1,13 @@
+{
+  "1.21.4": {"scripts":true,"java":21,"pack":46,"yarn":8,"api":"0.119.4+1.21.4","loaders":{"fabric":"0.16.14","forge":"54.1.0","neoforge":"21.4.109-beta"}},
+  "1.21.1": {"scripts":true,"java":21,"pack":34,"yarn":3,"api":"0.116.5+1.21.1","loaders":{"fabric":"0.16.14","forge":"52.1.24","neoforge":"21.1.269"}},
+  "1.20.1": {"scripts":true,"java":17,"pack":15,"yarn":10,"api":"0.92.13+1.20.1","loaders":{"fabric":"0.16.14","forge":"47.3.7","neoforge":"47.1.106"}},
+  "1.19.2": {"scripts":true,"java":17,"pack":9,"yarn":28,"api":"0.77.0+1.19.2","loaders":{"fabric":"0.16.14","forge":"43.5.0"}},
+  "1.18.2": {"scripts":true,"java":17,"pack":8,"yarn":4,"api":"0.77.0+1.18.2","loaders":{"fabric":"0.16.14","forge":"40.3.0"}},
+  "1.17.1": {"scripts":true,"java":16,"pack":7,"yarn":65,"api":"0.46.1+1.17","loaders":{"fabric":"0.16.14","forge":"37.1.1"}},
+  "1.16.5": {"scripts":true,"java":8,"pack":6,"yarn":10,"api":"0.42.0+1.16","loaders":{"fabric":"0.16.14","forge":"36.2.42"}},
+  "1.15.2": {"scripts":true,"java":8,"pack":5,"yarn":17,"api":"0.28.5+1.15","loaders":{"fabric":"0.16.14","forge":"31.2.57"}},
+  "1.14.4": {"scripts":true,"java":8,"pack":4,"yarn":18,"api":"0.28.5+1.14","loaders":{"fabric":"0.16.14","forge":"28.2.26"}},
+  "1.13.2": {"scripts":true,"classic":true,"java":8,"pack":4,"api":"","loaders":{"forge":"25.0.223"}},
+  "1.12.2": {"scripts":true,"classic":true,"java":8,"pack":3,"api":"","loaders":{"forge":"14.23.5.2859"}}
+}

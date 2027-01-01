@@ -1,0 +1,27 @@
+module.exports=function adapt(src,loader){
+ for(const k of Object.keys(src))src[k]=src[k]
+  .replaceAll(/ResourceLocation\.(?:parse|fromNamespaceAndPath|withDefaultNamespace)\(/g,'new ResourceLocation(')
+  .replaceAll('net.minecraft.resources.new ResourceLocation','new net.minecraft.resources.ResourceLocation')
+  .replaceAll('isSameItemSameComponents','isSameItemSameTags')
+ src['ScriptAsync.java']=src['ScriptAsync.java'].replace('jobs.putLast(id,job)','jobs.remove(id);jobs.put(id,job)')
+ src['Scripts.java']=src['Scripts.java'].replace('else timers.putLast(key,new Timer(t.fn,t.period,tick+t.period));','else {timers.remove(key);timers.put(key,new Timer(t.fn,t.period,tick+t.period));}')
+ src['ScriptVM.java']=src['ScriptVM.java'].replace('array.removeLast()','array.remove(array.size()-1)')
+ src['ScriptObjects.java']=src['ScriptObjects.java']
+  .replace('value.getEffect().unwrapKey().orElseThrow().location()','BuiltInRegistries.MOB_EFFECT.getKey(value.getEffect())')
+  .replace('e.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)','e instanceof LivingEntity living && living.getMobType()==MobType.UNDEAD')
+  .replace('Math.clamp(v,0,max)','Math.max(0,Math.min(v,max))')
+  .replace('igniteForSeconds(finite(a[0]))','setSecondsOnFire((int)Math.ceil(finite(a[0])))')
+ src['ScriptCommands.java']=src['ScriptCommands.java'].replace('isAllowCommands()','getAllowCommands()').replace('isAllowCommandsForAllPlayers','isAllowCheatsForAllPlayers')
+ src['Scripts.java']=src['Scripts.java'].replace('final class Scripts','public final class Scripts').replace('static boolean hurt(','public static boolean hurt(')
+ src['Items.java']=src['Items.java'].replace('alwaysEdible()','alwaysEat()')
+ src['ScriptEvents.java']=src['ScriptEvents.java'].replace('getUseDuration(p)','getUseDuration()')
+ src['Effect.java']=src['Effect.java'].replace('SynchedEntityData.Builder b','').replace('b.define(START,-1L).define','entityData.define(START,-1L);entityData.define')
+ src['FormScreen.java']=src['FormScreen.java'].replace('void renderBackground(GuiGraphics g,int x,int y,float dt){','void render(GuiGraphics g,int x,int y,float dt){').replace('for(var label:labels)label.render(g);','for(var label:labels)label.render(g);\n        super.render(g,x,y,dt);')
+ require('./net20.cjs')(src,loader)
+ require('./state20.cjs')(src)
+ src['Items.java']=src['Items.java'].replace(/^import .*\.component\..*\n/gm,'')
+  .replace('saturationModifier(','saturationMod(').replace('new ItemCost(','new ItemStack(')
+ src['Terrain.java']=src['Terrain.java'].replaceAll('MapCodec<','Codec<').replaceAll('RecordCodecBuilder.mapCodec','RecordCodecBuilder.create')
+  .replace('fillFromNoise(Blender','fillFromNoise(java.util.concurrent.Executor executor,Blender')
+  .replace(',ResourceKey<Level> dimension','').replace('chunk,templates,dimension','chunk,templates')
+}

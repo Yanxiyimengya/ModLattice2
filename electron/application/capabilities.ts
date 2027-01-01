@@ -49,7 +49,7 @@ export interface WorkspaceService {
   importArchive(source:string,destination:string,settings:ProjectSettings,member?:number):Promise<{id:string}>;
   observe(id:string,listener:(event:ProjectEvent)=>void):()=>void;
   locations(id:string):ReadonlyMap<string,LogicalLocation>;
-  prepareItems(id:string,version:string,targets:ItemTarget[]):Promise<{
+  prepareItems(id:string,version:string,targets:ItemTarget[],mc?:import('./itemTargets').JavaVersion):Promise<{
     files:{name:string;bytes:Uint8Array;target:ItemTarget}[];
     artifacts:{name:string;bytes:number;hash:string;target:ItemTarget;requires:string[]}[];
     issues:import('../i18n').Text[];verify:()=>Promise<void>;

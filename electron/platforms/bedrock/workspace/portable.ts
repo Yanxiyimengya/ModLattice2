@@ -41,7 +41,7 @@ export function inheritedBlocks(records:ReadonlyMap<string,ResourceRecord>) {
 
 // Only the native adapter reads lexical slots. Downstream targets receive
 // resolved UUIDs, canonical values and bytes, never a path in a mounted pack.
-export function portableContent(snapshot:ProjectSnapshot,loader:Loader):PortableContent {
+export function portableContent(snapshot:ProjectSnapshot,loader:Loader,classic?:string):PortableContent {
   const {namespace}=snapshot.manifest;
   if(!validModId(namespace))throw failure('studio.sharedNamespace');
   const index=rows(snapshot),render=renderer(snapshot,index);
@@ -123,7 +123,7 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader):Portable
   // resolved against this loader's actual resource set.
   const allowed=new Set(vanillaItems.map(id=>'minecraft:'+id));
   for(const row of resources)if(row.kind==='block'&&row.key)allowed.add(row.key);
-  const extra=families(namespace,index,render,resources,byKey,loader,allowed);
+  const extra=families(namespace,index,render,resources,byKey,loader,allowed,classic);
   for(const block of resources){
     if(block.kind!=='block'||!block.key)continue;
     const translation=translations.get(block.id),key='block.'+block.key.replace(':','.');

@@ -32,7 +32,7 @@ Drag a Bedrock model (`.geo.json`), its PNG texture and its animation file (`.an
 ## Format support
 
 - **Bedrock Edition** — Behavior packs, resource packs, add-ons, worlds and world templates (`.mcpack`, `.mcaddon`, `.mcworld`, `.mctemplate`).
-- **Java Edition** — Export Minecraft mods as JAR files for Fabric, Forge and NeoForge.
+- **Java Edition** — [Choose the Minecraft version on export](java-versions.md). The 23 targets cover selected releases starting with Forge 1.12.2, Fabric 1.14.4 and NeoForge 1.20.1. See the compatibility table for feature limits and client test coverage.
 - **Models and animations** — Bedrock geometry, bone keyframes and animation controllers.
 - **Textures and audio** — Import PNG, TGA, JPEG, WebP, OGG and WAV files.
 - **Scripts** — JavaScript and TypeScript. Press **Shift+F1** in the script editor to see the parameters and supported platforms for the member under the cursor.

@@ -32,7 +32,7 @@ ModLattice 2 是一款模组编辑器，它可以编辑制作 Minecraft 物品�
 ## 格式支持
 
 - **基岩版** — 行为包、资源包、附加包、世界和世界模板（`.mcpack`、`.mcaddon`、`.mcworld`、`.mctemplate`）。
-- **Java 版** — 支持为 Minecraft 的 Fabric、Forge 和 NeoForge 导出模组 JAR 文件。
+- **Java 版** — [选择游戏版本并导出 JAR](docs/java-versions.md)。按游戏版本提供 23 个导出目标，覆盖 Forge 1.12.2 起、Fabric 1.14.4 起和 NeoForge 1.20.1 起的选定版本。旧版可用功能和实测范围见兼容表。
 - **模型与动画** — 基岩版几何模型、骨骼关键帧和动画控制器。
 - **贴图与音频** — 支持导入 PNG、TGA、JPEG、WebP、OGG 和 WAV 文件。
 - **脚本** — 支持 JavaScript 和 TypeScript。在脚本编辑器中按 **Shift+F1**，可查看光标处成员的参数和平台支持情况。

@@ -7,12 +7,28 @@ const name=(n:ts.Expression)=>ts.isPropertyAccessExpression(n)?n.name.text:
   ts.isElementAccessExpression(n)&&ts.isStringLiteralLike(n.argumentExpression)?n.argumentExpression.text:'';
 const groups=new Set([...Object.keys(properties),...Object.keys(methods),...Object.keys(events),...Object.keys(enums)]);
 const list=(o:string,k:string)=>Object.hasOwn(o==='methods'?methods:properties,k)?(o==='methods'?methods:properties)[k]:[];
-export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=>void,check:ts.TypeChecker,allowCommands=false){
+// Enforce the 1.12/1.13 bindings while TypeScript still knows the receiver.
+// User object fields and message payloads may have the same names as game APIs.
+const classicPlayer='id name nameTag location dimension typeId isValid isOnGround isInWater isSneaking isSprinting isFalling selectedSlotIndex level addTag getTags hasTag removeTag sendMessage';
+const classicMembers:Record<string,string>={
+  World:'afterEvents seed getAllPlayers getPlayers sendMessage getDimension getDay getMoonPhase getAbsoluteTime setAbsoluteTime getTimeOfDay setTimeOfDay getDefaultSpawnLocation setDefaultSpawnLocation getDifficulty setDifficulty',
+  Dimension:'id heightRange getPlayers getBlock getTopmostBlock isChunkLoaded getSkyLightLevel getLightLevel getBiome setBlockType',
+  Block:'typeId type dimension location x y z isAir isLiquid isValid above below north south east west offset center bottomCenter getSkyLightLevel getLightLevel getRedstonePower setType',
+  WorldAfterEvents:'worldLoad playerJoin playerSpawn playerLeave',
+  System:'currentTick isEditorWorld beforeEvents run runTimeout runInterval runJob clearJob clearRun waitTicks',
+  SystemBeforeEvents:'startup shutdown',Player:classicPlayer,Entity:classicPlayer,
+  CustomCommandRegistry:'registerCommand',CustomCommandOrigin:'sourceType sourceEntity',
+  CommandPermissionLevel:'Any GameDirectors',JavaServer:'loader getOnlinePlayer getDimensions currentTick afterEvents registerMessage sendToPlayer',
+  ItemStack:'',BlockPermutation:'',CustomCommandParamType:''
+};
+export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=>void,check:ts.TypeChecker,allowCommands=false,classic?:string){
   const guards=new Map<number,string>();
   const classes=new Map<string,ts.ImportSpecifier>();
   let errors=0;
   const network=networkPlan(file,report);
   for(const s of file.statements){
+    if(classic&&ts.isImportDeclaration(s)&&ts.isStringLiteral(s.moduleSpecifier)&&s.moduleSpecifier.text==='@minecraft/server-ui'&&!s.importClause?.isTypeOnly)
+      report(s,classic+' · @minecraft/server-ui');
     if(!ts.isImportDeclaration(s)||!ts.isStringLiteral(s.moduleSpecifier)||s.moduleSpecifier.text!=='@minecraft/server'||s.importClause?.isTypeOnly)continue;
     const names=s.importClause?.namedBindings;
     if(names&&ts.isNamedImports(names))for(const b of names.elements){
@@ -43,6 +59,8 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
     }
     if(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)){
       const field=name(n),type=owner(n.expression),base=name(n.expression);
+      if(classic&&Object.hasOwn(classicMembers,type)&&!classicMembers[type].split(' ').includes(field))
+        report(n,classic+' · '+type+'.'+field);
       if((field==='registerMessage'||field==='registerKeyBinding')&&
         (type==='JavaClient'||type==='JavaServer')&&!(ts.isCallExpression(n.parent)&&n.parent.expression===n))
         report(n,'Call '+field+' directly at module top level');
@@ -50,6 +68,7 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
         n.parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&n.parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment||
         ts.isPostfixUnaryExpression(n.parent)||ts.isPrefixUnaryExpression(n.parent)&&
           [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.parent.operator);
+      if(classic&&writing&&(type==='Player'||type==='Entity'))report(n,classic+' · '+type+'.'+field+' (write)');
       const event=/^(.+?)(Before|After)Event$/.exec(type);
       if(event){
         const key=event[1]==='ScriptEventCommandMessage'?'scriptEventReceive':event[1][0].toLowerCase()+event[1].slice(1);
@@ -78,6 +97,11 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
       if((key==='getComponent'||key==='hasComponent')&&n.arguments[0]&&ts.isStringLiteralLike(n.arguments[0])&&
         !components.includes(n.arguments[0].text.replace(/^minecraft:/,'')))report(n,'component '+n.arguments[0].text);
       const receiver=ts.isPropertyAccessExpression(callee)||ts.isElementAccessExpression(callee)?owner(callee.expression):'';
+      if(classic&&(receiver==='World'||receiver==='Dimension')&&key==='getPlayers'&&n.arguments.length)report(n,classic+' · getPlayers(filters)');
+      if(classic&&receiver==='CustomCommandRegistry'&&key==='registerCommand'&&n.arguments[0]){
+        const spec=check.getTypeAtLocation(n.arguments[0]);
+        for(const field of ['mandatoryParameters','optionalParameters'])if(spec.getProperty(field))report(n,classic+' · '+field);
+      }
       if(key==='registerMessage'||key==='registerKeyBinding')network.register(n,key,receiver);
       if(receiver==='CustomCommandRegistry'&&(key==='registerEnum'||key==='registerCommand'))
         validateRegistration(n,key,check,report);

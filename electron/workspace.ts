@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { sessionRead } from './application/sessionRead';
 import { diagnostic, failure, msg, type Text } from './i18n';
-import { loaders, requirements, type ItemTarget } from './application/itemTargets';
+import { gameVersion, isJavaVersion, loaders, requirements, type ItemTarget, type JavaVersion } from './application/itemTargets';
 import { digest, resources } from './files';
 import { previewStore } from './cache';
 import { inProject, sourceRoot } from './hosts/application/writes';
@@ -352,7 +352,8 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     return { ...result, name, root: sourceRoot(info.path),
       ...(owner ? { verify: () => serialized(verify) } : {}) };
   });
-  const prepareItems=(id:string,version:string,targets:ItemTarget[])=>serialized(async()=>{
+  const prepareItems=(id:string,version:string,targets:ItemTarget[],mc:JavaVersion=gameVersion)=>serialized(async()=>{
+    if(!isJavaVersion(mc))throw failure('errors.targetUnsupported');
     await project(id);
     const owner=native;
     if(!owner || owner.platform.id!=='bedrock')throw failure('errors.targetUnsupported');
@@ -372,14 +373,14 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
           const pkg=await owner.package(version,true,false,'addon');
           files.push({target,name:'bedrock-'+version+'.mcaddon',bytes:pkg.bytes});
         }else{
-          const {name,bytes}=await java(base,target);
+          const {name,bytes}=await java(base,target,mc);
           files.push({target,name,bytes});
         }
       }catch(error){issues.push(msg('errors.file',{path:target,reason:diagnostic(error)}));}
     }
     await verify();
     const artifacts=files.map(({name,bytes,target})=>({name,target,bytes:bytes.byteLength,hash:digest(Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength)),
-      requires:requirements(target,version)}));
+      requires:requirements(target,version,mc)}));
     return {files,artifacts,issues,verify:()=>serialized(verify)};
   });
   const {agent,itemResources,referenceStats,approveRuntimeFolder,stopRuntime}=editor;

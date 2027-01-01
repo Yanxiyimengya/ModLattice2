@@ -6,12 +6,12 @@ import {lowerFlow} from './scriptFlow';
 import {validateBridge} from './scriptValidation';
 
 // Lower the portable JS subset to data. Never execute project source in Electron.
-export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:string)=>never,loader?:string,modules?:ReadonlyMap<string,ReadonlySet<string>>,projectScope?:string){
+export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:string)=>never,loader?:string,modules?:ReadonlyMap<string,ReadonlySet<string>>,projectScope?:string,classic?:string){
   const parsed=typeof source==='string'?parseScript(source,path,fail):source;
   const {file,line}=parsed;
   const bad=(n:ts.Node,reason?:string):never=>fail('portable script L'+line(n)+': '+
     (reason??'unsupported '+ts.SyntaxKind[n.kind]+' '+n.getText(file).split('\n',1)[0].slice(0,68)));
-  const {guards,network}=validateBridge(file,bad,parsed.checker);
+  const {guards,network}=validateBridge(file,bad,parsed.checker,false,classic);
   const scope=projectScope??scriptMarker(file.text);
   const exported:string[]=[];
   let count=0;

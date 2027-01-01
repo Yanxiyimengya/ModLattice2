@@ -8,7 +8,7 @@ import { computed, nextTick, reactive, ref, shallowRef, watch, onBeforeUnmount }
 import { presets as mobPresets, root as mobRoot, client, spawn, vanillaIdentifier, type SideFile } from '../../electron/platforms/bedrock/entities/schema';
 import { platformOptions } from './platformOptions';
 import { LSegmentedControl, LButton, LCheckbox, LDialog, LIcon, LInput, LSelect, LSwitch, LTooltip } from 'lattice-ui';
-import { type Scope, fabricApi, gameVersion, itemTargets, loaderVersions, sharedPreset, validModId, type ItemTarget } from '../../electron/application/itemTargets';
+import { type Scope, gameVersion, itemTargets, javaTarget, javaVersions, sharedPreset, validModId, type ItemTarget, type JavaVersion } from '../../electron/application/itemTargets';
 import { projectTypes } from '../../electron/platforms/bedrock/projectTypes';
 import {oldItem,overrideDecision,stockItems,stockItem,stockPath} from '../../electron/platforms/bedrock/items/overrides';
 import { isController, isMotion, assetPath, plugin, resourceJson, targetContext, validAnimationId, validControllerId, validId, validNamespace, validStem, validTableStem, versions, type Asset, type Catalog,
@@ -81,10 +81,14 @@ const shared=computed(()=>scoped.value&&creationScope.value!=='bedrock');
 const batch=ref(false);
 const targetLabels={bedrock:'Bedrock',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
 const enabled=reactive<Record<ItemTarget,boolean>>({bedrock:true,fabric:true,forge:true,neoforge:true});
-const selected=computed(()=>itemTargets.filter(key=>enabled[key]));
+const mc=ref<JavaVersion>(gameVersion);
+const javaPin=computed(()=>javaTarget(mc.value));
+const javaOptions=javaVersions.map(value=>({value,label:'Minecraft '+value+' · Java '+javaTarget(value).java}));
+const available=(key:ItemTarget)=>key==='bedrock'||!!javaPin.value.loaders[key];
+const selected=computed(()=>itemTargets.filter(key=>enabled[key]&&available(key)));
 const batchResult=shallowRef<Awaited<ReturnType<typeof window.desktop.exportItems>>>();
 const exported = computed(() => mode.value === 'export' && batch.value && !!batchResult.value?.files.length);
-watch([target,selected,batch,()=>props.catalog],()=>{ batchResult.value=undefined; });
+watch([target,mc,selected,batch,()=>props.catalog],()=>{ batchResult.value=undefined; });
 const namespace = ref('');
 const animation = computed(() => isMotion(create.kind));
 const controller = computed(() => isController(create.kind));
@@ -468,7 +472,7 @@ async function submit() {
       if (pending.value) throw failure('studio.saveAll');
       if(batch.value){
         if(!selected.value.length)throw failure('studio.sharedTargetsEmpty');
-        batchResult.value=await api.exportItems(id,target.value,selected.value);
+        batchResult.value=await api.exportItems(id,target.value,selected.value,mc.value);
         return;
       }
       const path = await api.exportPackage(id, target.value,request.value,report.value?.hash);
@@ -599,13 +603,24 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
           <LSwitch data-multi-export v-model="batch" :disabled="busy" :label="t('studio.sharedExport')"/>
         </div>
         <template v-if="batch">
+          <label class="bedrock-version">
+            <span class="field-head">{{ t('studio.javaVersion') }}</span>
+            <LSelect v-model="mc" data-java-version :disabled="busy" :label="t('studio.javaVersion')" :options="javaOptions"/>
+          </label>
           <div class="targets" role="group" :aria-label="t('studio.exportTargets')">
             <div v-for="key in itemTargets" :key="key" class="target-option"
-                 :title="key==='bedrock' ? undefined : 'Minecraft Java '+gameVersion+(key==='fabric'?' · Fabric API '+fabricApi:'')">
-              <LCheckbox v-model="enabled[key]" :data-platform="key" :disabled="busy" :label="targetLabels[key]"/>
-              <span class="target-detail">{{ key==='bedrock' ? '.mcaddon' : loaderVersions[key]+' · .jar' }}</span>
+                 :title="key==='bedrock' ? undefined : 'Minecraft Java '+mc">
+              <LCheckbox :model-value="enabled[key]&&available(key)" @update:model-value="enabled[key]=$event"
+                :data-platform="key" :disabled="busy||!available(key)" :label="targetLabels[key]"/>
+              <span class="target-detail">{{ key==='bedrock' ? '.mcaddon' : available(key)?javaPin.loaders[key]+' · .jar':t('studio.notAvailable') }}</span>
+              <span v-if="key==='fabric'&&available(key)" class="target-detail">API {{ javaPin.api }}</span>
             </div>
           </div>
+          <p v-if="javaPin.pack<=6&&selected.some(k=>k!=='bedrock')" class="target-detail">
+            <template v-if="javaPin.classic">{{ t('studio.javaResources') }} · </template>
+            {{ t('studio.legacyHeight') }}
+            <template v-if="mc==='1.14.4'&&selected.includes('forge')"> · {{ t('studio.legacyPose') }}</template>
+          </p>
           <p v-if="!selected.length" role="alert">{{ t('studio.sharedTargetsEmpty') }}</p>
         </template>
         <div v-else-if="paired && !catalog.roots.world" class="pack-choices" role="radiogroup" data-pack-output :aria-label="t('native.outLabel')">

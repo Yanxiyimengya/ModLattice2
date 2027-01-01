@@ -8,7 +8,7 @@ import {scriptProgram} from './scriptProgram';
 type Item={food?:unknown;actions?:PortableAction[]};
 export type Subscription={text:string;priority:number;scope?:string};
 export function compileBundle(sources:Map<string,Subscription>,items:ReadonlyMap<string,Item>,
-  resources:ScriptResources,loader:Loader,fail:(path:string,why:string)=>never){
+  resources:ScriptResources,loader:Loader,fail:(path:string,why:string)=>never,classic?:string){
   const rules:ScriptRule[]=[],scripts:ReturnType<typeof scriptProgram>[]=[];
   const byPath=new Map<string,ScriptRule[]>();
   const exports=new Map<string,ReadonlySet<string>>();
@@ -44,7 +44,7 @@ export function compileBundle(sources:Map<string,Subscription>,items:ReadonlyMap
       exports.set(name,new Set());
     }catch(error){
       if(error!==fallback)throw error;
-      const compiled=scriptProgram(parsed,path,why=>fail(path,why),loader,exports,sources.get(path)!.scope);
+      const compiled=scriptProgram(parsed,path,why=>fail(path,why),loader,exports,sources.get(path)!.scope,classic);
       if(compiled.client)clients.add(name);
       for(const dep of deps)if(clients.has(dep)!==clients.has(name))fail(path,'client/server module boundary: '+dep);
       for(const key of compiled.keys??[]){
