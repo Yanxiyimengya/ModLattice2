@@ -174,7 +174,7 @@ export function liveWorkspace<P extends EditorId>(host:Host<P>,life:AbortSignal)
       const value=out.result.value;
       history.unshift({name,value});
       history.length=Math.min(history.length,48);
-      if(name==='artwork_inspect'&&object(value)&&typeof value.imageIndex==='number'){
+      if(['artwork_inspect','particle_preview','particle_compare','particle_tune'].includes(name)&&object(value)&&typeof value.imageIndex==='number'){
         const frame=visual.frames.find(f=>f.id===value.imageIndex)?.image;
         if(frame?.startsWith('data:image/png;base64,'))return new RelayedResult([
           {type:'text',text:JSON.stringify(value)},{type:'image',mimeType:'image/png',data:frame.split(',')[1]}

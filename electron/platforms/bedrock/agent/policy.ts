@@ -34,6 +34,7 @@ export interface BedrockGrants {
 
 // These names are assigned by the desktop, never by a tool's annotations.
 export const readOperations = Object.freeze([
+  'particle_preview','particle_compare','particle_tune',
   'artwork_workspace','artwork_animation_preview','artwork_inspect','artwork_validate',
   'project_overview', 'resource_list', 'item_read', 'model_inspect', 'stack_preview', 'stack_verify',
   'inspector', 'diagnostic_summary', 'compatibility_check', 'item_create_preview', 'item_preview',

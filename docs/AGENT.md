@@ -1,5 +1,7 @@
 # Agent 侧栏
 
+粒子特效开发可使用[多视角预览、版本对比和自动调优](particle-agent.md)。
+
 Agent 和 MCP 的 `studio_sync` 使用 `framework`、`authoringMode`、`defaultScope` 和 `defaultTargets` 描述工程。通用工程的模式为 `cross-platform-mod`，默认用 `common` 开发一套共享模组，覆盖 Bedrock、Fabric、Forge 和 NeoForge。编辑器内部的工程类型不进入 AI 工程摘要。
 
 `targetDetails` 按目标列出版本和 SDK。切换调试目标不会改变开发范围。创建资源和脚本时默认省略 `platform`，只有用户明确指定平台时才按 `platformOverrides` 中对应的可选范围设置。

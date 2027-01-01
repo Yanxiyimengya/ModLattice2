@@ -10,7 +10,7 @@ const target='1.26.70',proj={platform:'bedrock',version:target,namespace:'lab',e
 const creation=new (be('editor/platform').CreationPolicy)('common','',true,true);
 const port={target,profile:proj,creation,projectItems:true,active:'BP/items/lab.json'},roots={bp:'BP/',rp:'RP/'};
 const session={id:'fixture',project:proj},catalog={roots,objects:[],entries:[]},s={port,files:{},work:{},service:{},session,roots,uploads:[{name:'fixture.mcaddon',kind:'package',nativeData:''}],images:[],renderUI(){}};
-const host={webTools:()=>[ea('web/search').searchTool({},'https://example.invalid'),ea('web/fetch').webTool({})]};
+const host={renderParticles:async()=>assert.fail('schema probe should not render'),webTools:()=>[ea('web/search').searchTool({},'https://example.invalid'),ea('web/fetch').webTool({})]};
 const ref={folder:'fixture',root:path.resolve(__dirname,'contract-material-fixture'),identity:'test-identity',grant:'test-grant'};
 const rows=[];
 function add(tools){rows.push(...tools)}
@@ -52,6 +52,7 @@ test('Contract: inventory of every exposed host tool plus planning, deferred and
  const names=all.map(t=>t.name).sort();
  assert.equal(all.find(t=>t.name==='project_export')?.access,'export');
  assert.equal(all.find(t=>t.name==='runtime_inspect')?.access,'read');
+ for(const name of ['particle_preview','particle_compare','particle_tune'])assert.equal(all.find(t=>t.name===name)?.access,'read');
  for(const n of baseline)assert(names.includes(n),'missing '+n);
  assert.equal(new Set(names).size,names.length);
  console.log('Tool inventory:', names.length,names.join(', '));

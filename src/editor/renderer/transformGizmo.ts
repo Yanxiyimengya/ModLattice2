@@ -24,6 +24,7 @@ export type GizmoOptions={
   translate?:readonly Axis[];
   rotate?:readonly Axis[];
   rotationSpace?:'local'|'world';
+  rotationSize?:number;
   canStart?:()=>boolean;
   start?:()=>boolean;
   preview:(edit:GizmoEdit)=>void;
@@ -76,7 +77,7 @@ export class TransformGizmo {
     const height=Math.max(260,this.view.canvas.clientHeight);
     for(const c of this.controls){
       c.camera=this.view.camera;
-      c.size=(c.mode==='rotate'?485:760)/height;
+      c.size=(c.mode==='rotate'?this.options.rotationSize??485:760)/height;
     }
   }
   // A modeling tool switches the existing control instead of allocating

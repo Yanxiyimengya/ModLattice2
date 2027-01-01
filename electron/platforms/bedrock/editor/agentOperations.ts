@@ -45,12 +45,15 @@ export function agentOperations(context:EditorContext,agent:AgentContext) {
     const platforms=snapshot&&!catalog.roots.world&&catalog.roots.bp!==undefined&&catalog.roots.rp!==undefined
       ?platformEntries(snapshot):undefined;
     const locations=context.owner?.locations(),origins=new Map<string,Origin>();
+    const unscopedTextures=new Set<string>();
     if(snapshot&&locations)for(const [path,{owner}] of locations){
-      const origin=(snapshot.assets.get(owner)??snapshot.content.get(owner))?.properties.artwork;
+      const resource=snapshot.assets.get(owner)??snapshot.content.get(owner);
+      if(resource?.kind==='texture'&&resource.properties.scope===undefined)unscopedTextures.add(path);
+      const origin=resource?.properties.artwork;
       if(isOrigin(origin))origins.set(path,origin);
     }
     return {...catalog,platformRevision:snapshot?.revision,platforms,blockedJavaProfiles:platforms&&targetProfiles(snapshot).blocked,
-      locations,origins,artSource:context.owner?.source};
+      locations,origins,unscopedTextures,artSource:context.owner?.source};
   }
   const indexes=new WeakMap<Awaited<ReturnType<Operations['catalog']>>,{revision?:number;value:ReturnType<typeof indexed>}>();
   async function agentIndex(id: string) {

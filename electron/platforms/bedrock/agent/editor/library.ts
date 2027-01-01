@@ -103,6 +103,7 @@ export function address(catalog:LibraryCatalog,path:string) {
 }
 
 const projectFields:Record<string,string[]>={
+  particle_preview:['path'],particle_compare:['path','candidatePath'],particle_tune:['path'],
   project_read:['path','paths'],project_diff:['path'],document_inspect:['path'],project_image:['path'],
   worldgen_preview:['path'],worldgen_edit:['path'],block_preview:['path'],block_edit:['path'],document_preview:['path'],document_edit:['path'],document_save:['path'],resource_references:['resource'],
   texture_preview:['path'],texture_register:['path'],script_lsp:['path'],molang_check:['path'],ui_preview:['path'],

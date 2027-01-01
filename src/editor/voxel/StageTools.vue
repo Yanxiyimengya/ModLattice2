@@ -12,7 +12,7 @@ const keys=['Q','W','E','R','P'];
     <div>
       <template v-for="(name,i) in transforms" :key="name">
         <ToolButton v-if="name!=='pivot'||m.active" :name="name" :label="t(name==='scale'&&m.active?'voxel.size':`voxel.${name}`)+ ' · '+keys[i]"
-          :active="m.currentTool===name" :disabled="name==='scale'&&m.active&&!m.cube" @click="m.choose(name)"/>
+          :active="m.tool===name" :disabled="name==='scale'&&m.active&&!m.cube" @click="m.choose(name)"/>
       </template>
       <i/>
       <ToolButton :name="m.local?'local':'global'" :label="t(m.local?'voxel.local':'voxel.global')" :active="m.local" @click="m.local=!m.local"/>
@@ -20,8 +20,8 @@ const keys=['Q','W','E','R','P'];
     </div>
     <div>
       <ToolButton name="skeleton" :label="t('voxel.skeleton')" :active="m.skeleton" @click="m.skeleton=!m.skeleton"/>
-      <ToolButton v-if="m.active" name="wire" :label="t('voxel.wire')" :active="m.wire" @click="m.wire=!m.wire"/>
-      <ToolButton v-if="m.active" name="focus" :label="t('voxel.focus')+' · F'" :disabled="!m.selected" @click="$emit('focus')"/>
+      <ToolButton name="wire" :label="t('voxel.wire')" :active="m.wire" @click="m.wire=!m.wire"/>
+      <ToolButton name="focus" :label="t('voxel.focus')+' · F'" :disabled="m.active?!m.selected:!m.stage?.bone" @click="$emit('focus')"/>
       <ToolButton v-if="m.active" name="motion" :label="t('voxel.newClip')" @click="$emit('newMotion')"/>
       <ToolButton v-else-if="canEdit" name="cube" :label="t('voxel.edit')" @click="m.openModel"/>
     </div>
@@ -32,6 +32,9 @@ const keys=['Q','W','E','R','P'];
 .tool-dock div {display:flex;align-items:center;padding:3px;border-radius:7px;background:color-mix(in srgb,var(--strip) 94%,transparent);box-shadow:0 0 0 1px var(--l-line),0 2px 8px #0001;}
 i {width:1px;height:16px;margin:0 3px;background:var(--l-line-strong);}
 @container (width < 570px) {
+  .tool-dock {--tool-size:26px;max-width:calc(100% - 144px);top:9px;left:9px;}
+}
+@container (width < 475px) {
   .tool-dock {--tool-size:26px;max-width:calc(100% - 60px);top:auto;bottom:9px;left:9px;}
 }
 @container (height < 205px) {

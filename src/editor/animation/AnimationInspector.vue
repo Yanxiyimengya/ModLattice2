@@ -20,7 +20,9 @@ const loop = computed(() => [
   {value:'false',label:t('motion.once')}, {value:'true',label:t('motion.loop')},
   {value:'hold_on_last_frame',label:t('motion.hold')},
 ]);
+const mode = computed(()=>e.keys.every(k=>k.interpolation===e.keys[0].interpolation)?e.keys[0]?.interpolation:'');
 const interpolation = computed(() => [
+  ...(!mode.value?[{value:'',label:'—',disabled:true}]:[]),
   {value:'linear',label:t('motion.linear')},
   ...(e.clip?.catmullrom ? [{value:'catmullrom',label:'Catmull–Rom'}] : []),
 ]);
@@ -104,18 +106,18 @@ function addCustom() {
                       :label="e.key ? e.key.bone+' / '+t(`assets.${e.key.channel}`) : t('motion.many',{count:e.keys.length})">
         <LPropertyRow :label="t('motion.time')">
           <LNumber :key="rejectedTime" class="key-time" :label="t('motion.time')" :model-value="earliest" :min="0" :max="Number.MAX_SAFE_INTEGER"
-                   :step="1/e.fps" :precision="precision(earliest,2)" :disabled="e.locked" @update:model-value="setTime"/>
+                      :step="1/e.fps" :precision="precision(earliest,2)" :disabled="!e.editableKeys" @update:model-value="setTime"/>
           <template #actions>
             <LTooltip :text="t('motion.delete')">
-              <LButton variant="subtle" icon-only icon="trash" :label="t('motion.delete')" :disabled="e.locked" @click="e.action('delete')"/>
+              <LButton variant="subtle" icon-only icon="trash" :label="t('motion.delete')" :disabled="!e.editableKeys" @click="e.action('delete')"/>
             </LTooltip>
           </template>
         </LPropertyRow>
+        <LPropertyRow v-if="mode!=='unknown'" :label="t('motion.interpolation')">
+          <LSelect class="interpolation" :label="t('motion.interpolation')" :options="interpolation" :model-value="mode"
+                   :disabled="!e.editableKeys || !e.clip.catmullrom" @update:model-value="e.edit({type:'interpolate',keys:e.keys,interpolation:$event as 'linear'|'catmullrom'})"/>
+        </LPropertyRow>
         <template v-if="e.key && e.track?.editable">
-          <LPropertyRow :label="t('motion.interpolation')">
-            <LSelect class="interpolation" :label="t('motion.interpolation')" :options="interpolation" :model-value="e.key.interpolation"
-                     :disabled="e.locked || !e.clip.catmullrom" @update:model-value="e.edit({type:'update',key:e.key!,interpolation:$event as 'linear'|'catmullrom'})"/>
-          </LPropertyRow>
           <LPropertyRow :label="t('motion.split')">
             <LSwitch hide-label :label="t('motion.split')" :model-value="!!e.key.pre" :disabled="e.locked"
                      @update:model-value="e.edit({type:'update',key:e.key!,pre:$event ? e.key!.post : null})"/>

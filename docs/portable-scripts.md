@@ -1,6 +1,6 @@
 # 通用玩法脚本
 
-在编辑器「帮助 → 脚本 API 与教程」中按类型和平台查找成员。在脚本中将光标放在成员名上按 `Shift+F1`。浏览器会读取当前工程的 SDK 设置，显示参数、可用选项、事件字段与平台差异。参阅 [入门示例](script-api/zh-CN/01-start.md)、[本地 Markdown 教程](script-api/zh-CN/09-authoring.md)。
+在编辑器「帮助 → 兼容API」中按类型和平台查找成员。在脚本中将光标放在成员名上按 `Shift+F1`。浏览器会读取当前工程的 SDK 设置，显示参数、可用选项、事件字段与平台差异。
 
 ## 如何选平台
 
@@ -120,8 +120,8 @@ system.run(() => {
 | 交互 | 主手物品、方块与实体交互，取消挖掘和伤害 | 交互回调表示尝试。首帧按同一方块和 5 tick 间隔估算。完成进食只覆盖工程食物 |
 | 事件 | 世界载入、玩家加入和出生、离开、换维度、切换槽位或模式、实体载入与移除、受伤、死亡等 | 玩家变化按 tick 采样。实体事件包含加载和卸载。破坏后事件在刻末比较方块状态。伤害阶段和致死回调因加载器而异 |
 | 放置 | 三端支持玩家放置原版和工程方块 | Fabric 在刻末确认 BlockItem 放置，Forge 与 NeoForge 使用 EntityPlaceEvent |
-| 爆炸与投射物 | [爆炸前后、逐方块通知和两类命中](script-api/zh-CN/12-impacts.md) | 同步取消或筛选原列表，命中后实体可能已失效 |
-| 自定义命令 | [startup 注册命令与枚举](script-api/zh-CN/11-commands.md)，权限与 11 类参数 | 在启动阶段注册，每条最多 8 个参数。处理器同步返回结果，写操作用 system.run 延后 |
+| 爆炸与投射物 | 爆炸前后、逐方块通知和两类命中 | 同步取消或筛选原列表，命中后实体可能已失效 |
+| 自定义命令 | startup 注册命令与枚举，权限与 11 类参数 | 在启动阶段注册，每条最多 8 个参数。处理器同步返回结果，写操作用 system.run 延后 |
 | 显示 | 普通文字消息、动作栏、主副标题、操作表单、消息框和模态表单 | Java 表单需客户端模组，使用普通文本 |
 
 运行时支持函数、闭包、对象、数组、常见数组回调、可选链、空值合并、对象变量解构、条件、循环、try/catch、模板字符串、部分 Math、原始值键的 Map 和 Set。Java 解释器中 `undefined` 和 `null` 共用空值。生成器用于协作任务。暂不支持 `yield*`、异步生成器、`try/finally`、自建 Promise、任意包、反射、eval 和完整 ECMAScript 语义。需要在复杂赋值中等待结果时，先将结果保存到局部变量。执行 `runCommand` 仍需独立的定值规则。
@@ -130,8 +130,8 @@ system.run(() => {
 
 ## 客户端按键与消息
 
-- [通用输入](script-api/zh-CN/14-input.md) 使用 `world.afterEvents.playerButtonInput`，可订阅 Jump、Sneak，读取 `player.inputInfo`。每个服务端刻比较最后收到的输入。
-- [Java 专属脚本示例](script-api/zh-CN/13-network.md) 分开导入 `client` 和 `java`。客户端顶层声明可改绑按键，服务端顶层声明消息格式。支持双向、仅上行或仅下行消息。玩家身份由连接确定，玩法权限由服务端脚本检查。
+- 通用输入 使用 `world.afterEvents.playerButtonInput`，可订阅 Jump、Sneak，读取 `player.inputInfo`。每个服务端刻比较最后收到的输入。
+- Java 专属脚本示例 分开导入 `client` 和 `java`。客户端顶层声明可改绑按键，服务端顶层声明消息格式。支持双向、仅上行或仅下行消息。玩家身份由连接确定，玩法权限由服务端脚本检查。
 - Agent 可查询 `{"target":"java","module":"@modlattice/java","queries":["client.registerKeyBinding","client.sendToServer","java.afterEvents.messageReceive","java.sendToPlayer"]}`。这些扩展不添加到基岩行为包依赖。
 
 ## 简单定值规则

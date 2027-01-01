@@ -1,6 +1,5 @@
 import { channelValidation, closeResponse } from '../../application/ipc';
 import { loaders, scopes, tabs } from '../../application/itemTargets';
-import { lessonId,lessonLimit } from '../../application/scriptHelp';
 import type { Desktop } from '../../api';
 import { isLocale } from '../../i18n';
 import {
@@ -39,8 +38,6 @@ export function createDesktopIpc(rules:ProjectRules) {
     language:[session,language],systemLanguages:[],setInterfaceLocale:[requireValue(isLocale)],
     scriptReference:[shape({version:text(32,1),server:optional(text(64,1)),ui:optional(text(64,1)),beta:optional(bool),
       extra:optional(list(shape({module_name:matches(/^@minecraft\/[a-z-]{1,48}$/),version:text(64,1)}),16))})],
-    scriptManual:[tagged('action',{load:{stamp:optional(hash)},folder:{},
-      save:{id:matches(lessonId),expected:baseline,text:text(lessonLimit,1)}},{locale:requireValue(isLocale)})],
     defaultFolder:[],setDefaultFolder:[nullable(folder)],setZoom:[integer(75,150)],
     pickFolder:[one('target','open')],pickPackage:[],projectTarget:[folder,word,list(word)],revealFolder:[folder],
     setTheme:[one('dark','light')],windowCommand:[one('minimize','maximize','fullscreen','quit')],

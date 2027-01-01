@@ -10,6 +10,8 @@ export type Operation =
   | ({ type: 'removeTrack' } & Row)
   | { type: 'delete'; keys: Address[] }
   | { type: 'move'; keys: Address[]; delta: number }
+  | { type: 'retime'; keys: Address[]; times: number[] }
+  | { type: 'interpolate'; keys: Address[]; interpolation: 'linear' | 'catmullrom' }
   | { type: 'paste'; keys: Key[]; time: number }
   | Update;
 
@@ -106,22 +108,27 @@ export function editClip(id: string, clip: Clip, op: Operation, context: QueryCo
   const insert: Key[] = [];
   if (op.type === 'removeTrack') {
     draft(op).remove = true;
-  } else if (op.type === 'update') {
-    const row = draft(op.key);
-    const key = row.keys.get(op.key.time);
-    if (!key) return reject('missing');
+  } else if (op.type === 'update' || op.type === 'interpolate') {
     if (op.interpolation === 'catmullrom' && !clip.catmullrom) return reject('unsupported');
-    if ((op.post !== undefined && !vector(op.post)) || (op.pre != null && !vector(op.pre))) return reject('invalid');
-    row.keys.set(key.time, { ...key, value: updateValue(key, op) });
-    result.selection.push({ bone: key.bone, channel: key.channel, time: key.time });
-  } else if (op.type === 'delete' || op.type === 'move') {
-    for (const address of op.keys) {
+    if (op.type === 'update' && ((op.post !== undefined && !vector(op.post)) || (op.pre != null && !vector(op.pre)))) return reject('invalid');
+    for (const address of op.type === 'update' ? [op.key] : op.keys) {
+      const row = draft(address);
+      const key = row.keys.get(address.time);
+      if (!key) return reject('missing');
+      const update:Update = op.type === 'update' ? op : {type:'update',key,interpolation:op.interpolation};
+      if (op.type === 'update' || key.interpolation !== op.interpolation)
+        row.keys.set(key.time, { ...key, value: updateValue(key, update) });
+      result.selection.push({ bone: key.bone, channel: key.channel, time: key.time });
+    }
+  } else if (op.type === 'delete' || op.type === 'move' || op.type==='retime') {
+    if (op.type==='retime' && op.times.length!==op.keys.length) return reject('invalid');
+    for (const [index,address] of op.keys.entries()) {
       const row = draft(address);
       const key = row.keys.get(address.time);
       if (!key) return reject('missing');
       row.keys.delete(address.time);
-      if (op.type === 'move') {
-        const time = op.delta === 0 ? key.time : roundTime(key.time + op.delta);
+      if (op.type !== 'delete') {
+        const time = op.type==='retime'?roundTime(op.times[index]):op.delta === 0 ? key.time : roundTime(key.time + op.delta);
         insert.push(time === key.time ? key : { ...key, time, stamp: key.stamp === undefined ? undefined : String(time) });
       }
     }
@@ -157,7 +164,7 @@ export function editClip(id: string, clip: Clip, op: Operation, context: QueryCo
     duration = Math.max(duration, time);
   }
   for (const row of drafts.values()) {
-    flush(result, ['animations', id, 'bones', row.bone, row.channel], row, op.type === 'update');
+    flush(result, ['animations', id, 'bones', row.bone, row.channel], row, op.type === 'update' || op.type === 'interpolate');
   }
   if (duration > clip.duration && Number.isFinite(raw.animation_length)) {
     result.changes.push({ keys: ['animations', id, 'animation_length'], value: duration });

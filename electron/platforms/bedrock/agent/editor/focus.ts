@@ -17,10 +17,11 @@ export function editorFocus(linked?:string,hasScripts=false,hasUploads=false,lin
     const calls=new Set(previous.map(o=>o.call.name));
     const used=(prefix:string)=>[...calls].some(k=>k.startsWith(prefix));
     const script=has('agent.focusScript') || linked==='script' || used('script_');
+    const particle=linked==='particle'||used('particle_')||/粒子|特效|particle|\bvfx\b/.test(text);
     const molang=has('agent.focusMolang') || used('molang_');
     const subpacks=has('agent.subpackTags') || used('subpack_');
     const ui=!!linked?.startsWith('ui') || used('ui_') || has('agent.focusUI') || /\bui\b/.test(text);
-    const native=ui || subpacks || nativeUpload || has('agent.focusNative') || has('agent.nativeTags') || isNative(linked) || molang || used('content_') ||
+    const native=particle || ui || subpacks || nativeUpload || has('agent.focusNative') || has('agent.nativeTags') || isNative(linked) || molang || used('content_') ||
       !!linked && ['model','entity','block','recipe','controller','animation','particle','appearance','loot','trade'].includes(linked);
     const food=has('agent.focusFood') || linkedFood && !native && !molang;
     const focused=script || molang || food || native;
@@ -66,6 +67,7 @@ export function editorFocus(linked?:string,hasScripts=false,hasUploads=false,lin
       if (name.startsWith('translation_')) return has('agent.focusTranslation') || used('translation_');
       if (name==='texture_register' || name==='texture_preview') return image || native;
       if (name==='ui_preview') return ui;
+      if (name.startsWith('particle_')) return particle;
       if (name==='project_validate') return focused || has('agent.focusExport');
       if (name==='item_create' || name==='item_create_preview') return item && create;
       if (name.startsWith('item_')) return item;

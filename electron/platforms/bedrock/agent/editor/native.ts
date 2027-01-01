@@ -16,6 +16,7 @@ import {deletionTools} from './deletion';
 import {moveTools} from './move';
 import {organizeTool} from './organize';
 import {artworkTools} from './artwork';
+import {particleTools} from './particles';
 import {atlasTools} from './atlas';
 import {uiPreviewTool} from './uiPreview';
 import {scriptTools} from './scripts';
@@ -114,6 +115,7 @@ export function nativeTools(s:Session,host:AgentPorts,locale:Locale,localRoot?:s
   if (s.roots.world) return tools;
   if (!packs) return tools;
   if (s.roots.rp!==undefined) tools.push(...atlasTools(s),...artworkTools(s));
+  if (s.roots.rp!==undefined&&host.renderParticles) tools.push(...particleTools(s,host.renderParticles));
   if (s.roots.rp!==undefined && s.renderUI && s.images) tools.push(uiPreviewTool(s));
   tools.push(organizeTool(s),...deletionTools(s),...moveTools(s));
   tools.push(...molangTools(s),...authoringTools(s),...documentTools(s));

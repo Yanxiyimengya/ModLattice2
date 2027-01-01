@@ -10,6 +10,7 @@ import type { useDocuments } from '../documents';
 import type { ActorContext } from '../entities/appearance';
 import type { LogEntry } from '../consoleMessages';
 import { sourceAction } from '../previewDiagnostics';
+import type { Tool } from '../voxel/model';
 
 type Bone = { name: string; parent?: string };
 export const sameTrack = (a: Pick<Address,'channel'|'bone'>, b: Pick<Address,'channel'|'bone'>) =>
@@ -66,6 +67,8 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
   const follow = ref(true);
   const bone = ref('');
   const channel = ref<Channel>('rotation');
+  // One toolbar survives switching geometry and animation documents.
+  const tool = ref<Tool>('position');
   const skeleton = shallowRef<Bone[]>([]);
   const perspective = ref('studio');
   const targetId = ref('');
@@ -79,6 +82,8 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
   const selectedIds = computed(() => new Set(selection.value.map(addressId)));
   const keys = computed(() => selection.value.length ? allKeys.value.filter(key => selectedIds.value.has(addressId(key))) : []);
   const key = computed(() => keys.value.length === 1 ? keys.value[0] : undefined);
+  const editableKeys=computed(()=>!!keys.value.length && !locked.value &&
+    !clip.value?.tracks.some(tr=>!tr.editable && tr.keys.some(k=>selectedIds.value.has(addressId(k)))));
   const track = computed(() => clip.value?.tracks.find(t => t.bone === bone.value && t.channel === channel.value));
   const context = computed(() => ({
     'context.is_first_person': Number(perspective.value === 'first'),
@@ -261,31 +266,79 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
   function visibility() { if (document.hidden) pause(); }
   document.addEventListener('visibilitychange', visibility);
   onBeforeUnmount(() => { pause(); document.removeEventListener('visibilitychange',visibility); });
+  // Keep the playhead and addresses while visiting the geometry document.
+  // Weak ownership releases this state when the underlying file is closed.
+  type MotionView={time:number;bone:string;channel:Channel;selection:Address[]};
+  const views=new WeakMap<object,{id:string;clips:Map<string,MotionView>}>();
+  const owner=computed(()=>active.value?docs.current.value?.model:undefined);
   watch(path, value => {
-    choice.value = catalog.value.imports[value]?.preview ?? '';
+    choice.value = (owner.value&&views.get(owner.value)?.id) ?? catalog.value.imports[value]?.preview ?? '';
     fileTarget.value=defaultTarget('');
     if (!value) skeleton.value = [];
   }, { flush:'sync', immediate:true });
-  watch([path,id], () => {
-    seek(0);
-    selection.value = [];
-    bone.value = '';
-    channel.value = 'rotation';
+  let saveView:(()=>void)|undefined;
+  function switchView(doc:object|undefined,name:string) {
+    saveView?.();
+    saveView=undefined;
+    let prior:MotionView|undefined;
+    if(doc&&name) {
+      const clips=views.get(doc)?.clips??new Map<string,MotionView>();
+      views.set(doc,{id:name,clips});
+      prior=clips.get(name);
+      saveView=()=>clips.set(name,{time:time.value,bone:bone.value,channel:channel.value,
+        selection:selection.value.map(({bone,channel,time})=>({bone,channel,time}))});
+    }
+    seek(prior?.time??0);
+    selection.value = prior?.selection??[];
+    bone.value = prior?.bone??'';
+    channel.value = prior?.channel??'rotation';
+    if(prior?.bone && tool.value!=='select')tool.value=prior.channel;
     targetId.value = defaultTarget();
-  }, { immediate:true });
+  }
   watch(() => target.value.value, () => { pause(); skeleton.value = []; });
   watch(locked, value => { if (value) pause(); });
-  watch(clip, () => {
+  // Save addresses before filtering them against the incoming clip. Its
+  // computed value can invalidate before the active document changes.
+  watch([owner,id,clip], ([doc,name,current],[old,previous]) => {
+    if(doc!==old || name!==previous)switchView(doc,name);
     pause();
+    if(!current)return;
     released.value = false;
     time.value = Math.min(range.value,time.value);
     selection.value = keys.value;
-    if (key.value) { bone.value = key.value.bone; channel.value = key.value.channel; }
-  });
+    if (key.value) {
+      bone.value=key.value.bone;
+      channel.value=key.value.channel;
+      if (tool.value!=='select') tool.value=channel.value;
+    }
+  },{immediate:true});
+  function focusTrack(name:string, next:Channel) {
+    bone.value=name;
+    channel.value=next;
+    tool.value=next;
+  }
   function selectBone(name: string, next?: Channel) {
+    pause();
     bone.value = name;
-    channel.value = next ?? clip.value?.tracks.find(tr => tr.bone === name)?.channel ?? 'rotation';
+    const current=tool.value;
+    const transform=current==='select'||current==='pivot'?undefined:current;
+    const tracks=clip.value?.tracks.filter(tr=>tr.bone===name);
+    channel.value = next ?? tracks?.find(tr=>tr.channel===transform)?.channel ?? tracks?.[0]?.channel ?? transform ?? 'rotation';
+    if (next || current!=='select') tool.value=channel.value;
     selection.value = [];
+    reveal();
+  }
+  function selectGroup(group:Key[], primary=group[0]) {
+    pause();
+    selection.value=group;
+    if (!primary) return;
+    focusTrack(primary.bone,primary.channel);
+    reveal();
+  }
+  function focusKey(k:Key) {
+    if (!selectedIds.value.has(addressId(k))) return selectKey(k);
+    focusTrack(k.bone,k.channel);
+    seek(k.time,false);
     reveal();
   }
   function selectKey(k: Key, ctrl = false, shift = false) {
@@ -300,10 +353,7 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
     } else if (ctrl) selection.value = prior.some(a => sameKey(a,k)) ? prior.filter(a => !sameKey(a,k)) : [...prior,k];
     else selection.value = [k];
     const single = key.value;
-    if (single) {
-      bone.value = single.bone;
-      channel.value = single.channel;
-    }
+    if (single) focusTrack(single.bone,single.channel);
   }
   function edit(op: Operation) {
     if (locked.value || !clip.value) return false;
@@ -313,8 +363,8 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
     const revision = docs.current.value?.revision;
     docs.editMany(result.changes);
     if (revision === docs.current.value?.revision && result.changes.length) return false;
-    const first = result.selection[0];
-    if (first) { bone.value = first.bone; channel.value = first.channel; }
+    const first = result.selection.find(k=>k.bone===bone.value&&k.channel===channel.value) ?? result.selection[0];
+    if (first) focusTrack(first.bone,first.channel);
     selection.value = result.selection;
     released.value = false;
     return true;
@@ -366,9 +416,17 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
     const start = time.value;
     if (edit({type:'move',keys:keys.value,delta})) seek(roundTime(start+delta));
   }
+  function duplicate() {
+    const group=keys.value;
+    if (!group.length || locked.value) return;
+    const end=group.reduce((max,k)=>Math.max(max,k.time),0);
+    const at=roundTime((Math.floor(end*fps.value+1e-6)+1)/fps.value);
+    if (edit({type:'paste',keys:group,time:at})) seek(at);
+  }
   function action(name: string) {
     switch (name) {
-      case 'selectAll': selection.value = allKeys.value; break;
+      case 'selectAll': selectGroup(allKeys.value); break;
+      case 'duplicate': duplicate(); break;
       case 'copy': case 'cut':
         if (keys.value.length) clipboard.value = keys.value;
         if (name === 'cut' && keys.value.length) edit({type:'delete',keys:keys.value});
@@ -411,8 +469,8 @@ export function useAnimationEditor(root: string, docs: ReturnType<typeof useDocu
     nameClip(base+index,true);
   }
   return reactive({ active,path,locked,source,choice,ids,id,clip,duration,range,rate,playing,time,speed,fps,snap,follow,bone,
-    channel,skeleton,perspective,selection,clipboard,selectedIds,keys,key,track,sample,context,targets,target,requested,suggestion,draft,bones,missing,problems,actorLook,
+    tool,channel,skeleton,perspective,selection,clipboard,selectedIds,keys,key,track,sample,context,targets,target,requested,suggestion,draft,bones,missing,problems,actorLook,
     bind,swatches,bindTexture,pause,toggle,seek,step,snapped,selectBone,selectKey,edit,add,shift,action,field,setRate,nameClip,newClip,
-    livePose,beginTransform,jump,previewFor });
+    editableKeys,selectGroup,focusKey,livePose,beginTransform,jump,previewFor });
 }
 export type AnimationEditor = ReturnType<typeof useAnimationEditor>;

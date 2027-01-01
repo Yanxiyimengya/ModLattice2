@@ -14,6 +14,7 @@ export type ProjectAccess = NativeServices & Pick<Operations,'undoAgentCreation'
 };
 
 export interface AgentPorts {
+  renderParticles?:import('../particles/observation').ParticleRender;
   chooseDirectory(title:string, buttonLabel:string): Promise<string | undefined>;
   webTools(): Tool[];
 }

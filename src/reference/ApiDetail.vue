@@ -9,7 +9,6 @@ import CodeSample from './CodeSample.vue';
 const props=defineProps<{api:ApiEntry;index:Index;context:ReferenceContext}>();
 const emit=defineEmits<{jump:[id:string]}>();
 const members=computed(()=>props.index.members(props.api.id));
-const lessons=computed(()=>props.index.refs.get(props.api.id)??[]);
 const types=computed(()=>[...new Set([props.api.returns,...props.api.params?.map(p=>p.type)??[]]
   .flatMap(s=>s?.match(/\b[A-Z]\w+\b/g)??[]))].filter(id=>id!==props.api.id&&props.index.byKey.has(id)));
 const cross=computed(()=>props.context.scope&&props.api.java!=='context'&&
@@ -56,10 +55,6 @@ const javaName=computed(()=>props.api.java==='mapped'?'Fabric · Forge · NeoFor
       <p v-if="api.fields?.length">{{ t('reference.fields') }}　<code>{{ api.fields.join(', ') }}</code></p>
       <p v-for="note in differences(api)" :key="note">{{ note }}</p>
     </section>
-    <template v-if="lessons.length">
-      <h3>{{ t('reference.examples') }}</h3>
-      <div class="links"><LButton v-for="row in lessons" :key="row.key" icon="file" variant="subtle" @click="emit('jump',row.key)">{{ row.title }}</LButton></div>
-    </template>
     <template v-if="snippet">
       <h3>{{ t('reference.usage') }}</h3>
       <CodeSample :source="snippet"/>
@@ -67,8 +62,8 @@ const javaName=computed(()=>props.api.java==='mapped'?'Fabric · Forge · NeoFor
     <template v-if="members.length">
       <h3>{{ t('reference.members') }} · {{ members.length }}</h3>
       <button v-for="row in members" :key="row.key" class="member" @click="emit('jump',row.key)">
-        <code>{{ row.api?.signature }}</code>
-        <small v-if="row.api">{{ t(`reference.${row.api.java}`) }}</small>
+        <code>{{ row.api.signature }}</code>
+        <small>{{ t(`reference.${row.api.java}`) }}</small>
       </button>
     </template>
     <template v-if="api.example">

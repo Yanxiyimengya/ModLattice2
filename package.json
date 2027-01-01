@@ -6,8 +6,7 @@
   "main": "dist-electron/main.js",
   "files": [
     "dist",
-    "dist-electron",
-    "docs/script-api"
+    "dist-electron"
   ],
   "scripts": {
     "build": "npm run build:electron && npm run build:renderer",

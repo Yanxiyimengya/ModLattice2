@@ -1,4 +1,4 @@
-import { computed, nextTick, reactive, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, nextTick, reactive, ref, shallowRef, toRef, watch, type Ref } from 'vue';
 import { msg, type Text } from '../../../electron/i18n';
 import { resourceJson, type Catalog, type Entry } from '../../../electron/platforms/bedrock/bedrock';
 import { geometryRecords } from '../../../electron/platforms/bedrock/native/geometry';
@@ -32,7 +32,7 @@ export function useModelEditor(docs:ReturnType<typeof useDocuments>, catalog:Ref
   const id=computed(()=>record.value?.id??'');
   const model=computed(()=>record.value&&!record.value.key ? indexModel(record.value.body as unknown as Geometry):undefined);
   const locked=computed(()=>!model.value || !!(docs.current.value?.external || docs.current.value?.readOnly || docs.current.value?.saving));
-  const tool=ref<Tool>('position'), local=ref(false), snap=ref(true), wire=ref(false), skeleton=ref(false);
+  const tool=toRef(animation,'tool'), local=ref(false), snap=ref(true), wire=ref(false), skeleton=ref(false);
   const hidden=shallowRef(new Set<string>()), frozen=shallowRef(new Set<string>());
   const selection=shallowRef<Part[]>([]), face=ref<Face>('north');
   const draft=shallowRef<Draft>();
@@ -297,23 +297,24 @@ export function useModelEditor(docs:ReturnType<typeof useDocuments>, catalog:Ref
     return true;
   }
 
-  const motionTool=ref<Tool>('select');
-  const currentTool=computed(()=>active.value?tool.value:motionTool.value);
+  watch([active,()=>animation.active],([model,motion])=>{
+    if (motion && tool.value==='pivot' || model && !cube.value && tool.value==='scale') tool.value='position';
+  });
   function choose(next:Tool) {
     if(active.value)tool.value=next;
     else if(next!=='pivot') {
       animation.pause();
-      motionTool.value=next;
+      tool.value=next;
       if(next!=='select'&&animation.bone&&animation.channel!==next)animation.selectBone(animation.bone,next);
     }
   }
-  watch(()=>animation.channel,c=>{if(motionTool.value!=='select')motionTool.value=c;});
   const focus=ref(0);
   const stage=computed(()=> {
     const m=model.value;
     if (!m && !animation.clip) return;
     return {
-      model:m, key:m?geometryKey.value:animation.target.value, tool:currentTool.value,
+      model:m, key:m?geometryKey.value:animation.target.kind==='model'?
+        JSON.stringify([animation.target.path,animation.target.id]):animation.target.value, tool:tool.value,
       locked:m?blocked.value:animation.locked||animation.playing, local:local.value,snap:snap.value,
       skeleton:skeleton.value,wire:wire.value, hidden:hidden.value, frozen:frozen.value,method:m?appearance.value?.method:undefined,
       selection:selection.value, pick, commit, focus:focus.value,
@@ -331,7 +332,7 @@ export function useModelEditor(docs:ReturnType<typeof useDocuments>, catalog:Ref
     await nextTick();
     if(animation.path!==file)return;
     animation.bind(target);
-    if(name)animation.selectBone(name);
+    if(name && name!==animation.bone)animation.selectBone(name);
     reveal();
   }
   async function openModel() {
@@ -347,7 +348,7 @@ export function useModelEditor(docs:ReturnType<typeof useDocuments>, catalog:Ref
     if(i!==undefined)pick({bone:i});
     reveal();
   }
-  return reactive({active,path,record,source,choice,id,model,locked,blocked,stage,tool,currentTool,choose,local,snap,wire,
+  return reactive({active,path,record,source,choice,id,model,locked,blocked,stage,tool,choose,local,snap,wire,
     skeleton,hidden,frozen,toggle,isHidden,isFrozen,selection,selected,face,folder,bone,cube,draft,focus,
     pick,edit,update,commit,setVector,setPivot,addBone,addCube,rename,move,mirror,action,appearance,texture,bindTexture,
     clips,swatches,openMotion,openModel,pixelImage,canRotateUV,packUV});

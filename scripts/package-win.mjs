@@ -60,7 +60,7 @@ const forbidden = entries.filter(s =>
   /(?:\.onnx|\.node(?!\.js$)|\.ort|\.bin\.gz|\/tokens\.txt|\/(?:onnxruntime|sherpa-onnx)[^/]*\.dll)(?:\..*)?$/i.test(s)
   || /\/(?:vendor|validation|dictation|speech\/resources|node_modules\/sherpa-onnx[^/]*)\//i.test(s));
 if (forbidden.length) throw Error('Unexpected optional files in ZIP: ' + forbidden.join(', '));
-for (const file of ['ModLattice2.exe', main, 'dist/index.html', 'agent/speech/NOTICE.md',
+for (const file of ['ModLattice2.exe', main, 'dist/index.html', 'dist/particle-preview.html', 'agent/speech/NOTICE.md',
   'dist-electron/protocols/cli.js', 'dist-electron/protocols/mcp.js', 'dist-electron/protocols/global-mcp.js', 'dist-electron/protocols/headless.js',
   'dist-electron/kernel/index.js', 'dist-electron/platforms/bedrock/index.js'])
   if (!entries.some(s => s.endsWith('/' + file))) throw Error('Missing ' + file);

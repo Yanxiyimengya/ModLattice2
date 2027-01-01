@@ -199,8 +199,8 @@ export function viewport(canvas: HTMLCanvasElement, draw: () => void, images: Re
     if (motionPose) {
       skeleton ??= bindPose(asset, rig);
       if (skeleton.apply(motionPose) && studio) renderer.shadowMap.needsUpdate = true;
-      if (selectedBone) selection ??= boneSelection();
-      selection?.highlight(selectedBone ? skeleton.nodes.get(selectedBone) : undefined);
+      if (!tools && selectedBone) selection ??= boneSelection();
+      selection?.highlight(!tools && selectedBone ? skeleton.nodes.get(selectedBone) : undefined);
     } else if (skeleton) {
       unbind();
       renderer.shadowMap.needsUpdate = studio;
@@ -219,7 +219,8 @@ export function viewport(canvas: HTMLCanvasElement, draw: () => void, images: Re
     const atlas = !!asset?.sprite || asset?.shape === 'block';
     light.update(mode, terrain, time, glint && !terrain ? 0.75 * (1 - flat) : 0, wear, atlas);
     light.uniforms.uFlat.value = flat;
-    asset?.configure(studio, flat, wear);
+    asset?.configure(studio, flat, wear, tools?.wire);
+    if (rig && 'wireframe' in rig.material) rig.material.wireframe=!!tools?.wire && !asset;
     renderer.shadowMap.enabled = studio && !model;
     key.castShadow = studio && !model;
     floor.position.y = model ? model.origin.y : particles ? 0 : playerView || terrain ? -1.02 : (current?.frame.base ?? -1);
@@ -232,6 +233,8 @@ export function viewport(canvas: HTMLCanvasElement, draw: () => void, images: Re
     const emptyRadius = !asset && collision ? Math.hypot(collision.width / Math.SQRT2, Math.max(1,collision.height-1)) : 0;
     const room = Math.max(radius * 1.22, emptyRadius * 1.15, MathUtils.lerp(1.95, 1.6, smooth(220, 350, Math.min(w, h))));
     let halfHeight = ((inventory ? 0.735 : room) * Math.max(1, 1 / aspect)) / view.zoom;
+    if (editor && skeleton && tools?.bone && !first && eyes===undefined)
+      halfHeight /= editor.frameJoint(skeleton.nodes.get(tools.bone));
     // First-person framing starts in camera space, 0.72 units in front of the eye.
     const firstTan = Math.tan(35 * Math.PI / 180) * Math.max(1, 2.15 / aspect) / view.zoom;
     if (first) halfHeight = .72 * firstTan;

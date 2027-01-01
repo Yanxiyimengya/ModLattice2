@@ -23,7 +23,7 @@ npm start
 - [像素编辑器](docs/pixel-editor.md) · [体素建模与骨骼动画](docs/animation/voxel-editor.md) · [外部美术工作区](docs/artwork-workspace.md)
 - [编辑器插件](docs/editor-plugins/usage.md) · [Agent 与 MCP](docs/AGENT.md)
 
-通过「帮助 → 脚本 API 与教程」打开[脚本入门](docs/script-api/zh-CN/01-start.md)。在脚本中按 `Shift+F1` 查看光标处的成员、参数和平台差异。
+通过「帮助 → 兼容API」按类型和平台查找可用的脚本接口。在脚本中按 `Shift+F1` 查看光标处的成员、参数和平台差异。
 
 ## 构建与检查
 
@@ -34,4 +34,4 @@ npm start
 | `npm run build` | 生成 `dist-electron/` 和 `dist/` |
 | `npm run package:win` | 在 Windows x64 上构建便携 ZIP，输出到 `releases/` |
 
-本地语音模型由用户在编辑器设置中按需安装。脚本教程、语言服务声明及第三方许可随应用分发。请将截图、性能记录和临时工程放在被忽略的 `.cache/` 目录。
+本地语音模型由用户在编辑器设置中按需安装。语言服务声明及第三方许可随应用分发。请将截图、性能记录和临时工程放在被忽略的 `.cache/` 目录。

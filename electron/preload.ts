@@ -36,7 +36,6 @@ const desktop: Desktop = {
   pluginAction: (session,request) => ipcRenderer.invoke('pluginAction',session,request),
   systemLanguages: () => ipcRenderer.invoke('systemLanguages'),
   scriptReference: target => ipcRenderer.invoke('scriptReference',target),
-  scriptManual: request => ipcRenderer.invoke('scriptManual',request),
   setInterfaceLocale: locale => ipcRenderer.invoke('setInterfaceLocale', locale),
   defaultFolder: () => ipcRenderer.invoke('defaultFolder'),
   setDefaultFolder: folder => ipcRenderer.invoke('setDefaultFolder', folder),

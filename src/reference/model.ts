@@ -1,15 +1,15 @@
-import type {ApiEntry,ApiMemberKind,Lesson,ReferenceTarget} from '../../electron/application/scriptHelp';
+import type {ApiEntry,ApiMemberKind,ReferenceTarget} from '../../electron/application/scriptHelp';
 import type {Loader,Scope} from '../../electron/application/itemTargets';
 import {t} from '../../electron/i18n';
 
 export interface ReferenceContext {
   target:ReferenceTarget; symbol:string; warning?:boolean; scope?:Scope; loaders?:Loader[];
 }
-export const kinds=['all','lesson','type','method','property','event','component','enum','constant'] as const;
+export const kinds=['all','type','method','property','event','component','enum','constant'] as const;
 export const platforms=['targets','shared','java','native','extension','missing'] as const;
 export type Kind=typeof kinds[number];
 export type Platform=typeof platforms[number];
-export type Topic={key:string;kind:ApiMemberKind|'lesson';title:string;search:string;api?:ApiEntry;lesson?:Lesson};
+export type Topic={key:string;kind:ApiMemberKind;title:string;search:string;api:ApiEntry};
 export const extension=(entry:ApiEntry)=>entry.module==='@modlattice/java';
 
 export function matchesPlatform(api:ApiEntry,platform:Platform){
@@ -24,20 +24,9 @@ export function matchesPlatform(api:ApiEntry,platform:Platform){
   }
 }
 const mainTypes=['JavaServer','World','System','Player','Entity','Dimension','Block','BlockPermutation','ItemStack','Container','ActionFormData','ModalFormData'];
-export function indexTopics(entries:ApiEntry[],lessons:Lesson[]){
+export function indexTopics(entries:ApiEntry[]){
   const topics:Topic[]=[],byKey=new Map<string,Topic>(),links=new Map<string,Topic>();
-  const children=new Map<string,Topic[]>(),refs=new Map<string,Topic[]>();
-  for(const lesson of [...lessons].sort((a,b)=>a.id.localeCompare(b.id))){
-    const title=/^#\s+(.+)$/m.exec(lesson.text)?.[1]?.trim()||lesson.id;
-    const row:Topic={kind:'lesson',title,lesson,key:lesson.id+'.md',search:(lesson.id+' '+lesson.text).toLowerCase()};
-    topics.push(row);
-    const prose=lesson.text.replace(/^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*\r?$/gm,'');
-    for(const match of prose.matchAll(/\]\(#api\/([\w.:]+)\)/g)){
-      const hits=refs.get(match[1])??[];
-      if(!hits.includes(row))hits.push(row);
-      refs.set(match[1],hits);
-    }
-  }
+  const children=new Map<string,Topic[]>();
   function rank(entry:ApiEntry){
     const index=mainTypes.indexOf(entry.id);
     return index!==-1?index:extension(entry)?15:entry.kind==='event'?entry.java==='mapped'?16:18:
@@ -59,40 +48,39 @@ export function indexTopics(entries:ApiEntry[],lessons:Lesson[]){
     topics.push(row);
     for(const id of [api.id,alias])if(id&&!links.has(id.toLowerCase()))links.set(id.toLowerCase(),row);
   }
-  for(const row of topics)byKey.set(row.key,row);
   function members(owner:string){
     const rows:Topic[]=[],visited=new Set<string>();
     let type:string|undefined=owner;
     while(type&&!visited.has(type)){
       visited.add(type);
-      const shadowed=new Set(rows.map(r=>r.api?.name));
-      rows.push(...(children.get(type)??[]).filter(r=>!shadowed.has(r.api?.name)));
-      type=byKey.get(type)?.api?.base;
+      const shadowed=new Set(rows.map(r=>r.api.name));
+      rows.push(...(children.get(type)??[]).filter(r=>!shadowed.has(r.api.name)));
+      type=byKey.get(type)?.api.base;
     }
     return rows;
   }
   function resolve(input:string){
-    const name=input.replace(/^\.\//,'');
+    const name=input.trim();
     if(name==='java')return byKey.get('JavaServer');
     if(name==='client')return byKey.get('JavaClient');
     const direct=byKey.get(name)??links.get(name.toLowerCase());
     if(direct||!name.includes('.'))return direct;
     const [owner,key,...rest]=name.toLowerCase().split('.');
     if(rest.length)return;
-    return members(links.get(owner)?.key??owner).find(m=>m.api?.name.toLowerCase()===key);
+    return members(links.get(owner)?.key??owner).find(m=>m.api.name.toLowerCase()===key);
   }
   function filter(query:string,kind:Kind,platform:Platform){
     const term=query.trim().toLowerCase().replace(/\(\)$/,'');
     const words=term.split(/\s+/).filter(Boolean),hit=resolve(term);
     const found=topics.filter(row=>(kind==='all'||row.kind===kind)&&
-      (platform==='targets'||row.api&&matchesPlatform(row.api,platform))&&
+      matchesPlatform(row.api,platform)&&
       (row===hit||words.every(w=>row.search.includes(w))));
     if(!term)return found;
-    const score=(row:Topic)=>row===hit?0:row.api?.name.toLowerCase()===term?1:
+    const score=(row:Topic)=>row===hit?0:row.api.name.toLowerCase()===term?1:
       row.title.toLowerCase().startsWith(term)?2:row.title.toLowerCase().includes(term)?3:4;
     return found.sort((a,b)=>score(a)-score(b));
   }
-  return {topics,byKey,resolve,members,filter,refs};
+  return {topics,byKey,resolve,members,filter};
 }
 export type Index=ReturnType<typeof indexTopics>;
 

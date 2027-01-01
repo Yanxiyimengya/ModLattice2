@@ -83,6 +83,8 @@ export function unpack(
     }
     if (!n) continue;
     const geo = new BufferGeometry();
+    // Texture extrusions don't use the 24-vertex cube layout.
+    geo.userData.extruded = slots.some(([slot])=>slot==='*');
     const bytes = data.buffer;
     geo.setAttribute('position', new BufferAttribute(new Float32Array(bytes, at, 3 * n), 3));
     geo.setAttribute('normal', new BufferAttribute(new Float32Array(bytes, at + 12 * n, 3 * n), 3));
@@ -125,8 +127,14 @@ export function unpack(
   const batch = vertexUniforms && !layout.sprite && style.shape!=='block' && !style.visibility && !style.transform
     ? rigidBatch(root,meshes,vertexUniforms) : undefined;
   bytes += batch?.bytes ?? 0;
-  let wearing = false, studioMode:boolean|undefined;
-  function configure(studio: boolean, flat: number, wear: boolean) {
+  let wearing = false, studioMode:boolean|undefined, wireframe=false;
+  function configure(studio: boolean, flat: number, wear: boolean, wire=false) {
+    if (wire!==wireframe) {
+      wireframe=wire;
+      for (const pair of specs.values()) for (const material of pair)
+        if ('wireframe' in material) material.wireframe=wire;
+      batch?.wireframe(wire);
+    }
     // A mirrored bone needs its own front-face winding.
     batch?.enable(studio && !bones.some(({node:{scale:s}})=>s.x<0 || s.y<0 || s.z<0));
     if (!layout.sprite && wearing===wear && studio===studioMode) return;

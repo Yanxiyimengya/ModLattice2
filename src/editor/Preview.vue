@@ -421,14 +421,17 @@ async function refreshScene(ticket: number) {
   }
 }
 watch(
-  [identity,rig],
-  ([,next],[,previous]) => {
+  [identity,rig,()=>props.tools?.key],
+  ([,next,target],[,previous,prior]) => {
     cancelPending();
     // A different clip can use the exact same actor. Keep the rig mounted
     // while the new document's texture and mesh hashes are verified.
     if (!next || next !== previous) clearScene();
     swingAt = undefined;
     releaseFrame();
+    // The editable mesh and the playback batch have different lifetimes,
+    // but a trip to the timeline should keep the artist's studio camera.
+    if (target && target===prior && preset.value==='studio') return;
     preset.value = defaultScene();
     reset(true);
   }
@@ -508,7 +511,7 @@ function clickScene(event: MouseEvent) {
   if(props.tools && renderer?.editClick(event.clientX,event.clientY,event.ctrlKey||event.metaKey||event.shiftKey))return;
   if (animating.value && hasScene.value && view.value.eyes === undefined && view.value.enter === undefined) {
     const bone = renderer?.pickBone(event.clientX, event.clientY);
-    if (bone) emit('selectBone', bone);
+    if (bone || props.tools?.animation && !props.tools.animation.playing) emit('selectBone', bone ?? '');
     return;
   }
   const face = hitFace(event);

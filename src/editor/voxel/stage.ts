@@ -1,10 +1,14 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Points,
-  PointsMaterial, Quaternion, Vector2, Vector3, type Camera, type Scene } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, LineBasicMaterial, LineSegments, Mesh, Points,
+  PointsMaterial, Quaternion, Vector2, Vector3, type Camera, type Matrix4, type Scene } from 'three';
 import { TransformGizmo } from '../renderer/transformGizmo';
 import { editableBatch, xyz, type Batch } from './batch';
 import { beginJoint, beginModel, jointFrame, modelFrame } from './transform';
 import { keyOf, slot, type Part } from './model';
 import type { Stage } from './editor';
+
+// The editable batch, packed cuboids and reference player share BoxGeometry's
+// two four-corner rings. The last four edges join corresponding corners.
+const boxEdges=[0,1,1,3,3,2,2,0,4,5,5,7,7,6,6,4,0,5,1,4,2,7,3,6];
 
 function overlay(scene:Scene,color:number,dots=false) {
   const geometry=new BufferGeometry();
@@ -25,10 +29,15 @@ function overlay(scene:Scene,color:number,dots=false) {
     }
   }
   function push(v:Vector3){data!.setXYZ(count++,v.x,v.y,v.z);}
-  function finish(){
+  function finish(opacity=.92){
+    object.material.opacity=opacity;
     object.visible=count>0;
     geometry.setDrawRange(0,count);
-    if(count)data!.needsUpdate=true;
+    if(count){
+      data!.clearUpdateRanges();
+      data!.addUpdateRange(0,count*3);
+      data!.needsUpdate=true;
+    }
   }
   function dispose(){object.removeFromParent();geometry.dispose();object.material.dispose();}
   return {start,push,finish,dispose,color:object.material.color};
@@ -40,7 +49,8 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
   let state:Stage|undefined, batch:Batch|undefined, camera:Camera;
   let widget:TransformGizmo|undefined, drag:ReturnType<typeof beginModel>|undefined;
   let node:Group|undefined, key='', frameKey='',focus=0, skipClick=false;
-  const lines=overlay(scene,0x6c9cf0), sticks=overlay(scene,0xd4a55e), points=overlay(scene,0xd4a55e,true);
+  const lines=overlay(scene,0x6c9cf0), children=overlay(scene,0x6c9cf0);
+  const sticks=overlay(scene,0xd4a55e), points=overlay(scene,0xd4a55e,true);
   // Resolve the Lattice palette on theme changes only. Reading CSS in the
   // animation loop would force synchronous layout on every frame.
   function palette(){
@@ -49,6 +59,7 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
     const steel=accent('steel','#6c9cf0'),amber=accent('amber','#d4a55e');
     widget?.setColors(accent('rose','#dd889d'),accent('teal','#56b8ae'),steel,amber);
     lines.color.set(steel);
+    children.color.set(steel);
     sticks.color.set(amber);
     points.color.set(amber);
   }
@@ -75,14 +86,27 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
     if(widget)return widget;
     widget=new TransformGizmo({canvas,get camera(){return camera;},invalidate,
       overlay(o){scene.add(o);return ()=>o.removeFromParent();}},
-      {translate:['X','Y','Z'],start,preview:e=>drag?.preview(e),finish:save=>{
+      {translate:['X','Y','Z'],rotationSize:575,start,preview:e=>drag?.preview(e),finish:save=>{
         const transaction=drag;drag=undefined;
         transaction?.finish(save);
       }});
     palette();
     return widget;
   }
-  function reset() {frameKey='';pan.setScalar(0);invalidate();}
+  let jointZoom=1;
+  function reset() {frameKey='';jointZoom=1;pan.setScalar(0);invalidate();}
+  function frameJoint(joint?:Group) {
+    if (joint && focus!==state!.focus) {
+      focus=state!.focus;
+      joint.updateWorldMatrix(true,true);
+      const bounds=new Box3().setFromObject(joint);
+      if (bounds.isEmpty()) joint.getWorldPosition(pan);
+      else bounds.getCenter(pan);
+      const size=bounds.getSize(tmp);
+      jointZoom=Math.min(16,2/Math.max(.125,size.x,size.y,size.z));
+    }
+    return jointZoom;
+  }
   function setImage(next?:HTMLImageElement) {image=next;}
   function prepare(s:Stage) {
     const m=s.model;
@@ -91,7 +115,7 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
     if(key!==s.key){key=s.key;reset();}
     state=s;
     if(!m) {
-      if(batch){batch.dispose();batch=undefined;image=undefined;}
+      if(batch){batch.dispose();batch=undefined;image=undefined;frameKey='';}
       return;
     }
     if(!batch) {
@@ -109,7 +133,7 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
       focus=s.focus; frameKey=key;
       batch.mesh.position.copy(offset);
       batch.mesh.scale.setScalar(scale);
-      pan.setScalar(0);
+      jointZoom=1;
     }
     batch.mesh.updateMatrixWorld(true);
     return {changed,unit:batch.mesh.scale.x,origin:batch.mesh.position};
@@ -121,6 +145,14 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
     pan.add(tmp.set(-dx,dy,0).applyQuaternion(camera.quaternion).multiplyScalar(units*distance));
     invalidate();
   }
+  function drawBox(buffer:typeof lines,geo:BufferGeometry,start:number,world:Matrix4) {
+    const positions=geo.getAttribute('position');
+    for(const i of boxEdges) buffer.push(tmp.fromBufferAttribute(positions,start+i).applyMatrix4(world));
+  }
+  function finishOutline(direct:number) {
+    lines.finish(direct>24*10 ? .55 : direct>24 ? .76 : .92);
+    children.finish(direct ? .19 : .42);
+  }
   function drawSelection(s:Stage,b:Batch) {
     const m=s.model!,p=s.selection.at(-1);
     let selected:Part[]=[];
@@ -129,23 +161,54 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
       const branch=new Set(m.branch(p.bone));
       selected=m.cubes.filter(c=>branch.has(c.bone));
     }
-    lines.start(selected.length*24);
-    const positions=b.mesh.geometry.getAttribute('position');
+    const direct=p&&p.cube===undefined?selected.reduce((n,part)=>n+(part.bone===p.bone?24:0),0):selected.length*24;
+    lines.start(direct);
+    children.start(selected.length*24-direct);
     for(const part of selected) {
       if(b.invisible(part))continue;
-      const start=slot(m,part)*24;
-      // BoxGeometry stores +/-X first. Connect those two four-corner rings.
-      for(const i of [0,1,1,3,3,2,2,0,4,5,5,7,7,6,6,4,0,5,1,4,2,7,3,6])
-        lines.push(tmp.fromBufferAttribute(positions,start+i).applyMatrix4(b.mesh.matrixWorld));
+      const buffer=p&&p.cube===undefined&&part.bone!==p.bone?children:lines;
+      drawBox(buffer,b.mesh.geometry,slot(m,part)*24,b.mesh.matrixWorld);
     }
-    lines.finish();
+    finishOutline(direct);
+  }
+  const highlighted:Mesh[]=[];
+  const cuboids=(mesh:Mesh)=>!mesh.geometry.userData.extruded && mesh.geometry.getAttribute('position').count%24===0;
+  function drawJoint(joint?:Group) {
+    // Read the original pivot-local pick meshes, even when the render pass
+    // combines them into a single GPU draw. Playback skips this work.
+    let count=0,direct=0;
+    joint?.updateWorldMatrix(true,true);
+    joint?.traverseVisible(child=>{
+      if (!(child instanceof Mesh))return;
+      const n=cuboids(child)?child.geometry.getAttribute('position').count:24;
+      highlighted.push(child);
+      if(child.parent===joint)direct+=n;
+      else count+=n;
+    });
+    lines.start(direct);
+    children.start(count);
+    for(const mesh of highlighted) {
+      const buffer=mesh.parent===joint?lines:children;
+      if(!cuboids(mesh)) {
+        // Extruded textures have an arbitrary number of contour quads.
+        if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+        const {min,max}=mesh.geometry.boundingBox!;
+        for(const i of boxEdges)buffer.push(tmp.set(i&4?min.x:max.x,i&2?min.y:max.y,
+          ((i>>2)^(i&1))?min.z:max.z).applyMatrix4(mesh.matrixWorld));
+        continue;
+      }
+      const n=mesh.geometry.getAttribute('position').count;
+      for(let i=0;i<n;i+=24)drawBox(buffer,mesh.geometry,i,mesh.matrixWorld);
+    }
+    highlighted.length=0;
+    finishOutline(direct);
   }
   function update(next:Camera,nodes?:Map<string,Group>) {
     camera=next;
     const s=state!,m=s.model,p=s.selection.at(-1);
     node=s.bone?nodes?.get(s.bone):undefined;
     if(m&&batch)drawSelection(s,batch);
-    else {lines.start(0);lines.finish();}
+    else drawJoint(s.animation?.playing?undefined:node);
     bones.clear();
     const count=s.skeleton?(m?.bones.length??nodes?.size??0):0;
     sticks.start(2*count);points.start(count);
@@ -203,7 +266,7 @@ export function editingStage(canvas:HTMLCanvasElement,scene:Scene,invalidate:()=
     theme.disconnect();
     canvas.parentElement?.removeEventListener('pointerdown',clearClick,true);
     widget?.dispose();batch?.dispose();
-    lines.dispose();sticks.dispose();points.dispose();
+    lines.dispose();children.dispose();sticks.dispose();points.dispose();
   }
-  return {prepare,update,click,pan,move,reset,setImage,dispose,cancel:()=>widget?.end(false)};
+  return {prepare,update,click,pan,move,reset,frameJoint,setImage,dispose,cancel:()=>widget?.end(false)};
 }

@@ -98,6 +98,7 @@ export function rigidBatch(root:Group, items:{mesh:Mesh; studio:Material|Materia
   let active=false;
   return {
     bytes:groups.reduce((sum,g)=>sum+g.bytes,0),
+    wireframe(value:boolean) { for (const {mesh} of groups) mesh.material.wireframe=value; },
     enable(value:boolean) {
       if (active===value) return;
       active=value;

@@ -1,5 +1,5 @@
 import {projectTasks} from './composition/projectTasks';
-import {manualStore,referenceReader} from './composition/scriptHelp';
+import {referenceReader} from './composition/scriptHelp';
 import {LocalProject,openRequested,type Launch} from './composition/localMcp';
 import {integrate,stageGateway} from './composition/mcpClients';
 import { msg, display, failure, isLocale, resolveLanguage } from './i18n';
@@ -305,7 +305,6 @@ export function attachDesktop(win: BrowserWindow, url: string, launch?:Launch) {
     },
     async systemLanguages() { return systemLanguages(); },
     scriptReference:referenceReader(),
-    scriptManual:manualStore(app.getPath('userData'),folder=>shell.openPath(folder)),
     async setInterfaceLocale(value) { if (isLocale(value)) locale = value; },
     async defaultFolder() { await loaded; return defaultRoot; },
     async setDefaultFolder(folder) {

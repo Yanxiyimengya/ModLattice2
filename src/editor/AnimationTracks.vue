@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, watchEffect } from 'vue';
-import { LButton, LIcon, LMenu, LSelect, LTooltip } from 'lattice-ui';
+import { LButton, LIcon, LMenu, LSelect, LSlider, LTooltip } from 'lattice-ui';
+import TimelineOverview from './animation/TimelineOverview.vue';
+import { useTimelineScale } from './animation/timelineScale';
+import { useTimelineMenu } from './animation/timelineMenu';
 import { locale, t } from '../../electron/i18n';
 import { channels, roundTime, sampleClip, type Channel, type Key } from '../../electron/platforms/bedrock/animation';
 import { addressId, type AnimationEditor } from './animation/editor';
@@ -32,9 +35,11 @@ const sheet = ref<HTMLElement>();
 const header = ref<HTMLElement>();
 const folded = ref(new Set<string>());
 const height = ref<number>();
-const zoom = ref(1);
-const width = ref(400);
-const offset = ref(0);
+const {zoom,limit,width,offset,pps,span,x,at,overview,interval,ticks,adjust,setWindow,fit,fitSelection,wheel}
+  =useTimelineScale(e,scroller,header);
+const {popup,items:contextItems,open:openMenu,execute}=useTimelineMenu(e,insert,fit,fitSelection);
+const inset=16;
+const rulerHeight=38;
 let scrollY = 0;
 const topRow = ref(0);
 const pageRows = ref(12);
@@ -62,10 +67,6 @@ function scroll() {
   scrollY=el.scrollTop;
   topRow.value=Math.floor(scrollY/rowHeight);
 }
-const inset = 16;
-const pps = computed(() => Math.min(4000000 / e.range, Math.max(1,width.value - 2*inset) * zoom.value / e.range));
-const span = computed(() => e.range * pps.value + 2*inset);
-const x = (time:number) => inset + time * pps.value;
 // Scroll in bands to avoid re-patching each track for every pixel of pan.
 const band = computed(() => Math.floor(offset.value / 256));
 const keyWindow = computed(() => ({
@@ -86,26 +87,18 @@ function visibleKeys(keys:Key[]) {
   const {start,end}=keyWindow.value;
   return keys.slice(lowerBound(start),lowerBound(end));
 }
+// Dense baked clips can put a dozen keys under one normal hit target. Shrink
+// the targets with the markers, keeping the full lane height for picking.
+function keySpacing(keys:Key[]) {
+  if (keys.length<2)return;
+  const average=(keys[keys.length-1].time-keys[0].time)*pps.value/(keys.length-1);
+  return average<16?{'--key-hit':Math.max(4,average)+'px'}:undefined;
+}
 // Keep the moving cursor outside the scrollable track tree. An inherited custom property
 // on .sheet makes Chromium revisit every key and summary marker on every tick.
 const head = ref<HTMLElement>();
 watchEffect(() => {
   if (head.value) head.value.style.transform = `translateX(${x(e.time)-offset.value}px)`;
-});
-const at = (pixel:number) => Math.max(0,Math.min(e.range, (pixel - inset) / pps.value));
-const interval = computed(() => {
-  const raw = 63 / pps.value;
-  const unit = 10 ** Math.floor(Math.log10(raw));
-  return ([1,2,5,10].find(n => n * unit >= raw) ?? 10) * unit;
-});
-const ticks = computed(() => {
-  const marks: number[] = [];
-  const start = Math.max(0,Math.floor((offset.value-inset) / pps.value / interval.value));
-  for (let i = 0; i < width.value/60 + 3; i++) {
-    const time = roundTime((i+start)*interval.value);
-    if (time <= e.range) marks.push(time);
-  }
-  return marks;
 });
 const menu = (bone:AnimationEditor['bones'][number]) => channels.map(id => ({id,label:t(`assets.${id}`),
   disabled:e.locked || bone.tracks.some(tr => tr.channel === id)}));
@@ -119,10 +112,11 @@ const clips = computed(() => {
 });
 const actions = computed(() => [
   {id:'copy',label:t('commands.copy'),shortcut:'Ctrl+C',disabled:!e.keys.length},
-  {id:'cut',label:t('commands.cut'),shortcut:'Ctrl+X',disabled:!e.keys.length || e.locked},
+  {id:'cut',label:t('commands.cut'),shortcut:'Ctrl+X',disabled:!e.editableKeys},
   {id:'paste',label:t('commands.paste'),shortcut:'Ctrl+V',disabled:!e.clipboard.length || e.locked},
+  {id:'duplicate',label:t('motion.duplicate'),shortcut:'Ctrl+D',disabled:!e.editableKeys},
   {id:'selectAll',label:t('commands.selectAll'),shortcut:'Ctrl+A'},
-  {id:'delete',label:t('motion.delete'),shortcut:'Delete',disabled:!e.keys.length || e.locked},
+  {id:'delete',label:t('motion.delete'),shortcut:'Delete',disabled:!e.editableKeys},
 ]);
 let resizeFrame = 0;
 let layoutFrame = 0;
@@ -179,15 +173,31 @@ watch(scroller,(el,old) => {
   if (el) observer?.observe(el);
   measure();
 }, {flush:'post'});
-watch([() => e.path, () => e.id], ([path],[old]) => {
-  if (path!==old) height.value=undefined;
-  folded.value.clear();
-  zoom.value = 1;
-  // Even a no-op scrollTo forces pending document layout during a tab change.
-  if (offset.value || scrollY) scroller.value?.scrollTo(0,0);
-  offset.value = topRow.value = scrollY = 0;
+const layouts=new Map<string,{folded:Set<string>;zoom:number;left:number;top:number}>();
+watch([() => e.path, () => e.id], ([path,id],_,onLeave) => {
+  const key=JSON.stringify([path,id]);
+  const saved=layouts.get(key);
+  folded.value=saved?.folded??new Set();
+  zoom.value=saved?.zoom??1;
+  offset.value=saved?.left??0;
+  scrollY=saved?.top??0;
+  topRow.value=Math.floor(scrollY/rowHeight);
   focusedBone.value='';
-});
+  if (!path||!id)return;
+  let current=true;
+  onLeave(()=>{
+    current=false;
+    layouts.delete(key);
+    layouts.set(key,{folded:folded.value,zoom:zoom.value,left:offset.value,top:scrollY});
+    if(layouts.size>24)layouts.delete(layouts.keys().next().value!);
+  });
+  void nextTick(()=>{
+    if(current && scroller.value) {
+      scroller.value.scrollTo(saved?.left??0,saved?.top??0);
+      scroll();
+    }
+  });
+},{immediate:true});
 function shortcut(event:KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || event.altKey || (!e.clip&&!m.model) ||
     document.querySelector('dialog[open], [role=menu]:not([inert])') ||
@@ -216,7 +226,7 @@ function shortcut(event:KeyboardEvent) {
   if (event.key === ' ' && event.target.closest('button') && !event.target.closest('[data-transport=play],[data-transport=pause]')) return;
   if (event.ctrlKey || event.metaKey) {
     if (event.shiftKey) return;
-    const map:Record<string,string> = { c:'copy',v:'paste',x:'cut',a:'selectAll' };
+    const map:Record<string,string> = { c:'copy',v:'paste',x:'cut',a:'selectAll',d:'duplicate' };
     if (!e.action(map[event.key.toLowerCase()])) return;
   } else switch (event.key) {
     case ' ': if (!event.repeat) e.toggle(); break;
@@ -226,47 +236,30 @@ function shortcut(event:KeyboardEvent) {
     case 'ArrowRight': event.shiftKey?e.jump(1):e.step(1); break;
     case 'Delete': case 'Backspace': e.action('delete'); break;
     case 'K': case 'k': e.add(); break;
-    case 'Escape': cancel(); e.selection=[]; break;
+    case 'F': case 'f': if (event.shiftKey) fitSelection(); else if (e.bone) frameSelection(); break;
+    case 'Escape': if(gesture)cancel();else e.selection=[]; break;
     default: return;
   }
   event.preventDefault();
 }
-function fit() { zoom.value = 1; e.follow = true; scroller.value?.scrollTo({left:0}); }
-async function wheel(event:WheelEvent) {
-  const el = scroller.value!;
-  // Chromium can translate Shift+wheel into deltaX before dispatch.
-  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 26
-    : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientHeight : 1;
-  const dx = event.deltaX * unit, dy = event.deltaY * unit;
-  if (!event.ctrlKey) {
-    if (event.shiftKey || Math.abs(dx) > Math.abs(dy)) {
-      e.follow = false;
-      el.scrollLeft += dx || dy;
-    } else el.scrollTop += dy;
+function selectBone(name:string) {
+  if (!name) {
+    e.selection=[];
+    e.bone='';
     return;
   }
-  const next = Math.min(1024, Math.max(1, zoom.value * Math.exp(-(dy || dx) * .0028)));
-  if (next === zoom.value) return;
-  e.follow = false;
-  const anchor = Math.max(0, Math.min(width.value,event.clientX-header.value!.getBoundingClientRect().right));
-  const moment = (anchor + el.scrollLeft - inset) / pps.value;
-  zoom.value = next;
-  await nextTick();
-  if (el === scroller.value) el.scrollLeft = x(moment)-anchor;
-}
-watch(() => [e.time,e.follow,width.value], () => {
-  const el = scroller.value;
-  if (!el || !e.follow || zoom.value === 1) return;
-  const pos = x(e.time), margin = Math.min(width.value*.18,85);
-  if (pos > el.scrollLeft + width.value-margin) el.scrollLeft = pos-width.value+margin;
-  else if (pos < el.scrollLeft+inset) el.scrollLeft = pos-margin;
-});
-function selectBone(name:string) {
-  const tool=m.currentTool;
+  const tool=m.tool;
   e.selectBone(name,tool==='select'||tool==='pivot'?undefined:tool);
-  const row = Array.from(host.value!.querySelectorAll<HTMLElement>('[data-bone]')).find(el => el.dataset.bone === name);
-  row?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+watch(()=>e.bone,name=>{
+  if (!name || !scroller.value) return;
+  const el=scroller.value;
+  const row=Array.from(el.querySelectorAll<HTMLElement>('[data-bone]')).find(r=>r.dataset.bone===name);
+  if (!row) return;
+  const bottom=row.offsetTop+rowHeight;
+  if(row.offsetTop<el.scrollTop+rulerHeight)el.scrollTop=row.offsetTop-rulerHeight;
+  else if(bottom>el.scrollTop+el.clientHeight)el.scrollTop=bottom-el.clientHeight;
+},{flush:'post'});
 function toggleFold(name:string) {
   if (folded.value.has(name)) folded.value.delete(name);
   else folded.value.add(name);
@@ -277,17 +270,41 @@ function insert(name:string, ch:Channel, at?:number) {
 }
 function cursor(event:MouseEvent) {
   const el = scroller.value!;
-  return e.snapped(at(el.scrollLeft+event.clientX-el.getBoundingClientRect().left-header.value!.offsetWidth));
+  return Math.min(e.range,e.snapped(at(el.scrollLeft+event.clientX-header.value!.getBoundingClientRect().right)));
 }
-function scrubLane(event:PointerEvent, bone:string, channel?:Channel) {
+function scrubLane(event:PointerEvent, bone?:string, channel?:Channel) {
+  if (event.button!==0 || gesture) return;
+  if (event.shiftKey || event.ctrlKey || event.metaKey) return begin(event,'box');
   // Scrub through the transparent line, without covering keys in its path.
   const local = event.clientX - header.value!.getBoundingClientRect().right + scroller.value!.scrollLeft;
-  if (Math.abs(local-x(e.time)) > 5.5) e.selectBone(bone,channel);
+  if (bone && Math.abs(local-x(e.time)) > 5.5) e.selectBone(bone,channel);
   begin(event,'scrub');
 }
-type Gesture = { element:HTMLElement; type:'resize'|'scrub'|'key'; id:number; x:number; y:number; height:number; scroll:number; key?:Key; revision:unknown };
+type Gesture = { element:HTMLElement; type:'resize'|'scrub'|'key'|'box'|'pan'; id:number; x:number; y:number;
+  height:number; scroll:number; top:number; extend:boolean; key?:Key; revision:unknown };
 let gesture: Gesture | undefined;
 const delta = ref(0);
+const box=ref<{left:number;top:number;width:number;height:number}>();
+function collectBox(extend:boolean) {
+  if (!box.value || box.value.width+box.value.height<4) return;
+  const {left,top,width,height}=box.value;
+  const result=new Set<Key>(extend?e.keys:[]);
+  let y=rulerHeight+rowHeight/2;
+  // Use sheet coordinates, not mounted markers. Scrolled-out rows can be
+  // selected, while folded and solo-filtered tracks stay out of the result.
+  for (const b of rows.value) {
+    y+=rowHeight;
+    if (y>top+height) break;
+    if (folded.value.has(b.name)) continue;
+    for (const tr of b.tracks) {
+      if (y>=top&&y<=top+height) for(const k of tr.keys) {
+        if(x(k.time)>=left && x(k.time)<=left+width)result.add(k);
+      }
+      y+=rowHeight;
+    }
+  }
+  e.selectGroup([...result]);
+}
 const selected = (k:Key) => e.selectedIds.size>0 && e.selectedIds.has(addressId(k));
 // A new selection only invalidates the previous and next sets of bones.
 // Keep the full selectedIds dependency on those rows, including multi-select.
@@ -314,25 +331,54 @@ function setBones(next:AnimationEditor['skeleton']) {
     b.name!==e.skeleton[i].name || b.parent!==e.skeleton[i].parent)) e.skeleton=next;
 }
 function begin(event:PointerEvent,type:Gesture['type'],k?:Key) {
-  if (event.button !== 0 || gesture || !e.clip) return;
+  if (event.button !== (type==='pan'?1:0) || gesture || !e.clip) return;
   const el = scroller.value!;
   const timeline = el.parentElement!;
   if (k && (event.ctrlKey || event.metaKey || event.shiftKey || !selected(k))) {
     e.selectKey(k,event.ctrlKey || event.metaKey,event.shiftKey);
     if (!selected(k)) return;
-  } else if (k) e.seek(k.time,false);
+  } else if (k) e.focusKey(k);
   else if (type === 'scrub') e.seek(cursor(event),false);
+  else if (type==='box') e.pause();
+  if (type==='box'||type==='pan')e.follow=false;
   host.value!.focus({preventScroll:true});
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  const element=type==='box'?el:event.currentTarget as HTMLElement;
+  element.setPointerCapture(event.pointerId);
   grabbed.value=k?.bone ?? '';
-  gesture = { type, element:event.currentTarget as HTMLElement, id:event.pointerId, x:event.clientX, y:event.clientY, height:timeline.offsetHeight,
-    scroll:el.scrollLeft, key:k, revision:e.clip };
+  gesture = { type, element, id:event.pointerId, x:event.clientX, y:event.clientY, height:timeline.offsetHeight,
+    scroll:el.scrollLeft, top:el.scrollTop, extend:event.ctrlKey||event.metaKey, key:k, revision:e.clip };
 }
+let edgeFrame=0;
 function move(event:PointerEvent) {
   const g = gesture;
   if (!g || g.id !== event.pointerId) return;
   if (g.revision !== e.clip) return cancel();
   const el = scroller.value!;
+  cancelAnimationFrame(edgeFrame);
+  if (g.type==='pan') {
+    el.scrollLeft=g.scroll+g.x-event.clientX;
+    el.scrollTop=g.top+g.y-event.clientY;
+    return;
+  }
+  if (g.type==='box'||g.type==='key'||g.type==='scrub') {
+    const bounds=el.getBoundingClientRect();
+    const left=header.value!.getBoundingClientRect().right;
+    const speed=(n:number,start:number,end:number)=>Math.min(24,Math.max(-24,(n-Math.max(start,Math.min(end,n)))*.45));
+    const dx=speed(event.clientX,left,bounds.right);
+    const dy=g.type==='box'?speed(event.clientY,bounds.top+rulerHeight,bounds.bottom):0;
+    if (dx||dy) {
+      const {scrollLeft,scrollTop}=el;
+      el.scrollBy(dx,dy);
+      if (el.scrollLeft!==scrollLeft||el.scrollTop!==scrollTop)edgeFrame=requestAnimationFrame(()=>move(event));
+    }
+    if (g.type==='box') {
+      const x1=g.x-left+g.scroll, y1=g.y-bounds.top+g.top;
+      const x2=Math.max(0,Math.min(span.value,event.clientX-left+el.scrollLeft));
+      const y2=Math.max(rulerHeight,Math.min(el.scrollHeight,event.clientY-bounds.top+el.scrollTop));
+      box.value={left:Math.min(x1,x2),top:Math.min(y1,y2),width:Math.abs(x1-x2),height:Math.abs(y1-y2)};
+      return;
+    }
+  }
   if (g.type === 'resize') {
     height.value = Math.max(110,Math.min(host.value!.clientHeight-105,g.height+g.y-event.clientY));
   } else if (g.type === 'scrub') e.seek(cursor(event),false);
@@ -343,6 +389,8 @@ function move(event:PointerEvent) {
   }
 }
 function cancel() {
+  cancelAnimationFrame(edgeFrame);
+  box.value=undefined;
   const g = gesture;
   gesture = undefined;
   grabbed.value='';
@@ -357,7 +405,9 @@ function commitInput(event: PointerEvent) {
 }
 function finish(event:PointerEvent) {
   if (gesture?.id !== event.pointerId) return;
-  if (delta.value && gesture.revision === e.clip) e.shift(delta.value);
+  if (gesture.revision !== e.clip) return cancel();
+  if (gesture.type==='box')collectBox(gesture.extend);
+  else if (delta.value) e.shift(delta.value);
   else if (gesture.key && !event.ctrlKey && !event.metaKey && !event.shiftKey && e.keys.length>1) e.selectKey(gesture.key);
   cancel();
 }
@@ -377,7 +427,10 @@ function finish(event:PointerEvent) {
     <template v-if="e.clip">
       <div v-show="!collapsed" class="timeline-resize" role="separator" aria-orientation="horizontal" :aria-label="t('motion.resize')"
            @pointerdown.prevent="begin($event,'resize')" @dblclick="height = undefined"></div>
-      <section class="timeline" :class="{collapsed}" :style="{height:height&&!collapsed ? height+'px' : undefined}" :aria-label="t('motion.timeline')">
+      <section class="timeline" :class="{collapsed}" :style="{height:height&&!collapsed ? height+'px' : undefined,'--ruler':rulerHeight+'px'}" :aria-label="t('motion.timeline')">
+        <LMenu ref="popup" class="timeline-menu" :items="contextItems" :label="t('motion.tools')" @select="execute">
+          <template #trigger><span hidden/></template>
+        </LMenu>
         <div class="transport">
           <ToolButton :name="collapsed?'up':'down'" :label="t(collapsed?'voxel.expand':'voxel.collapse')" @click="collapsed=!collapsed"/>
           <LSelect class="clip-picker" :model-value="e.id" :label="t('motion.clip')" :title="e.id" :options="clips"
@@ -401,7 +454,7 @@ function finish(event:PointerEvent) {
           <ToolButton name="track" :label="t('voxel.focusTrack')" :active="solo" :disabled="!e.bone&&!solo" @click="solo=!solo"/>
           <TransportButton name="snap" :active="e.snap" :label="t('motion.snap')" @click="e.snap=!e.snap"/>
           <TransportButton name="follow" :active="e.follow" :label="t('motion.follow')" @click="e.follow=!e.follow"/>
-          <TransportButton name="fit" :label="t('motion.fit')" @click="fit"/>
+          <ToolButton name="focus" :label="t('motion.zoomSelection')+' · Shift+F'" :disabled="!e.keys.length" @click="fitSelection"/>
           <span class="divider"/>
           <TransportButton name="add" :disabled="!e.bone || e.locked" :label="t('motion.add')" @click="insert(e.bone,e.channel)"/>
           <LMenu :items="actions" :label="t('motion.tools')" @select="e.action">
@@ -412,13 +465,18 @@ function finish(event:PointerEvent) {
         </div>
         <div ref="scroller" class="lanes" :data-zoom="zoom" role="region" tabindex="0"
              :aria-label="t('motion.tracks')" :aria-description="t('motion.zoom')" @wheel.prevent.stop="wheel" @scroll="scroll"
-             @pointerdown.self="e.follow=false">
-          <div ref="sheet" class="sheet" @pointerdown.self.prevent="begin($event,'scrub')" :style="{'--span':span+'px','--interval':(interval*pps)+'px','--end':x(e.duration)+'px'}">
+             @pointerdown.self="e.follow=false" @pointerdown.middle.capture.prevent.stop="begin($event,'pan')"
+             @contextmenu.stop.prevent="!gesture && openMenu($event,host!,cursor($event))">
+          <div ref="sheet" class="sheet" @pointerdown.self.prevent="scrubLane" :style="{'--span':span+'px','--interval':(interval*pps)+'px','--end':x(e.duration)+'px'}">
             <div class="ruler-row">
               <div ref="header" class="tree-cell tree-head">
-                <span>{{ t('motion.tracks') }}</span>
-                <LTooltip :text="t('motion.zoom')"><LIcon name="info"/></LTooltip>
+                <LButton data-zoom-step="out" variant="subtle" icon-only icon="minus" :label="t('motion.zoomOut')" :title="t('motion.zoomOut')" :disabled="zoom<=1" @click="adjust(zoom/1.5)"/>
+                <LSlider class="zoom-slider" :min="0" :max="Math.log2(limit)" :step=".025" :model-value="Math.log2(zoom)"
+                         :label="t('motion.zoom')" :title="t('motion.zoom')" :show-value="false" @update:model-value="adjust(2**$event)" @dblclick="fit"/>
+                <LButton data-zoom-step="in" variant="subtle" icon-only icon="plus" :label="t('motion.zoomIn')" :title="t('motion.zoomIn')" :disabled="zoom>=limit" @click="adjust(zoom*1.5)"/>
+                <TransportButton name="fit" :label="t('motion.fit')" @click="fit"/>
               </div>
+              <TimelineOverview :width="width" :start="overview.start" :length="overview.length" :limit="limit" @change="setWindow" @fit="fit"/>
               <div class="ruler" @pointerdown.prevent="begin($event,'scrub')">
                 <span v-for="mark in ticks" :key="mark" :style="{left:x(mark)+'px'}">{{ mark }}</span>
               </div>
@@ -447,7 +505,8 @@ function finish(event:PointerEvent) {
                 </div>
               </div>
               <template v-if="!folded.has(b.name)">
-                <div v-for="tr in b.tracks" :key="tr.channel" class="track" :data-channel="tr.channel" :class="{current:e.channel===tr.channel && e.bone===tr.bone}">
+                <div v-for="tr in b.tracks" :key="tr.channel" class="track" :data-track-bone="tr.bone" :data-channel="tr.channel"
+                     :style="rowWindow.has(b.name)?keySpacing(tr.keys):undefined" :class="{current:e.channel===tr.channel && e.bone===tr.bone}">
                   <div class="tree-cell">
                     <button class="channel" @click="e.selectBone(tr.bone,tr.channel)">{{ t(`assets.${tr.channel}`) }}</button>
                     <TransportButton name="add" :disabled="e.locked || !tr.editable" :label="t('motion.add')" @click="insert(tr.bone,tr.channel)"/>
@@ -455,7 +514,7 @@ function finish(event:PointerEvent) {
                   <div class="lane" :class="{offscreen:!rowWindow.has(b.name)}" @pointerdown.prevent="scrubLane($event,tr.bone,tr.channel)"
                        @focusin="focusedBone=b.name" @focusout="focusedBone=''"
                        @dblclick.self="insert(tr.bone,tr.channel,cursor($event))">
-                    <button v-for="k in rowWindow.has(b.name) ? visibleKeys(tr.keys) : []" :key="k.time" class="keyframe" :aria-pressed="selected(k)" :data-conflict="selected(k) && projection?.conflict" :data-time="k.time"
+                    <button v-for="k in rowWindow.has(b.name) ? visibleKeys(tr.keys) : []" :key="k.time" class="keyframe" :aria-pressed="selected(k)" :data-conflict="selected(k) && projection?.conflict" :data-time="k.time" :data-interpolation="k.interpolation"
                             :aria-label="tr.bone+' / '+t(`assets.${tr.channel}`)+' / '+t('motion.seconds',{time:k.time})" :title="t('motion.seconds',{time:k.time})+' / '+t('motion.drag')"
                             :style="{left:x(k.time+(selected(k)?delta:0))+'px'}"
                             @pointerdown.stop.prevent="begin($event,'key',k)" @click.stop="!$event.detail && e.selectKey(k)" @dblclick.stop>
@@ -465,6 +524,7 @@ function finish(event:PointerEvent) {
                 </div>
               </template>
             </template>
+            <div v-if="box" class="key-box" :style="{left:'calc(var(--tree) + '+box.left+'px)',top:box.top+'px',width:box.width+'px',height:box.height+'px'}"/>
           </div>
         </div>
         <div class="cursor-layer" aria-hidden="true" :style="{width:width+'px'}">

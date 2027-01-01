@@ -27,7 +27,6 @@ const about = ref(false);
 const guide = ref(false);
 const ScriptHelp=defineAsyncComponent(()=>import('./reference/ScriptHelp.vue'));
 const reference=shallowRef<ReferenceContext>();
-const helpView=ref<InstanceType<typeof ScriptHelp>>();
 const query = ref('');
 const layout = ref<Layout>('list');
 const preferencesOpen = ref(false);
@@ -138,7 +137,6 @@ async function enter(open: () => Promise<ProjectSession>) {
 }
 
 async function closeProject(requested?: string) {
-  if(helpView.value&&!helpView.value.canLeave())return false;
   if (switching.value || (requested && session.value && session.value.id !== requested)) {
     notify(msg('close.switching'));
     return false;
@@ -329,7 +327,7 @@ async function command(id: string) {
   <ProjectDialog ref="dialog" :active-path="active?.path" @problem="projectProblem" @localize="command('localize')" @manifests="command('manifests')" @runtime="command('gameSettings')" :projects="projects" :submit="submit"/>
   <EditorSettings v-model="preferencesOpen" :agent="agentSettings" :session="session?.id"/>
   <Guide v-model="guide" @reference="command('scriptHelp')"/>
-  <ScriptHelp v-if="reference" ref="helpView" :context="reference" @close="reference=undefined"/>
+  <ScriptHelp v-if="reference" :context="reference" @close="reference=undefined"/>
   <LDialog v-model="about" v-no-tooltips :title="t('commands.about')">
     <div class="about"><img src="./start/mark.svg" alt="" width="38" height="38"/>ModLattice 2　v0.1.0</div>
   </LDialog>

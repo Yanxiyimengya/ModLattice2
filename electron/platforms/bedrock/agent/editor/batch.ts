@@ -18,7 +18,9 @@ import {creationFolder} from '../../assets';
 import {classify} from '../../catalog';
 import {virtualFolder} from './library';
 
-export type Catalog = Awaited<ReturnType<EditorFiles['catalog']>>;
+export type Catalog = Awaited<ReturnType<EditorFiles['catalog']>> & {
+  unscopedTextures?:ReadonlySet<string>;
+};
 export interface Session {
   images?:string[];
   visual?:import('../../../../agent/providers/image').VisualContext;

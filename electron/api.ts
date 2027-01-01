@@ -55,7 +55,6 @@ export interface Desktop extends Application.RecentOperations<RecentProject> {
   pluginAction(session:string,request:import('./application/extensions').PluginAction):Promise<import('./application/extensions').PluginReply>;
   systemLanguages(): Promise<string[]>;
   scriptReference(target:import('./application/scriptHelp').ReferenceTarget):Promise<import('./application/scriptHelp').ScriptReference>;
-  scriptManual(request:import('./application/scriptHelp').ManualRequest):Promise<import('./application/scriptHelp').ManualResult|null>;
   setInterfaceLocale(locale: import('./i18n').Locale): Promise<void>;
   defaultFolder(): Promise<string>;
   setDefaultFolder(folder: string | null): Promise<string>;

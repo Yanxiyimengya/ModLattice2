@@ -166,7 +166,11 @@ export async function gateway(argv:string[]){
           if(owns){
             if(create&&existsSync(path))throw Error('Choose a new project directory.');
             const run=runtime(dir);
-            const plain=background&&!existsSync(join(data,'agent','mcp.bin'));
+            // Use the windowless desktop host when it can service visual tools.
+            // Preserve the Node-only worker on servers without a display/runtime.
+            const visual=existsSync(run.editor)&&existsSync(join(dirname(run.worker),'../../dist/particle-preview.html'))&&
+              (process.platform!=='linux'||!!(process.env.DISPLAY||process.env.WAYLAND_DISPLAY));
+            const plain=background&&!visual&&!existsSync(join(data,'agent','mcp.bin'));
             const spec:Launch={path,create,headless:background,namespace,parent:process.pid,request,data};
             const env={...process.env,ML_PROJECT_LAUNCH:JSON.stringify(spec)};
             const child=spawn(plain?process.execPath:run.editor,plain?[run.worker]:run.app?[run.app]:[],

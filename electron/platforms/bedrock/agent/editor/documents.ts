@@ -3,6 +3,7 @@ import {dimensionRoot,validateTerrain} from '../../native/dimension';
 import {zh} from '../../../../i18n/agent';
 import {replaceScene,writableScene} from '../../native/dialogue';
 import {blockInput,editBlock} from './block';
+import {editParticle} from './particleEdit';
 import {editTerrain,terrainInput} from './terrain';
 import {setTimeout as delay} from 'node:timers/promises';
 import {editPlacement,type PlacementEdit} from '../../native/placement';
@@ -41,6 +42,7 @@ const pathField=str(256,'Resource ID or virtual path from the project index.');
 const hash=str(64);
 const point:Schema={type:'array',items:int(0,structureCellLimit-1),minItems:3,maxItems:3};
 const editing=shape({path:pathField,hash,source:str(524288),
+  particleEdit:str(32768,'JSON from particle_compare or particle_tune.'),
   terrainEdit:terrainInput,
   sceneEdit:shape({scene:int(0,65535),when:choice('open','close'),command:int(0,65535),target:str(128)}),
   uiEdit:shape({action:choice(...uiActions),node:str(2048,'ui_preview pointer.'),
@@ -99,7 +101,7 @@ function transform(path:string,text:string,edits:Dict[]) {
 export function documentTools(s:Session):Tool[] {
   async function prepare(input:Dict,ctx:Invocation,save:boolean) {
     if(!save)check(['worldgen','block','sceneEdit','edits','source','structureEdit','recipeVariant','scatterEdit','oreEdit','placementEdit','packEdit','uiEdit','terrainEdit',
-      'subpackEdit','renderPbr','biomeVisual','biomeMusic'].filter(k=>input[k]!==undefined).length===1,'bad_args');
+      'subpackEdit','renderPbr','biomeVisual','biomeMusic','particleEdit'].filter(k=>input[k]!==undefined).length===1,'bad_args');
     const v=await view(s,ctx);
     const {catalog,open}=v;
     const path=String(input.path);
@@ -121,7 +123,8 @@ export function documentTools(s:Session):Tool[] {
     const stamp=digest(text);
     const owner=library(catalog)?.address(path)?.resourceId;
     const match=(r:Json)=>object(r) && (r.path===path || !!owner && r.resourceId===owner);
-    const reading=ctx.latest(input.uiEdit?['project_read','document_edit','ui_preview']:['project_read','block_edit','worldgen_edit','document_edit'],r=>match(r) ||
+    const reading=ctx.latest(input.particleEdit?['project_read','document_edit','particle_preview','particle_compare','particle_tune']:
+      input.uiEdit?['project_read','document_edit','ui_preview']:['project_read','block_edit','worldgen_edit','document_edit'],r=>match(r) ||
       object(r) && Array.isArray(r.files) && r.files.some(match));
     const seen=object(reading)&&Array.isArray(reading.files) ? reading.files.find(match) : reading;
     if (input.hash && input.hash!==stamp ||
@@ -133,7 +136,10 @@ export function documentTools(s:Session):Tool[] {
     const uiKind=input.uiEdit&&target.startsWith('RP/')?classifyNative(subpackLocation(path,catalog.roots)?.relative??target.slice(3),'rp'):undefined;
     let terrain:ReturnType<typeof editTerrain>|undefined;
     let edited:string|undefined;
-    if(!save&&input.worldgen!==undefined){
+    if(!save&&typeof input.particleEdit==='string'){
+      check(input.hash&&/^RP\/particles\/.+\.json$/i.test(target)&&catalog.objects.some(e=>e.path===path&&e.kind==='particle'),'wrong_resource');
+      edited=editParticle(path,before.text,input.particleEdit);
+    }else if(!save&&input.worldgen!==undefined){
       check(object(input.worldgen)&&/^BP\/dimensions\/.+\.json$/i.test(target),'wrong_resource');
       check(input.hash||object(seen),'not_ready');
       const scope=catalog.platforms?.find(r=>r.path===path)?.scope??'bedrock';
@@ -286,7 +292,7 @@ export function documentTools(s:Session):Tool[] {
     return {
       name,version:'1',access:save?'save':'draft',evidence:{verified:true},tags,
       description:generator?'Replace the generator on a custom dimension. Read path and hash first. Shared flat/hills/islands use explicit seed, base = surface Y, layers top down, ascending region thresholds, feature parts bottom up relative to cell center and ground. noise takes only java settings and requires Java scope. Use mode void to clear. save:true persists.':blockOnly?'Edit a block using project_read path and hash. Pass block fields, e.g. {collision:false,selection:true}. Choose either a boolean or custom box per shape. Set save:true to persist.':save?'Save a dirty native source draft after rechecking it, including existing user edits. Use item_save for items.':
-        'One undoable edit on an existing virtual path. Use hash from project_read. Use block_edit for blocks. Only typed actions for JSON and structures. Code accepts unique {find,replace}. JS/TS also accept source. save:true persists. Zero-based indices. Use document_inspect for terrain and structure actions, ui_preview for JSON UI. Clean manifests accept packEdit or RP renderPbr/subpackEdit only. No item or language edits.',
+        'One undoable edit on an existing virtual path. Use hash from project_read. For particles pass particleEdit and hash from particle_tune or particle_compare. Use block_edit for blocks. Only typed actions for JSON and structures. Code accepts unique {find,replace}. JS/TS also accept source. save:true persists. Zero-based indices. Use document_inspect for terrain and structure actions, ui_preview for JSON UI. Clean manifests accept packEdit or RP renderPbr/subpackEdit only. No item or language edits.',
       input:generator?worldgen:blockOnly?block:save?saving:editing,
       async preview(args,ctx) {
         const {target,details}=await prepare(args,ctx,save);

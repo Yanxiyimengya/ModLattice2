@@ -125,8 +125,10 @@ export async function validateSource(v:View,path:string,text:string,save:boolean
       if(kind==='particle'&&!platform?.links?.texture){
         const image=catalog.roots.rp+String(entry.particleTexture??'').replace(/\.png$/i,'')+'.png';
         const generated=changes.some(c=>c.data&&c.file===join(project.path,image));
+        // Match families.requireRow: a generated sprite with no explicit scope
+        // follows the particle. An explicitly Bedrock-only asset still cannot.
         const linked=catalog.objects.some(e=>e.kind==='texture'&&e.path===image)&&
-          catalog.platforms?.find(p=>p.path===image)?.scope!=='bedrock';
+          (catalog.unscopedTextures?.has(image)||catalog.platforms?.find(p=>p.path===image)?.scope!=='bedrock');
         if(!generated&&!linked)return issue(particleTextureIssue);
       }
     }

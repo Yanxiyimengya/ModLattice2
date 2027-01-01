@@ -14,7 +14,7 @@ const settings = { name:'Atoll',type:'附加包',version:'1.26.70',kind:'ice',na
 const move = [[{path:file,hash,destination:'BP/items/next.json'}],{imports:null,atlas:hash,terrain:null,tree:hash}]
 const samples = {
   plugins:[{type:'list'}],pluginAction:[id,{type:'run',command:'ext:demo.stack/limit',path:file,revision:1,hash,text:'{}'}],
-  scriptReference:[{version:'1.26.70'}],scriptManual:[{locale:'zh-CN',action:'load'}],
+  scriptReference:[{version:'1.26.70'}],
   agent:[{type:'info'}],runtime:[id,{type:'current'}],pickRuntimeFolder:[id,target],
   saveRuntimeLog:[id,{run:id,target,started:0,lines:[{
     origin:'runtime',time:'10:00:00',source:'game',message:{key:'errors.failed'},level:'info',
@@ -56,7 +56,7 @@ test('every invokable Desktop operation has an argument validator and accepts it
     assert.throws(()=>invoke(api,name,[...args,undefined,undefined,undefined,undefined]))
     if (args.length) assert.throws(()=>invoke(api,name,[]))
   }
-  for(const name of ['constructor','__proto__','shell','nativeAssetPath','onAgent','onRuntime']) {
+  for(const name of ['constructor','__proto__','shell','scriptManual','nativeAssetPath','onAgent','onRuntime']) {
     assert.equal(isChannel(name),false)
     assert.throws(()=>invoke(api,name,[]))
   }
@@ -70,8 +70,6 @@ test('IPC refuses unknown variants, authority claims, malformed data, accessors 
   const offer=samples.importAssets[1][0]
   const changed=patch=>({...offer,input:{...offer.input,...patch}})
   const cases = [
-    ['scriptManual',[{locale:'zh-CN',action:'save',id:'../outside',text:'a',expected:null}]],
-    ['scriptManual',[{locale:'zh-CN',action:'folder',path:'elsewhere'}]],
     ['scriptReference',[{version:'1.26.70',file:'outside'}]],
     ['importProject',['folder']],['importProject',['zip',folder]],['pickProjectZip',[folder]],
     ['importProject',[id,{folder,name:'Atoll',source:file}]],

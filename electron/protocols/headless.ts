@@ -1,5 +1,4 @@
-// No BrowserWindow or renderer. Use the desktop native projection and tool policy.
-// Electron is only needed to decrypt saved third-party MCP configurations.
+// No visible window. The Electron host can render particle boards on demand.
 import {join} from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {nativeWorkspace} from '../workspace';
@@ -58,6 +57,7 @@ export async function headless(launch:Launch,exit:()=>void,encrypted=false){
   }
   const external=()=>services?.snapshot().tools??[];
   const policy=bedrockEditor({...projects,current:projects.view},{
+    renderParticles:process.versions.electron?(await import('../composition/agent/particleRender')).renderParticles:undefined,
     chooseDirectory:async()=>undefined,webTools:()=>[],
   });
   const desktop=projectTasks(projects,session);

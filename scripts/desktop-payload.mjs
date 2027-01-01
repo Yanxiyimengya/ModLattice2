@@ -49,9 +49,6 @@ function mainOutputs(root) {
 export function copyDesktopPayload(root, app) {
   const required = mainOutputs(root);
   const entries = [];
-  files(join(root,'docs/script-api'),(name,file)=>{
-    if (/^(zh-CN|en-US)\/[a-z0-9][a-z0-9_-]{0,63}\.md$/.test(name)) entries.push([file,join(app,'docs/script-api',name)]);
-  });
   let obsolete = 0;
   files(join(root, 'dist-electron'), (name, file) => {
     if (!required.has(name)) { obsolete++; return; }
@@ -65,16 +62,16 @@ export function copyDesktopPayload(root, app) {
   });
   if (required.size) throw Error('Missing compiled file: ' + required.keys().next().value);
   const renderer = new Map();
+  const entryPages = ['index.html', 'particle-preview.html'];
   files(join(root, 'dist'), (name, file) => {
-    if (name !== 'index.html' && !/^assets\/[\w.-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|ttf|woff2?)$/.test(name))
+    if (!entryPages.includes(name) && !/^assets\/[\w.-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|ttf|woff2?)$/.test(name))
       throw Error('Unexpected renderer file: ' + name);
     renderer.set(name, file);
     entries.push([file, join(app, 'dist', name)]);
   });
-  if (!renderer.has('index.html')) throw Error('Missing renderer entry');
   // Follow Vite's references, including dynamic imports and relative font URLs.
   // A stale file from a prior bundle can also have a valid hashed filename.
-  const reachable = new Set(['index.html']);
+  const reachable = new Set(entryPages);
   for (const name of reachable) {
     const file = renderer.get(name);
     if (!file) throw Error('Missing renderer asset: ' + name);
