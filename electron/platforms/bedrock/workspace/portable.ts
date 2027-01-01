@@ -200,6 +200,5 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader):Portable
     recipes.push({name:name(record),pattern,key,ingredients:input,result:result.item,
       count:range(record,'result.count',result.count??1,1,target?.stack??64)});
   }
-  if(!resources.length)throw failure('studio.sharedNone');
   return {namespace,items,recipes,families:extra};
 }

@@ -153,7 +153,6 @@ function focusGrid() {
   </LTreePicker>
 </template>
 <style scoped>
-.loot-picker { width: min(clamp(440px, 46vw, 720px), calc(100vw - var(--l-dialog-margin) * 2)); }
 .block-marker { position:absolute; bottom:1px; right:1px; width:13px; height:13px; color:var(--l-text); background:var(--canvas); border-radius:3px; }
 .inventory-picker,.texture-picker { width: var(--l-dialog-lg); }
 .gallery { display:flex; flex-direction:column; height:clamp(260px,56dvh,620px); gap:10px; }

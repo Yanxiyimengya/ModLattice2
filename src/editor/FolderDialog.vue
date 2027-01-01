@@ -7,6 +7,7 @@ import type { Point, ReferenceReport, RemovalReview } from '../../electron/platf
 import type { Move, MoveBaseline, MoveReview } from '../../electron/platforms/bedrock/references/move';
 import ReferenceList from './ReferenceList.vue';
 import DialogIssue from './DialogIssue.vue';
+import DialogForm from './DialogForm.vue';
 import FormInput from './FormInput.vue';
 import { useFieldRejection } from './formFeedback';
 import { LButton, LCheckbox, LDialog, LIcon, LInput, LSelect, LTooltip } from 'lattice-ui';
@@ -22,7 +23,7 @@ const labels = { get references() { return t('refs.title'); }, get batch() { ret
   get new() { return t('folders.new'); }, get move() { return t('folders.move'); }, get place() { return t('folders.place'); }, get remove() { return t('folders.delete'); }, get delete() { return t('library.deleteTitle'); } };
 const op = ref<keyof typeof labels>('new');
 const opened = ref(false);
-const form = ref<HTMLElement>();
+const form = ref<InstanceType<typeof DialogForm>>();
 const busy = ref(false);
 const error = ref<Text>('');
 const folder = shallowRef<Folder>();
@@ -165,20 +166,20 @@ function show(action: keyof typeof labels, dir?: Folder, resource = '', files: E
   if (entries.length && action!=='references') void capture(entries);
   opened.value = true;
   nextTick(() => {
-    const input = form.value?.querySelector<HTMLInputElement>('input[type=text]');
+    const input = form.value?.element?.querySelector<HTMLInputElement>('input[type=text]');
     if (input) input.select();
     else if (action === 'delete' || action === 'remove') {
-      form.value?.querySelector<HTMLButtonElement>('button[type=submit]:not(:disabled)')?.focus({ preventScroll: true });
+      form.value?.element?.querySelector<HTMLButtonElement>('button[type=submit]:not(:disabled)')?.focus({ preventScroll: true });
     }
   });
 }
 watch([opened, blocked, busy], ([isOpen, isBlocked, isBusy]) => {
   if (!isOpen || isBlocked || isBusy || (op.value !== 'delete' && op.value !== 'remove')) return;
   nextTick(() => {
-    const dialog = form.value?.closest('dialog');
+    const dialog = form.value?.element?.closest('dialog');
     const active = document.activeElement;
     if (!dialog || (active && dialog.contains(active) && active.closest('form'))) return;
-    form.value?.querySelector<HTMLButtonElement>('button[type=submit]:not(:disabled)')?.focus({ preventScroll: true });
+    form.value?.element?.querySelector<HTMLButtonElement>('button[type=submit]:not(:disabled)')?.focus({ preventScroll: true });
   });
 });
 async function renameFile(entry: Entry, destination: string, catalog: Catalog) {
@@ -261,8 +262,9 @@ defineExpose({ show, renameFile, deleteSelection, busy, reverseAction, reverseMo
 </script>
 
 <template>
-  <LDialog :model-value="opened" @update:model-value="if (!busy) { opened = $event; ticket++ }" :title="labels[op]" :close-on-backdrop="false" class="folder-dialog" :class="{wide:op==='references' || op==='batch'}">
-    <form ref="form" @submit.prevent="submit">
+  <LDialog :model-value="opened" @update:model-value="if (!busy) { opened = $event; ticket++ }" :title="labels[op]" :close-on-backdrop="false"
+           class="folder-dialog" :class="{wide:op==='references' || (op==='batch' && listing.length>1)}">
+    <DialogForm ref="form" @submit.prevent="submit">
       <template v-if="op==='batch'">
         <p>{{ t('refs.moveHint') }}</p>
         <div class="destinations">
@@ -327,14 +329,14 @@ defineExpose({ show, renameFile, deleteSelection, busy, reverseAction, reverseMo
         <label><span class="field-head">{{ t('folders.location') }}<LTooltip :text="t('folders.hint')"><LIcon name="info" class="hint-icon"/></LTooltip></span>
           <LSelect v-model="parent" :label="t('folders.target')" :options="targets"/></label>
       </template>
-      <footer>
+      <template #actions>
         <DialogIssue v-if="opened && error" :label="labels[op]" :reason="error"/>
         <LButton :disabled="busy" @click="opened = false; ticket++">{{ t(op==='references' ? 'common.close' : 'common.cancel') }}</LButton>
         <LButton v-if="op!=='references'" :autofocus="op==='delete' || op==='remove' || undefined" :icon="originals?'trash':undefined" :variant="originals ? 'danger' : 'primary'" type="submit" :disabled="busy || blocked || (op==='batch' && (!planned.length || needsReview && !review)) || (op==='new' && (!name.trim() || !!nameProblem))">
           {{ op==='batch' ? t('refs.apply') : originals ? t('folders.deleteFiles') : selectedFolders.length ? t('folders.remove') : op === 'remove' ? (listing.length ? t('folders.moveRemove') : t('folders.remove')) : t('common.ok') }}
         </LButton>
-      </footer>
-    </form>
+      </template>
+    </DialogForm>
   </LDialog>
 </template>
 
@@ -348,14 +350,11 @@ defineExpose({ show, renameFile, deleteSelection, busy, reverseAction, reverseMo
 .impact ul{max-height:none;overflow:visible;list-style:none;margin:3px 0 0;padding:0 8px 0 23px;font-size:12px}
 .impact li{overflow-wrap:anywhere}
 .destinations { display:grid; gap:12px; overflow:auto; max-height:48vh; }
-form, label:not(.l-switch, .l-check) { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
-label:not(.l-switch, .l-check) { gap: 6px; }
-form > :is(.l-switch, .l-check) { justify-self: start; }
+label:not(.l-switch, .l-check) { display: grid; gap: 6px; min-width: 0; }
 .field-head { display: flex; align-items: center; gap: 6px; }
 .hint-icon { width: 14px; height: 14px; color: var(--l-text-3); cursor: help; }
 .hint-icon:hover { color: var(--l-text-2); }
 p, ul { color: var(--l-text-2); font-size: 12.5px; }
 ul { max-height: 24vh; overflow: auto; font-family: var(--l-mono); line-height: 1.7; }
 .danger, p[role=alert] { color: var(--l-accent-amber); }
-footer { display: flex; align-items: center; justify-content: end; gap: 9px; margin-top: 6px; }
 </style>

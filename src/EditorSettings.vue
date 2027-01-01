@@ -154,6 +154,5 @@ const general = computed<SettingSection[]>(() => [
 }
 .swatches .l-button:hover {box-shadow:inset 0 0 0 1px var(--swatch)}
 .swatches .l-button[aria-pressed=true] { box-shadow:inset 0 0 0 1.5px var(--swatch); }
-.editor-settings.single-settings[open] {width:min(clamp(580px,60vw,1080px),calc(100vw - var(--l-dialog-margin) * 2));height:min(clamp(380px,60dvh,720px),calc(100dvh - var(--l-dialog-margin) * 2))}
 .editor-settings :deep(.settings-sheet .l-select) {max-width:300px}
 </style>

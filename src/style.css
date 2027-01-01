@@ -3,6 +3,15 @@
   --l-radius: 4px;
   --l-control-h: 30px;
   --l-font-size: 13px;
+  /* Keep prompts and forms close to their reading width. Lists and split
+     views need more room to grow. LDialog caps both axes at the viewport. */
+  --l-dialog-margin: clamp(12px, 2.5vmin, 24px);
+  --l-dialog-sm: clamp(360px, 310px + 6vw, 416px);
+  --l-dialog-md: clamp(452px, 372px + 9vw, 528px);
+  --l-dialog-lg: clamp(620px, 440px + 24vw, 856px);
+  --l-dialog-xl: clamp(720px, 460px + 32vw, 1060px);
+  --l-dialog-xl-height: clamp(420px, 68dvh, 760px);
+  --dialog-workspace-width: clamp(760px, 480px + 38vw, 1160px);
   --l-motion: 125ms;
   --chrome: #f1f2f4;
   color: var(--l-text);
@@ -81,9 +90,14 @@ svg { flex: none; }
   visibility: hidden;
 }
 #app .l-menu-item:focus-visible { outline: none; }
-#app .l-dialog-header { padding-top: 10px; }
+#app .l-dialog-header { padding-top: 10px; gap: 12px; }
+#app .l-dialog-header strong { min-width: 0; line-height: 1.45; }
+#app .l-dialog-header .l-button { flex: none; }
+#app .l-dialog-actions > .l-button:not(.l-button--icon) { min-width: 72px; }
 #app .l-dialog.bedrock-edit { width: var(--l-dialog-md); }
-#app .bedrock-edit .l-dialog-actions { flex-wrap: wrap; }
+#app .l-tree-picker:not(.compact, .l-tree-picker-wide) { width: clamp(480px, 380px + 15vw, 640px); }
+#app .l-tree-picker-wide { width: var(--l-dialog-lg); }
+.l-dialog:has(> .l-dialog-body > .about) { width: 320px; }
 .about { display: flex; align-items: center; gap: 12px; margin-block: 10px; color: var(--l-text); }
 .launcher {
   --heading-height: 69px;

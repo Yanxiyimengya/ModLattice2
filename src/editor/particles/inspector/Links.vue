@@ -118,7 +118,7 @@ const keys = ['input','horizontal_range'] as const;
                variant="subtle" icon="code" @click="emit('source')">{{ label('unsupported') }}</LButton>
     </LPropertyGroup>
     <LButton class="new" :title="label('eventHint')" :disabled="locked || (effect.events !== undefined && !object(effect.events))" icon="plus" @click="add('events')">{{ label('addEvent') }}</LButton>
-    <LDialog v-model="opened" :title="title">
+    <LDialog v-model="opened" :title="title" size="md">
       <div class="add-link">
         <LPropertyRow :label="keyLabel">
           <div class="identifier">
@@ -150,7 +150,7 @@ const keys = ['input','horizontal_range'] as const;
 .new { width:100%; margin-bottom:6px; }
 .particle-links :deep(.l-property-content:not([hidden])) { grid-template-columns:minmax(0,1fr); }
 p { color:var(--l-text-2); font-size:12px; padding:3px 5px 10px; line-height:1.4; }
-.add-link { display:grid; gap:8px; --l-property-label-width:96px; min-width:min(340px,75vw); }
+.add-link { display:grid; gap:8px; --l-property-label-width:96px; min-width:0; }
 .actions, .identifier { display:flex; align-items:center; gap:5px; }
 .identifier { color:var(--l-text-2); font:12px var(--l-mono); }
 .identifier :deep(.l-field) { flex:1; min-width:0; }

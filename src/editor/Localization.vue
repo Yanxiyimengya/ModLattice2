@@ -302,7 +302,7 @@ defineExpose({show,busy,dirty,save,prefix:computed(()=>t('localization.table'))}
 </template>
 
 <style scoped>
-.language-dialog { width: min(clamp(680px, 72vw, 1320px), calc(100vw - var(--l-dialog-margin) * 2)); }
+.language-dialog.settings-window { width: var(--dialog-workspace-width); }
 .language-dialog :deep(.settings-panel) { display: flex; flex-direction: column; gap: 9px; }
 .language-dialog :deep(.l-icon), .remove-language :deep(.l-icon) { width: 19px; height: 19px; flex: none; }
 .language-dialog :deep(.settings-toolbar) { gap:6px; flex-wrap:wrap; }

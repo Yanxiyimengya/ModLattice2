@@ -293,7 +293,7 @@ async function confirm() {
 </template>
 
 <style scoped>
-.project-dialog.settings-window[open] {width:min(clamp(560px,58vw,1040px),calc(100vw - var(--l-dialog-margin) * 2));height:min(clamp(360px,56dvh,680px),calc(100dvh - var(--l-dialog-margin) * 2))}
+.project-dialog.settings-window[open] { width: var(--l-dialog-lg); height: clamp(396px, 56dvh, 548px); }
 .settings-sheet[data-group=bedrock] {--l-property-label-width:clamp(150px,55%,300px)}
 .settings-sheet[data-group=art] :deep(.presets) {max-height:none;overflow:visible;padding-right:0}
 .project-tools {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;border-top:1px solid var(--l-line);padding-top:12px}

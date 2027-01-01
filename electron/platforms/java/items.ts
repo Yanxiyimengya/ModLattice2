@@ -109,12 +109,19 @@ export function javaItems() {
   const builder=createBuilder({host:nodeHost});
   return async (snapshot:ProjectSnapshot,loader:Loader,read:()=>PortableContent,fresh=false)=>{
     const profile=itemProfile(loader),saved=snapshot.profiles.get(profile.id);
-    if(!saved||!compatible(saved,loader))throw failure('studio.sharedInvalid',{id:profile.id,field:'profile'});
+    if(saved&&!compatible(saved,loader))throw failure('studio.sharedInvalid',{id:profile.id,field:'profile'});
+    // Bedrock-only projects may have no Java profiles. Supply the default
+    // for this build and its cache key without editing the project.
+    const source=saved?snapshot:{
+      ...snapshot,
+      profiles:new Map(snapshot.profiles).set(profile.id,profile),
+      hashes:new Map(snapshot.hashes).set('profiles/'+profile.id+'.json',digest(json(profile)))
+    };
     const inputs=[...snapshot.hashes.keys()].filter(key=>!key.startsWith('profiles/')&&
       (!key.startsWith('extensions/')||key.startsWith('extensions/bedrock/')||
        key.startsWith('extensions/java/')||key.startsWith('extensions/java-'+loader+'/'))).sort();
     const name=snapshot.manifest.namespace+'-'+loader+'-'+gameVersion+'.jar';
-    const result=await builder.build(snapshot,profile.id,{
+    const result=await builder.build(source,profile.id,{
       id:'java',version:bridge(loader).version,
       plan:()=>[{key:'items',inputs,build:()=>[{path:name,bytes:assemble(loader,read())}]}]
     },{fresh});

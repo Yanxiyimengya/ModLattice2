@@ -52,6 +52,29 @@ async function fixture(t,defaultScope) {
   const snapshot=async()=>(await openProject(root)).snapshot
   return {api,app,id,root,folder,snapshot}
 }
+for(const scope of ['bedrock','common'])test('empty '+scope+' add-on exports every loader without changing the project',async t=>{
+  const {api,app,id,snapshot}=await fixture(t,scope)
+  const before=await snapshot()
+  assert.equal(before.profiles.has('java-fabric'),scope==='common')
+  const batch=await app.prepareItems(id,version,targets)
+  assert.deepEqual(batch.issues,[])
+  assert.deepEqual(batch.files.map(f=>f.target),targets)
+  for(const loader of loaders){
+    const files=jar(batch,loader)
+    const content=json(files['modlattice/items-v1.json'])
+    assert.equal(content.modId,'mlsugar')
+    for(const k of ['items','blocks','entities','particles','trades'])assert.deepEqual(content[k],[])
+    if(loader==='fabric')assert.equal(json(files['fabric.mod.json']).id,'mlsugar')
+    else assert.match(Buffer.from(files[loader==='forge'?'META-INF/mods.toml':'META-INF/neoforge.mods.toml']).toString(),/modId="mlsugar"/)
+    assert(files['META-INF/'+(loader==='fabric'?'jars':'jarjar')+'/modlattice_items.jar'])
+  }
+  await batch.verify()
+  assert.deepEqual([...(await snapshot()).hashes].sort(),[...before.hashes].sort())
+  await api.createContent(id,{...spec,creationScope:'bedrock'})
+  const single=await app.prepareItems(id,version,['fabric'])
+  assert.deepEqual(single.issues,[])
+  assert.deepEqual(card(jar(single,'fabric')),[])
+})
 test('block controls survive save and export with independent collision and selection on all targets',async t=>{
   const {api,app,id}=await fixture(t,'common')
   const cases=[
@@ -105,7 +128,7 @@ test('block material numbers and Java component boundaries are checked before a 
   }
 })
 test('profile preflight identifies incompatible locks before a common creation without modifying them',async t=>{
-  const {api,id,root,snapshot}=await fixture(t,'common')
+  const {api,app,id,root,snapshot}=await fixture(t,'common')
   await api.closeProject(id)
   const store=await openProject(root)
   const edits=loaders.map(loader=>{
@@ -118,6 +141,9 @@ test('profile preflight identifies incompatible locks before a common creation w
   assert.deepEqual(catalog.blockedJavaProfiles,loaders)
   const {checkJavaProfiles}=require(out+'/platforms/bedrock/agent/editor/diagnostics')
   assert.throws(()=>checkJavaProfiles(catalog),e=>e.code==='unsupported')
+  const batch=await app.prepareItems(reopened.id,version,loaders)
+  assert.equal(batch.files.length,0)
+  assert.deepEqual(batch.issues.map(issue=>issue.params.path),loaders)
   await assert.rejects(api.createContent(reopened.id,{...spec,creationScope:'common'}),/java-fabric/)
   assert.deepEqual([...(await snapshot()).hashes].sort(),[...store.snapshot.hashes].sort())
 })
@@ -247,7 +273,9 @@ test('legacy blocks follow recipe inputs and outputs by UUID without changing ex
   const recipe=[...store.snapshot.content.values()].find(r=>r.kind==='recipe')
   await store.commit('forge only',[record({...recipe,properties:{...recipe.properties,scope:'java',loaders:['forge']}})])
   assert.equal(portableContent(store.snapshot,'forge').families.blocks.length,2)
-  assert.throws(()=>portableContent(store.snapshot,'fabric'),e=>e.detail?.key==='studio.sharedNone')
+  const fabric=portableContent(store.snapshot,'fabric')
+  assert.deepEqual(fabric.families.blocks,[])
+  assert.deepEqual(fabric.recipes,[])
   const output=blocks.find(r=>r.key==='mlsugar:output')
   await store.commit('native',[record({...output,properties:{scope:'bedrock'}})])
   assert.throws(()=>portableContent(store.snapshot,'forge'),e=>e.detail?.key==='studio.recipeResultScope')

@@ -2,6 +2,7 @@
 import {generatorOptions} from './generatorOptions';
 import type {Mode} from '../../../electron/worldgen/terrain';
 import ResourceInput from '../resources/ResourceInput.vue';
+import DialogForm from '../DialogForm.vue';
 import {computed,nextTick,ref,shallowRef,watch} from 'vue';
 import {LButton,LDialog,LInput,LNumber,LSelect,LSwitch,LSegmentedControl} from 'lattice-ui';
 import {platformOptions} from '../platformOptions';
@@ -30,7 +31,7 @@ const nativePicker=useNativePicker();
 const props=defineProps<{project:Project;catalog:Catalog;session:string;files:Document[];ready:(path:string)=>Promise<void>;platformFilter?:Scope|''}>();
 const creationScope=ref<Scope>('bedrock');
 const visible=ref(false),busy=ref(false),importing=ref(false);
-const form=ref<HTMLFormElement>(),picker=ref<HTMLInputElement>();
+const form=ref<InstanceType<typeof DialogForm>>(),picker=ref<HTMLInputElement>();
 const kind=ref<NativeKind>('feature'),family=ref<Family>('terrain'),feature=ref<FeatureType>('ore_feature');
 const biomeTag=ref<string>();
 const displayName=ref('');
@@ -219,7 +220,7 @@ async function show(groupOrKind:Family|NativeKind|'import',folder?:string,target
   visible.value=true;
   await nextTick();
   if (!importing.value) {
-    const field=form.value?.querySelector<HTMLInputElement>('[data-native-id] input');
+    const field=form.value?.element?.querySelector<HTMLInputElement>('[data-native-id] input');
     field?.focus();
     field?.setSelectionRange(id.value.length,id.value.length);
   }
@@ -304,7 +305,7 @@ defineExpose({show,busy});
 
 <template>
   <LDialog v-model="visible" class="native-create" :title="t(importing?'native.import':'native.create')" :close-on-backdrop="false">
-    <form ref="form" data-native-create @submit.prevent="submit()">
+    <DialogForm ref="form" data-native-create @submit.prevent="submit()">
       <LSegmentedControl v-if="scoped" data-create-scope v-model="creationScope" :options="platformOptions()" :label="t('studio.scope.platform')"/>
       <template v-if="importing">
         <input ref="picker" type="file" accept=".json,.mcfunction,.mcstructure" hidden @change="readImport(picker?.files?.[0])"/>
@@ -402,19 +403,17 @@ defineExpose({show,busy});
         <LInput data-native-name v-model="displayName" :label="t('library.editorName')" :maxlength="80" :placeholder="t('library.editorHint')"/>
       </label>
       <p v-if="error" role="alert">{{ display(error) }}</p>
-      <div class="l-dialog-actions">
+      <template #actions>
         <LButton :disabled="busy" @click="visible=false">{{ t('common.cancel') }}</LButton>
         <LButton v-if="existing" data-native-open variant="primary" :disabled="busy" @click="submit(true)">{{ t('native.openExisting') }}</LButton>
         <LButton v-else type="submit" data-native-submit variant="primary" :disabled="!canSubmit">{{ t(busy?'studio.busy':importing?'common.import':'common.create') }}</LButton>
-      </div>
-    </form>
+      </template>
+    </DialogForm>
   </LDialog>
 </template>
 <style scoped>
 .native-create{width:var(--l-dialog-md)}
-form,label:not(.l-switch,.l-check){display:grid;min-width:0;gap:6px;overflow-wrap:anywhere}
-form{padding:3px;max-height:calc(100dvh - 104px);overflow:auto;gap:13px}
-form>:is(.l-switch,.l-check){justify-self:start}
+label:not(.l-switch,.l-check){display:grid;min-width:0;gap:6px}
 .two,.three{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;min-width:0}
 .three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .destination{display:grid;gap:4px;padding:10px 12px;border-radius:6px;background:color-mix(in srgb,currentColor 5%,transparent)}

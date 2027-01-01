@@ -5,6 +5,7 @@ import { t,display } from '../../electron/i18n';
 import { loaders, tabs, type PlatformEntry, type PlatformSetting, type Scope, type Link, type Tab } from '../../electron/application/itemTargets';
 import { errorMessage } from '../start/projects';
 import { platformOptions } from './platformOptions';
+import DialogForm from './DialogForm.vue';
 
 const props=defineProps<{session:string;resources:PlatformEntry[];revision:number;dirty:boolean}>();
 const emit=defineEmits<{changed:[]}>();
@@ -82,7 +83,7 @@ defineExpose({show});
 </script>
 <template>
   <LDialog :model-value="open" @update:model-value="!busy && (open=$event)" :title="t('studio.scope.platform')" :close-on-backdrop="false" class="scope-dialog">
-    <form class="scope-form" data-scope-dialog @submit.prevent="apply">
+    <DialogForm data-scope-dialog @submit.prevent="apply">
       <div class="file"><LIcon name="file"/><span>{{ selection[0]?.key??selection[0]?.path }}</span><b v-if="selection.length>1">+{{ selection.length-1 }}</b></div>
       <LSegmentedControl v-model="scope" :label="t('studio.scope.platform')" :options="platformOptions()" :disabled="busy"/>
       <div v-if="scope==='java'" class="loaders">
@@ -97,22 +98,20 @@ defineExpose({show});
       </template>
       <small v-for="path in linked" :key="path" :title="path"><LIcon name="link"/>{{ path.split('/').at(-1) }}</small>
       <div v-if="error" role="alert">{{ error }}</div>
-      <footer>
+      <template #actions>
         <LButton type="button" :disabled="busy" @click="open=false">{{ t('common.cancel') }}</LButton>
         <LButton type="submit" variant="primary" icon="check" data-apply-platform :disabled="busy||!ready">{{ t('common.confirm') }}</LButton>
-      </footer>
-    </form>
+      </template>
+    </DialogForm>
   </LDialog>
 </template>
 <style scoped>
-.scope-form { display:grid; gap:14px; width:min(400px,75vw); max-width:100%; grid-template-columns:minmax(0,1fr); }
-.file,.loaders,footer,small { display:flex; gap:9px; align-items:center; }
+.scope-dialog { width:var(--l-dialog-md); }
+.file,.loaders,small { display:flex; gap:9px; align-items:center; }
 .file span,small,[role=alert] { overflow-wrap:anywhere; }
 .file :deep(svg),small :deep(svg) { flex:none; color:var(--l-accent); }
 .loaders { justify-content:space-between; gap:8px; flex-wrap:wrap; }
-.scope-form>label { display:grid; grid-template-columns:104px minmax(0,1fr); align-items:center; gap:8px; }
-.scope-form>label :deep(.l-select) { min-width:0; }
-.scope-form>label>span,small { color:var(--l-muted); }
+label:not(.l-check) { display:grid; grid-template-columns:104px minmax(0,1fr); align-items:center; gap:8px; }
+label:not(.l-check)>span,small { color:var(--l-text-2); }
 [role=alert] { color:var(--l-danger); font-size:13px; }
-footer { justify-content:flex-end; margin-top:6px; }
 </style>

@@ -137,7 +137,7 @@ onMounted(async()=>{
   </LDialog>
 </template>
 <style scoped>
-.api-browser{width:min(1140px,95vw);overflow:hidden;}
+.api-browser{width:var(--dialog-workspace-width);overflow:hidden;}
 .layout{display:flex;flex-direction:column;height:min(740px,calc(100dvh - 145px));font-size:13px;gap:10px;}
 .tools{display:grid;grid-template-columns:auto auto minmax(0,1fr) minmax(120px,16%) minmax(140px,18%);align-items:center;gap:6px;padding-inline:3px;}
 .back :deep(svg){transform:rotate(180deg);}

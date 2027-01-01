@@ -161,7 +161,7 @@ watch([active, tab, query, modified, open], () => panel.value?.scrollTo(0, 0), {
 }
 .settings-panel :deep(.l-number) { width: 100%; max-width: 175px; }
 .settings-panel :deep(.l-property-inspector) { padding: 0; background: transparent; }
-.settings-footer { justify-content: flex-end; gap: 8px; }
+.settings-footer { justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .settings-footer :deep(.l-button:last-child) { min-width: 80px; }
 .settings-footer :deep(p) { margin-right: auto; color: var(--l-text-2); font-size: 12px; }
 .settings-window :deep([role=alert]) { color: var(--l-danger); }

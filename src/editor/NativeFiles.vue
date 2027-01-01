@@ -23,7 +23,8 @@ async function select(path: string) {
 defineExpose({ show });
 </script>
 <template>
-  <LTreePicker v-model="opened" v-model:selected="selected" class="native-dialog" :cancel-label="t('common.cancel')" :nodes="opened ? visible : []"
+  <LTreePicker v-model="opened" v-model:selected="selected" class="native-dialog" :class="{ compact: packs }"
+               :style="{ '--file-count': opened ? visible.length : 0 }" :cancel-label="t('common.cancel')" :nodes="opened ? visible : []"
                :title="packs ? t('project.packSettings') : t('commands.native')" :add-label="t('common.open')" @add="select($event.id)">
     <template #icon="{ node }"><Thumbnail :path="node.id" :fallback="node.icon"/></template>
     <template #description="{ node }">
@@ -33,6 +34,9 @@ defineExpose({ show });
   </LTreePicker>
 </template>
 <style scoped>
+.native-dialog.compact { width: var(--l-dialog-md); }
+/* LTreePicker uses 32px rows. Reserve a few rows even for an empty project. */
+.native-dialog :deep(.l-tree) { max-height: max(98px, var(--file-count) * 32px + 2px); }
 .native-dialog :deep(.thumbnail) { width: 17px; height: 17px; }
 .native-dialog :deep(.l-tree-label) { font: 12px var(--l-mono); }
 .native-dialog :deep(.l-tree-picker-description) { overflow-wrap: anywhere; }

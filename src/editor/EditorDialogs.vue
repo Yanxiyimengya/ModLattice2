@@ -107,7 +107,7 @@ defineExpose({ ask, promptFile, busy, preview });
       <LButton variant="primary" @click="decide(true)">{{ t('documents.apply') }}</LButton>
     </div>
   </LDialog>
-  <LDialog :model-value="!!confirmation" class="document-dialog" :title="confirmation?.reload ? t('documents.reload') : t('documents.save')"
+  <LDialog :model-value="!!confirmation" class="document-dialog confirm-document" :title="confirmation?.reload ? t('documents.reload') : t('documents.save')"
            @update:model-value="!$event && respond('cancel')">
     <template v-if="confirmation">
       <strong>{{ confirmation.path }}</strong>
@@ -147,11 +147,12 @@ defineExpose({ ask, promptFile, busy, preview });
 .before { background: #dd54541a; }
 .after { background: #45bb811c; }
 .document-dialog { width: var(--l-dialog-md); overflow-wrap: anywhere; }
+.confirm-document { width: var(--l-dialog-sm); }
 label:not(.l-switch, .l-check) { display: grid; gap: 6px; }
 .field-head { display: flex; align-items: center; gap: 6px; }
 .hint-icon { width: 14px; height: 14px; color: var(--l-text-3); cursor: help; }
 .hint-icon:hover { color: var(--l-text-2); }
 p { color: var(--l-text-2); margin: 9px 0; }
-.actions-row { display: flex; justify-content: end; gap: 8px; margin-top: 20px; }
+.actions-row { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; margin-top: 20px; }
 .actions-row .l-button { min-width: 76px; }
 </style>

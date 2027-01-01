@@ -143,7 +143,7 @@ onBeforeUnmount(()=>{if(p.editor.commitAction===submit)p.editor.commitAction=und
   </LDialog>
 </template>
 <style scoped>
-:global(dialog.quest-dialog){width:min(clamp(680px,72vw,1320px),calc(100vw - var(--l-dialog-margin) * 2))}
+:global(dialog.quest-dialog){width:var(--dialog-workspace-width)}
 .bench{display:grid;grid-template-columns:minmax(0,1fr) clamp(205px,28%,290px);height:min(clamp(360px,64dvh,780px),max(240px,100dvh - 160px));border:1px solid var(--l-line);border-radius:6px;overflow:hidden}
 aside,.fields{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px}
 aside{padding:12px;border-left:1px solid var(--l-line);overflow:auto}

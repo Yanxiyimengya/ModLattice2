@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { projectFolders, folderLabel } from './libraryTree';
+import DialogForm from './DialogForm.vue';
 import { makeProvider } from './resources/selection';
 import ResourceField from './resources/ResourceField.vue';
 import { t, msg, display, failure, type Text } from '../../electron/i18n';
@@ -7,7 +8,8 @@ import { computed, nextTick, reactive, ref, shallowRef, watch, onBeforeUnmount }
 import { presets as mobPresets, root as mobRoot, client, spawn, vanillaIdentifier, type SideFile } from '../../electron/platforms/bedrock/entities/schema';
 import { platformOptions } from './platformOptions';
 import { LSegmentedControl, LButton, LCheckbox, LDialog, LIcon, LInput, LSelect, LSwitch, LTooltip } from 'lattice-ui';
-import { standalone,type Scope, fabricApi, loaders, loaderVersions, sharedPreset, validModId, type ItemTarget } from '../../electron/application/itemTargets';
+import { type Scope, fabricApi, gameVersion, itemTargets, loaderVersions, sharedPreset, validModId, type ItemTarget } from '../../electron/application/itemTargets';
+import { projectTypes } from '../../electron/platforms/bedrock/projectTypes';
 import {oldItem,overrideDecision,stockItems,stockItem,stockPath} from '../../electron/platforms/bedrock/items/overrides';
 import { isController, isMotion, assetPath, plugin, resourceJson, targetContext, validAnimationId, validControllerId, validId, validNamespace, validStem, validTableStem, versions, type Asset, type Catalog,
   type CreateInput, type Entry } from '../../electron/platforms/bedrock/bedrock';
@@ -67,7 +69,7 @@ function importMotion(source:Source) {
   show('motionImport');
   return new Promise<string|undefined>(resolve=>{finish=resolve;});
 }
-const form = ref<HTMLElement>();
+const form = ref<InstanceType<typeof DialogForm>>();
 const picker = ref<HTMLInputElement>();
 const create = reactive<CreateInput>({ kind: 'item', id: '', name: '', language: 'js' });
 const creationScope=ref<Scope>('bedrock');
@@ -76,16 +78,13 @@ const shareable=computed(()=>create.kind==='item' && create.source===undefined &
 const scoped=computed(()=>shareable.value||props.catalog.platforms!==undefined&&create.source===undefined&&
   ['block','entity','trade','loot','recipe','particle','biome','dimension','script'].includes(create.kind));
 const shared=computed(()=>scoped.value&&creationScope.value!=='bedrock');
-const multi=ref(false);
-const targetLabels={bedrock:'Bedrock',fabric:'Fabric '+loaderVersions.fabric,forge:'Forge '+loaderVersions.forge,neoforge:'NeoForge '+loaderVersions.neoforge};
+const batch=ref(false);
+const targetLabels={bedrock:'Bedrock',fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
 const enabled=reactive<Record<ItemTarget,boolean>>({bedrock:true,fabric:true,forge:true,neoforge:true});
-const available=(key:ItemTarget)=>key==='bedrock'||!props.catalog.platforms||props.catalog.platforms.some(r=>
-  standalone(r.kind)&&r.scope!=='bedrock'&&(!r.loaders||r.loaders.includes(key)));
-const selected=computed(()=> (['bedrock',...loaders] as ItemTarget[]).filter(key=>enabled[key]&&available(key)));
-const hasTargets=computed(()=>!!props.catalog.platforms?.some(r=>standalone(r.kind)&&r.scope!=='bedrock')||!!props.catalog.commonItems?.length);
-const batch=computed(()=>multi.value && hasTargets.value);
+const selected=computed(()=>itemTargets.filter(key=>enabled[key]));
 const batchResult=shallowRef<Awaited<ReturnType<typeof window.desktop.exportItems>>>();
-watch([target,selected,multi,()=>props.catalog],()=>{ batchResult.value=undefined; });
+const exported = computed(() => mode.value === 'export' && batch.value && !!batchResult.value?.files.length);
+watch([target,selected,batch,()=>props.catalog],()=>{ batchResult.value=undefined; });
 const namespace = ref('');
 const animation = computed(() => isMotion(create.kind));
 const controller = computed(() => isController(create.kind));
@@ -205,11 +204,32 @@ const exportProfile = computed(()=>targetContext({...props.project,version:targe
 const pending = computed(() => props.files.some(doc => doc.dirty || doc.saving || doc.external));
 const packPending = computed(() => !!props.catalogState || pending.value);
 const report = shallowRef<PackCheck>();
+const submitLabel = computed(() => {
+  if (busy.value) return t('studio.busy');
+  switch (mode.value) {
+    case 'create': return t(create.source === undefined || copying.value ? 'common.create' : 'common.import');
+    case 'motionImport': return t('common.import');
+    case 'move': return t('common.confirm');
+    case 'export': return t(exported.value ? 'studio.exportAgain' : 'studio.checkExport');
+  }
+});
+const submitDisabled = computed(() => {
+  if (busy.value || (motion.value?.needsPack && !pack.value)) return true;
+  if (mode.value === 'create') return !!problem.value || (overriding.value ? !sample.value || readingOverride.value : !create.id);
+  if (mode.value !== 'export') return false;
+  if (packPending.value) return true;
+  if (batch.value) return !selected.value.length || (enabled.bedrock && !exportProfile.value.known);
+  return !exportProfile.value.known || !!report.value?.errors;
+});
 let packEpoch = 0;
 let reviewing = false;
 let invalidated = false;
 function setReviewing(active:boolean) { reviewing=busy.value=active; }
 watch(report,value=>emit('review',value),{flush:'sync'});
+watch([batchResult, report, error], ([result, check, issue]) => {
+  if (!opened.value || mode.value !== 'export' || !(result || check || issue)) return;
+  form.value?.element?.querySelector(issue ? '.dialog-diagnostic' : '.pack-report')?.scrollIntoView({ block: 'start' });
+}, { flush: 'post' });
 const output=ref<PackageOutput|'embedded'|'linked'>('auto');
 const embeddedId=ref('');
 const extracting=computed(()=>output.value==='embedded'||output.value==='linked');
@@ -230,9 +250,18 @@ watch(output,()=>{
   if (!extracting.value) embeddedId.value='';
   else if (!member.value) embeddedId.value=eligible.value[0]?.id??'';
 });
+const paired=computed(()=>{
+  const {bp,rp}=props.catalog.roots;
+  return bp!==undefined && rp!==undefined && bp!==rp;
+});
+const packChoices=[
+  {value:'auto',label:'studio.packBoth',extension:'.mcaddon'},
+  {value:'behavior',label:'studio.packBehavior',extension:'.mcpack'},
+  {value:'resource',label:'studio.packResource',extension:'.mcpack'},
+] as const;
 const outputOptions=computed(()=>{
   const {bp,rp,world}=props.catalog.roots;
-  const both=bp!==undefined && rp!==undefined && bp!==rp;
+  const both=paired.value;
   const template=world && props.entries.some(e=>!e.folder && e.path==='manifest.json');
   const auto=world? t(template?'native.outTemplate':'native.outWorld')+(template?' (.mctemplate)':' (.mcworld)'):
     t(both?'native.outPair':bp!==undefined?'native.outBehavior':rp!==undefined?'native.outResource':'native.outKeep');
@@ -273,7 +302,7 @@ function show(value: Mode) {
   atlasHash = props.catalog.atlasHash;
   terrainHash = props.catalog.terrainHash ?? null;
   nextTick(() => {
-    const field = form.value?.querySelector<HTMLInputElement>('input:not([disabled])');
+    const field = form.value?.element?.querySelector<HTMLInputElement>('input:not([disabled])');
     if (field?.type === 'text') {
       field.focus();
       field.select();
@@ -314,7 +343,7 @@ function newObject(kind: CreateInput['kind'], virtualParent?: string, script?: {
   });
   show('create');
   if (!script && kind !== 'script') nextTick(() => {
-    form.value?.querySelector<HTMLInputElement>('[data-resource-id] input')?.focus();
+    form.value?.element?.querySelector<HTMLInputElement>('[data-resource-id] input')?.focus();
   });
 }
 let scriptFolder: string | undefined;
@@ -400,11 +429,9 @@ async function selectPack(row:PackCheck) {
   }
 }
 function exportDialog() {
-  const scope=props.project.defaultScope??'common';
-  multi.value=hasTargets.value&&scope!=='bedrock';
+  batch.value=props.project.type===projectTypes.addon || (paired.value && !props.catalog.roots.world);
   batchResult.value=undefined;
-  for(const key of Object.keys(enabled) as ItemTarget[])enabled[key]=available(key);
-  if(scope==='java'&&multi.value)enabled.bedrock=false;
+  for(const key of itemTargets)enabled[key]=key!=='bedrock'||props.project.defaultScope!=='java';
   output.value='auto';
   resetPack();
   target.value = settings.exportVersion || props.project.version;
@@ -479,7 +506,7 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
   <NativeCreate ref="native" :session="session" :project="project" :catalog="catalog" :files="files" :ready="ready" :platform-filter="platformFilter"/>
   <input ref="picker" hidden type="file" accept=".js,.ts" @change="picker?.files?.[0] && importScript(picker.files[0], scriptFolder)"/>
   <LDialog v-model="opened" class="studio-dialog" :class="{'export-dialog':mode==='export'}" :title="title" :close-on-backdrop="false">
-    <form ref="form" @submit.prevent="submit">
+    <DialogForm ref="form" @submit.prevent="submit">
       <template v-if="mode === 'motionImport'">
         <template v-if="motion?.needsPack">
           <p>{{ t('assets.ambiguous') }}</p>
@@ -567,33 +594,47 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
         </label>
       </template>
       <template v-else-if="mode === 'export'">
-        <LSwitch v-if="hasTargets" data-multi-export v-model="multi" :disabled="busy"
-          :label="t('studio.sharedExport')"/>
+        <div class="export-mode">
+          <strong>{{ batch ? t('studio.exportTargets') : t('native.outLabel') }}</strong>
+          <LSwitch data-multi-export v-model="batch" :disabled="busy" :label="t('studio.sharedExport')"/>
+        </div>
         <template v-if="batch">
-          <div class="targets">
-            <LCheckbox v-for="(label,key) in targetLabels" :key="key" :data-platform="key"
-              :title="key==='fabric'?'Fabric API '+fabricApi:undefined"
-              v-model="enabled[key]" :disabled="busy||!available(key)" :label="label"/>
+          <div class="targets" role="group" :aria-label="t('studio.exportTargets')">
+            <div v-for="key in itemTargets" :key="key" class="target-option"
+                 :title="key==='bedrock' ? undefined : 'Minecraft Java '+gameVersion+(key==='fabric'?' · Fabric API '+fabricApi:'')">
+              <LCheckbox v-model="enabled[key]" :data-platform="key" :disabled="busy" :label="targetLabels[key]"/>
+              <span class="target-detail">{{ key==='bedrock' ? '.mcaddon' : loaderVersions[key]+' · .jar' }}</span>
+            </div>
           </div>
           <p v-if="!selected.length" role="alert">{{ t('studio.sharedTargetsEmpty') }}</p>
-          <section v-if="batchResult" data-batch-result class="pack-report" role="status">
-            <strong v-if="batchResult.folder">{{ t('studio.written',{path:batchResult.folder}) }}</strong>
-            <code v-for="file in batchResult.files" :key="file">{{file}}</code>
-            <p v-for="(issue,i) in batchResult.issues" :key="i" role="alert">{{display(issue)}}</p>
-          </section>
         </template>
-        <label v-else>{{ t('native.outLabel') }}
+        <div v-else-if="paired && !catalog.roots.world" class="pack-choices" role="radiogroup" data-pack-output :aria-label="t('native.outLabel')">
+          <label v-for="choice in packChoices" :key="choice.value" class="target-option pack-choice">
+            <input type="radio" name="pack-output" v-model="output" :value="choice.value" :disabled="busy"/>
+            <span>{{ t(choice.label) }}</span>
+            <span class="target-detail">{{ choice.extension }}</span>
+          </label>
+        </div>
+        <label v-else>
           <LSelect data-pack-output v-model="output" :disabled="busy||outputOptions.length===1" :label="t('native.outLabel')" :options="outputOptions"/>
         </label>
         <label v-if="!batch && extracting">{{ t('native.worldExtractSource') }}
           <LSelect data-pack-member v-model="embeddedId" :disabled="busy" :options="memberOptions" :label="t('native.worldExtractSource')"/>
         </label>
-        <label v-if="!batch||enabled.bedrock"><span class="field-head">{{ batch?t('studio.bedrockVersion'):t('settings.target') }}
+        <label v-if="!batch||enabled.bedrock" class="bedrock-version"><span class="field-head">{{ batch?t('studio.bedrockVersion'):t('settings.target') }}
           <LTooltip v-if="!extracting && !catalog.roots.world && output!=='behavior' && output!=='resource' && output!=='template' && output!=='randomTemplate' && catalog.roots.bp!==undefined"
                     :text="t('studio.exportInfo', { version: exportProfile.server || t('common.unverified') })">
             <LIcon name="info" class="hint-icon"/>
           </LTooltip></span>
           <LSelect data-package-target v-model="target" :disabled="busy" :label="t('studio.target')" :options="targetOptions"/></label>
+        <section v-if="batch && batchResult" data-batch-result class="pack-report batch-result" role="status">
+          <template v-if="batchResult.files.length">
+            <strong><LIcon name="check"/>{{ t('studio.exportedFiles',{count:batchResult.files.length}) }}</strong>
+            <div v-if="batchResult.folder" class="output-folder"><LIcon name="folder"/><span>{{ batchResult.folder }}</span></div>
+            <code v-for="file in batchResult.files" :key="file">{{ file }}</code>
+          </template>
+          <p v-for="(issue,i) in batchResult.issues" :key="i" role="alert">{{ display(issue) }}</p>
+        </section>
         <template v-if="!batch">
         <p v-if="settings.exportVersion">{{ t('studio.exportPreset', { preset: settings.exportVersion, version: versionLabel(project.version) }) }}</p>
         <p v-if="extracting">{{ t(!member?'native.worldSelectMissing':output==='linked'?'native.worldExtractPairInfo':'native.worldExtractInfo') }}</p>
@@ -612,7 +653,7 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
         <section v-else-if="!batch && report" class="pack-report" :role="report.errors?'alert':'status'">
           <strong v-if="report.errors" class="blocked">{{ t('native.checkErrors',{target:report.target}) }} / {{ t('native.checkBlocked',{count:report.errors}) }}</strong>
           <strong v-else>{{ t('native.checkDone',{target:report.target,extension:report.extension,size:report.bytes.toLocaleString()}) }}</strong>
-          <PackageContents :parts="report.contents"/>
+          <PackageContents class="report-parts" :parts="report.contents"/>
           <p :class="{warnings:report.warnings}">{{ t('native.warningCount',{count:report.warnings}) }}</p>
           <ol v-if="report.issues.length">
             <li v-for="(issue,i) in report.issues" :key="i" :data-level="issue.level">
@@ -637,14 +678,14 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
       <div v-if="error || mode==='create'&&problem" class="dialog-diagnostic" role="alert">
         <LIcon name="alert"/><span>{{ error?display(error):problem }}</span>
       </div>
-      <div class="actions-row">
+      <template #actions>
+        <span v-if="mode==='export' && batch" class="selection-count">{{ t('studio.selectedTargets',{count:selected.length}) }}</span>
         <LButton v-if="mode==='export'&&!batch" type="button" data-pack-check :disabled="busy||packPending||!exportProfile.known" @click="checkPack">{{ t('native.checkPack') }}</LButton>
-        <LButton :disabled="busy" @click="opened = false">{{ t(mode==='export'&&batch&&batchResult?'common.confirm':'common.cancel') }}</LButton>
-        <LButton type="submit" variant="primary" :disabled="busy || (motion?.needsPack && !pack) || (mode === 'create' && ((overriding?!sample || readingOverride:!create.id) || !!problem)) || (mode === 'export' && (packPending || (batch ? !selected.length||enabled.bedrock&&!exportProfile.known : !exportProfile.known||!!report?.errors)))">
-          {{ busy ? t('studio.busy') : mode === 'create' ? (create.source === undefined || copying ? t('common.create') : t('common.import')) : mode === 'motionImport' ? t('common.import') : mode !== 'export' ? t('common.confirm') : t('studio.checkExport') }}
-        </LButton>
-      </div>
-    </form>
+        <LButton v-if="!exported" :disabled="busy" @click="opened = false">{{ t('common.cancel') }}</LButton>
+        <LButton type="submit" :variant="exported ? 'secondary' : 'primary'" :disabled="submitDisabled">{{ submitLabel }}</LButton>
+        <LButton v-if="exported" variant="primary" :disabled="busy" @click="opened = false">{{ t('common.close') }}</LButton>
+      </template>
+    </DialogForm>
   </LDialog>
 </template>
 
@@ -653,16 +694,46 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
 .split-id b { font: bold 16px/30px var(--l-mono); }
 .clip-id { font-family: var(--l-mono); user-select: text; }
 .studio-dialog { width: var(--l-dialog-md); }
-.studio-dialog.export-dialog { width: var(--l-dialog-lg); }
-.targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px 16px; padding-block:5px; }
-.export-dialog .actions-row { position:sticky; bottom:0; flex-wrap:wrap; background:var(--l-popup); padding:6px 0 3px; }
+.studio-dialog.export-dialog { width: clamp(508px, 420px + 8vw, 560px); }
+.export-dialog:has([data-stop-compare], [data-check-target]) { width: var(--l-dialog-lg); }
+.report-parts { grid-template-columns: repeat(auto-fit,minmax(min(284px,100%),1fr)); }
+.export-dialog :deep(.l-dialog-header strong) { font-size: 16px; }
+.export-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -4px; }
+.export-mode strong { color: var(--l-text); font-weight: 600; }
+.export-mode .l-switch { flex-direction: row-reverse; font-size: 12px; color: var(--l-text-2); }
+.targets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); gap: 8px; }
+.target-option {
+  display: grid; gap: 2px; position: relative; padding: 9px 12px;
+  border: 1px solid var(--l-line-strong); border-radius: 6px; background: var(--l-surface);
+}
+.target-option:has(:checked) {
+  background: color-mix(in srgb, var(--l-accent) 6%, var(--l-popup));
+  border-color: color-mix(in srgb, var(--l-accent) 36%, var(--l-line));
+}
+.target-option:hover:has(:enabled), .target-option:has(:focus-visible) { border-color: var(--l-accent); }
+.target-option .l-check { position: static; min-height: 0; font-weight: 600; }
+.target-option .l-check::after { content: ''; position: absolute; inset: 0; }
+.target-detail { padding-left: 24px; font: 12px/1.35 var(--l-mono); color: var(--l-text-2); }
+.pack-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(138px,100%),1fr)); gap: 8px; }
+label.pack-choice { grid-template-columns: auto 1fr; align-items: center; cursor: pointer; font-weight: 600; }
+.pack-choice input { margin: 0 3px 0 0; accent-color: var(--l-accent); cursor: inherit; }
+.pack-choice .target-detail { grid-column: 2; padding: 0; font-weight: 400; }
+.pack-choice:has(:disabled) { cursor: default; opacity: .6; }
+.l-check[aria-disabled] + .target-detail { opacity: .48; }
+label.bedrock-version { grid-template-columns: 1fr minmax(120px, 49%); align-items: center; margin-top: 3px; }
+.batch-result { background: var(--l-surface); border: 1px solid var(--l-line); border-radius: 6px; padding: 10px 12px; }
+.batch-result strong, .output-folder { display: flex; align-items: center; gap: 7px; }
+.batch-result strong { color: var(--l-accent); font-size: 13px; font-weight: 600; }
+.output-folder { align-items: baseline; line-height: 1.5; margin-block: 2px 4px; }
+.output-folder .l-icon { align-self: flex-start; }
+.batch-result code { padding-left: 23px; }
 .dialog-diagnostic[role=alert] { display:flex; align-items:flex-start; gap:6px; min-width:0; color:var(--l-danger); font-size:13px; line-height:1.45; }
 .dialog-diagnostic .l-icon { width:15px; height:15px; flex:none; margin-top:2px; }
 .dialog-diagnostic > span { min-width:0; white-space:normal; overflow-wrap:anywhere; }
-.pack-report { font-size:12px; display:grid; gap:4px; user-select:text; min-width:0; }
+.pack-report { font-size:12px; display:grid; grid-template-columns:minmax(0,1fr); gap:4px; user-select:text; min-width:0; }
 .pack-report ol { list-style:none; margin:0; padding:0; overflow:auto; max-height:min(32vh,255px); }
 .pack-report li { display:grid; gap:4px; padding:8px 0; border-top:1px solid var(--l-line); line-height:1.5; }
-.pack-report code { color:var(--l-text-2); font:11px/1.6 var(--l-mono); }
+.pack-report code { color:var(--l-text-2); font:12px/1.5 var(--l-mono); }
 .pack-report .warnings { color:var(--l-accent-amber); }
 .pack-report .blocked { color:var(--l-danger); }
 .pack-report li { color:var(--l-text); min-width:0; }
@@ -670,17 +741,15 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
 .pack-report b { flex-shrink:0; font-size:11px; }
 .pack-report button { cursor:pointer; background:none; padding:0; border:0; min-width:0; text-align:left; overflow-wrap:anywhere; }
 .pack-report button code { color:var(--l-accent); text-decoration:underline; text-underline-offset:2px; }
-.actions-row [data-pack-check] { margin-right:auto; }
-form, label:not(.l-switch, .l-check) { display: grid; gap: 12px; overflow-wrap: anywhere; min-width: 0; }
-form { grid-template-columns:minmax(0,1fr); overflow:auto; padding: 3px; max-height: calc(100dvh - 105px); }
-label:not(.l-switch, .l-check) { gap: 5px; }
-form > :is(.l-switch, .l-check) { justify-self: start; }
+[data-pack-check], .selection-count { margin-right:auto; }
+.selection-count { font-size: 12px; color: var(--l-text-2); }
+label:not(.l-switch, .l-check) { display: grid; gap: 5px; min-width: 0; }
 .switch-row, .field-head { display: flex; align-items: center; gap: 6px; }
 .hint-icon { width: 14px; height: 14px; color: var(--l-text-3); cursor: help; }
 .hint-icon:hover { color: var(--l-text-2); }
 p { color: var(--l-text-2); line-height: 1.65; font-size: 12.5px; }
 [role=alert] { color: var(--l-accent-amber); }
-.actions-row { display: flex; align-items: center; gap: 10px; }
-.actions-row { min-width:0; flex-wrap:wrap; justify-content: end; margin-top: 6px; }
-.actions-row .l-button { min-width: 74px; }
+@media (max-height: 460px) {
+  .target-option { padding-block: 6px; }
+}
 </style>
