@@ -1,37 +1,42 @@
 # ModLattice 2
 
-ModLattice 2 是基于 Electron、Vue 3、TypeScript 和 Lattice UI 的 Minecraft 桌面编辑器，支持基岩版工程和面向多个加载器的 Java 版内容。
+<div align="center">
 
-## 本地启动
+<img src="/src/start/mark.svg" width="144" alt="ModLattice 2" />
 
-在仓库根目录使用 Node.js 24 和 npm。
+**用于制作 Minecraft 基岩版附加包和 Java 版模组的桌面编辑器**
 
-```powershell
-npm ci
-npm run setup:electron
-npm start
-```
+简体中文 | [English](/docs/README_en.md) | [日本語](/docs/README_ja.md) | [Español](/docs/README_es.md) | [العربية](/docs/README_ar.md)
 
-首次启动或源码更新后，`npm start` 会自动构建。默认使用 `vendor/lattice-ui-0.8.0.tgz`。如需与 Lattice UI 源码联调，可将其放在同级的 `LatticeUI` 目录，或设置 `LATTICE_UI_ROOT`，再执行 `npm run dev:lattice`。
+[![GitHub Stars](https://img.shields.io/github/stars/Yanxiyimengya/ModLattice2?style=flat&logo=github&label=Stars)](https://github.com/Yanxiyimengya/ModLattice2/stargazers)
+[![Bilibili](https://img.shields.io/badge/Bilibili-烟汐忆梦_YM-FF8800.svg?style=flat-square)](https://space.bilibili.com/481430814)
 
-## 打开工程
+</div>
 
-在主页选择包含 `modlattice.json` 的工程文件夹。首次导入原始基岩版目录时，编辑器会创建独立的 ModLattice 工程，保留原目录。之后请从最近项目重开新工程。备份时应复制整个工程目录。
+ModLattice 2 是一款模组编辑器，它可以编辑制作 Minecraft 物品、方块和实体，以及它们的贴图、模型和脚本。编辑器会为各个目标平台生成文件并检查兼容性。
 
-- [工程格式、导入导出与命令行](docs/migration/README.md)
-- [通用物品与 Java 运行环境](docs/portable-items.md) · [通用玩法脚本](docs/portable-scripts.md) · [动画状态](docs/portable-animation.md)
-- [像素编辑器](docs/pixel-editor.md) · [体素建模与骨骼动画](docs/animation/voxel-editor.md) · [外部美术工作区](docs/artwork-workspace.md)
-- [编辑器插件](docs/editor-plugins/usage.md) · [Agent 与 MCP](docs/AGENT.md)
+同时，本项目也支持原生 MCP ，允许外部 Agent 调用并操作编辑器开发。
 
-通过「帮助 → 兼容API」按类型和平台查找可用的脚本接口。在脚本中按 `Shift+F1` 查看光标处的成员、参数和平台差异。
+## 快速开始
 
-## 构建与检查
+1. 安装 Node.js 24，在本仓库根目录依次执行 `npm ci`、`npm run setup:electron` 和 [`npm start`](/docs/development.md)。首次启动时会自动构建编辑器。
+2. 在主页选择 **新建项目**，填写项目名称、命名空间和目标位置。要打开已有项目，请选择 **打开项目文件夹**，并选中包含 `modlattice.json` 的目录。
+3. 在 **项目资源** 中新建物品，在 **检查器** 中配置组件。保存后，选择 **项目 → 导出包…**，指定目标平台。
 
-| 命令 | 用途 |
-| --- | --- |
-| `npm run typecheck` | 检查 TypeScript、Vue、音频工作线程和模块边界 |
-| `npm test` | 编译主进程，检查工程读写、IPC、跨平台构建和 Agent 工具契约 |
-| `npm run build` | 生成 `dist-electron/` 和 `dist/` |
-| `npm run package:win` | 在 Windows x64 上构建便携 ZIP，输出到 `releases/` |
+## 示例
 
-本地语音模型由用户在编辑器设置中按需安装。语言服务声明及第三方许可随应用分发。请将截图、性能记录和临时工程放在被忽略的 `.cache/` 目录。
+将基岩版模型（`.geo.json`）、PNG 贴图和动画文件（`.animation.json`）拖入 **项目资源**。打开动画，在时间轴上方选择片段。按 **空格键** 播放或暂停，拖动播放头可查看任意时刻的姿势。下图展示了苔灯灵鹿（Mosslight）的待机动画 `idle`。
+
+![ModLattice 2 中的苔灯灵鹿及其待机动画轨道](/docs/assets/mosslight_zh.png)
+
+## 格式支持
+
+- **基岩版** — 行为包、资源包、附加包、世界和世界模板（`.mcpack`、`.mcaddon`、`.mcworld`、`.mctemplate`）。
+- **Java 版** — 支持为 Minecraft 的 Fabric、Forge 和 NeoForge 导出模组 JAR 文件。
+- **模型与动画** — 基岩版几何模型、骨骼关键帧和动画控制器。
+- **贴图与音频** — 支持导入 PNG、TGA、JPEG、WebP、OGG 和 WAV 文件。
+- **脚本** — 支持 JavaScript 和 TypeScript。在脚本编辑器中按 **Shift+F1**，可查看光标处成员的参数和平台支持情况。
+
+## 捐赠
+
+如果你愿意支持项目开发，欢迎访问[捐赠页面](https://github.com/Yanxiyimengya/Donate)。

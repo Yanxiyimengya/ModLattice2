@@ -11,6 +11,8 @@ validation/.output/
 /docs/**/*.jpg
 /docs/**/*.jpeg
 /docs/**/*.gif
+!/docs/assets/mosslight.png
+!/docs/assets/mosslight_zh.png
 *.tap
 *.tsbuildinfo
 releases/
