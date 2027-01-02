@@ -178,7 +178,7 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
   }
 
   const scope={
-    runtimeAdapters:[javaRuntime(userData,()=>native,(snapshot,loader)=>java(snapshot,loader))],
+    runtimeAdapters:[javaRuntime(userData,()=>native,(snapshot,loader,mc)=>java(snapshot,loader,mc))],
     provider,userData,publish,report:(event:RuntimeEvent)=>{
       if(session?.id===event.session)trace.push(event);
       report(event);

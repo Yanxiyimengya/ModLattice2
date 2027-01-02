@@ -228,7 +228,7 @@ final class Scripts extends ScriptObjects {
             .fn("getOnlinePlayer",a->entity(server.getPlayerList().getPlayerByName(str(a[0]))))
             .fn("getDimensions",a->{var list=new ArrayList<Obj>();for(var l:server.getAllLevels())list.add(dimension(l));return list;});
         ScriptNetwork.install(this);
-        vm.globals.field("world",world).field("system",system).field("#java",javaApi)
+        vm.globals.field("world",world).field("system",system).field("#java",javaApi).field("#blockEntities",BlockStorage.api())
             .field("ButtonState",constants("Pressed Released","",false)).field("InputButton",constants("Jump Sneak","",false))
             .field("EntityDamageCause",constants("entityAttack entityExplosion magic fall fire drowning lava projectile fireTick lightning void freezing blockExplosion","",false))
             .field("EntityComponentTypes",componentTypes())

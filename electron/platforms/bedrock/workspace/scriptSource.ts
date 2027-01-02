@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import {readType,dependencies} from '../language/versions';
-import {javaTypes} from './scriptApi';
+import {javaTypes,coreTypes} from './scriptApi';
 import {posix} from 'node:path';
 
 export const emittedPath=(path:string)=>path.replace(/\.ts$/,'.js');
@@ -15,7 +15,7 @@ function programFor(file:ts.SourceFile){
       {target:'1.26.70'},true).selected;
     const row=selected.get('@minecraft/server'),ui=selected.get('@minecraft/server-ui');
     if(!row||!ui)throw Error('Missing bundled @minecraft/server SDK');
-    const lib="declare module '@minecraft/server' {\n"+readType(row)+"\n}\n"+javaTypes+"\ndeclare module '@minecraft/server-ui' {\n"+readType(ui)+"\n}\ninterface Promise<T>{then<U>(cb:(v:T)=>U):Promise<U>;catch(cb:(error:unknown)=>unknown):Promise<T>;finally(cb:()=>void):Promise<T>}"+
+    const lib="declare module '@minecraft/server' {\n"+readType(row)+"\n}\n"+coreTypes+"\n"+javaTypes+"\ndeclare module '@minecraft/server-ui' {\n"+readType(ui)+"\n}\ninterface Promise<T>{then<U>(cb:(v:T)=>U):Promise<U>;catch(cb:(error:unknown)=>unknown):Promise<T>;finally(cb:()=>void):Promise<T>}"+
       '\ninterface Array<T>{[n:number]:T;length:number;filter(f:(e:T)=>unknown):T[];forEach(f:(e:T)=>void):void;find(f:(e:T)=>unknown):T|undefined;map<U>(f:(e:T)=>U):U[]} interface ReadonlyArray<T> extends Array<T>{}';
     sdk=ts.createSourceFile('/api.d.ts',lib,ts.ScriptTarget.Latest,true);
   }

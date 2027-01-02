@@ -1,6 +1,7 @@
 import {dimensionInfo,dimensionRoot,dimensionTerrain,validateTerrain} from './native/dimension';
 import {terrainKey} from '../../worldgen/terrain';
 import {installTerrain,type TerrainSource} from './worldgen';
+import {installStorage,projectStorage,type StoragePack} from './storage';
 import { read as readValue } from '../../serialization/values';
 import { isController, isMotion } from './compatibility/resources';
 import { EditorError, failure, diagnostic, msg } from '../../i18n';
@@ -171,6 +172,7 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
     const pairedRp=embedded?embedded.rp:rp;
     const input=embedded?.member.entries??entries;
     const terrains:TerrainSource[]=[];
+    const storage:StoragePack=new Map();
     const files: Files = Object.create(null);
     const effects=new Map<string,number>(),bindings:[string,string][]=[],models=new Map<string,string[]>();
     // A default project swatch is not an instruction to replace native icons.
@@ -276,6 +278,9 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
           if (kind==='textureSet' && !variant) sets.set(relative,doc?.['minecraft:texture_set']);
           if (kind === 'behaviorController' || kind === 'behaviorAnimation') behaviors.set(relative,{kind,doc});
           else if (kind && kind !== 'manifest') warnings.collect(entry.path,validateDocument(kind,doc,target,recipes,undefined,effective));
+          if(type==='data'&&effective.startsWith('blocks/')&&doc?.['minecraft:block']){
+            data=projectStorage(storage,doc,text,entry.path)??data;
+          }
           if(kind==='dimension'){
             const config=dimensionTerrain(doc);
             if(config){
@@ -386,19 +391,21 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
     if (type==='data' && valid) {
       const script = modules.find((m:unknown) => readValue(m,'type') === 'script');
       if(terrains.length)installTerrain(files,script?.entry??'scripts/main.js',terrains);
+      const projected=await installStorage(storage,files,script?.entry??'scripts/main.js',version,text);
+      if(projected!==undefined)files['manifest.json']=Buffer.from(text=projected);
       const scripts = Object.keys(files).filter(p => /^scripts\/.*\.js$/.test(p));
       for (const [index,m] of modules.entries()) if (m?.type==='script' && typeof m.entry==='string' && !Object.hasOwn(files,m.entry)) {
         if (!review) throw failure('errors.entry',{path:m.entry});
         warnings.block({path:manifestPath,field:['modules',index,'entry'],message:msg('errors.entry',{path:m.entry}),code:'script'});
       }
-      if (scripts.length && !script && (embedded || selected.size)) {
+      if (scripts.length && !script && projected===undefined && (embedded || selected.size)) {
         warnings.add({path:manifestPath,field:['modules'],code:'script',message:msg('native.worldScriptDormant')});
       } else if (scripts.length && !script) {
         if (!files['scripts/main.js']) warnings.capture(manifestPath,failure('errors.scriptEntry'),'script');
         else {
           text = patch(text, ['modules', modules.length], { uuid: scriptUUID(header.uuid), type: 'script', version: [1, 0, 0],
             language: 'javascript', entry: 'scripts/main.js' });
-          const dependency = implicitServer(target,{modules,dependencies},true);
+          const dependency = projected===undefined&&implicitServer(target,{modules,dependencies},true);
           if (dependency) text = patch(text, ['dependencies', dependencies.length], dependency);
           files['manifest.json'] = Buffer.from(text);
         }

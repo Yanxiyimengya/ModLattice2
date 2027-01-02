@@ -15,7 +15,7 @@ function modern(loader,v){
    if(/^(?:Forge|NeoForge|Fabric)Items/.test(file)&&file!==entry+'.java'||file==='FabricPlacementMixin.java'&&loader!=='fabric')continue
    src[file]=read(source+file)
  }
- return require('./modern.cjs')(src,loader,v)
+ return v==='1.21.4'?src:require('./modern.cjs')(src,loader,v)
 }
 async function compile(key,probe){
  const [loader,v]=key.split('-'),fabric=loader==='fabric',n=Number(v.split('.')[1])
@@ -23,7 +23,7 @@ async function compile(key,probe){
  const place=path.join(root,'loaders',key)
  fs.mkdirSync(place,{recursive:true})
  const cf=profile(fabric?'forge-'+v:key)
- if(!pin.loaders[loader]||!probe&&v==='1.21.4')throw Error('Use the matching baseline builder for '+key)
+ if(!pin.loaders[loader])throw Error('Unsupported loader target '+key)
  const ns=probe||n<14?'named':'mojang',names=cf.place+'/names'
  const map=n>=14&&(fabric||ns==='named')?require('./maps.cjs').interMap(names):names
  const input=probe&&n>=14?cwd+'/named.jar':place+'/'+ns+'.jar',api=probe?cwd+'/fapi.jar':place+'/api.jar'
@@ -50,10 +50,32 @@ async function compile(key,probe){
    .replaceAll('key.setPressed(','net.minecraft.client.options.KeyBinding.setKeyPressed(key.getDefaultKeyCode(),')
    .replace('Object rig=((MobEntityRenderer)render).getModel();','Object rig=((MobEntityRenderer)((Map<?,?>)field(render,"variants")).get(e.getType())).getModel();')
    .replace('rig=((Map<?,?>)field(rig,"variants")).get(e.getType());','')
- const name=probe?'advanced-probe':n<20?'extended':'runtime'
+ const machine=probe&&process.argv.includes('--machine')
+ const storage=machine||probe&&process.argv.includes('--storage')
+ if(storage){
+   const test=n<14?[
+    'net.minecraft.inventory.IInventory box=(net.minecraft.inventory.IInventory)world.getTileEntity(pos);',
+    'require(box!=null&&box.getSizeInventory()==18,"storage entity");',
+    'box.setInventorySlotContents(0,new ItemStack(item,3));'
+   ]:[
+    'net.minecraft.inventory.Inventory box=(net.minecraft.inventory.Inventory)world.getBlockEntity(pos);',
+    'require(box!=null&&box.'+(n<=15?'getInvSize':'size')+'()==18,"storage entity");',
+    'box.'+(n<=15?'setInvStack':'setStack')+'(0,new ItemStack(item,3));'
+   ]
+   src['Check.java']=src['Check.java'].replace(',"block");',',"block");\n            '+test.join('\n            '))
+     .replace('"ml_spawn","ml_key"','"ml_storage","ml_spawn","ml_key"')
+   if(machine)src['Check.java']=src['Check.java'].replace('==18,"storage entity"','==27,"machine entity"')
+     .replace(/(box\.(?:setInventorySlotContents|setStack|setInvStack)\()0,/, '$110,')
+     .replace('"ml_storage","ml_spawn"','"ml_machine","ml_storage","ml_spawn"')
+ }
+ const menu=machine?['1.12.2','1.21.4'].includes(v):storage&&process.argv.includes('--menu')
+ if(menu)src['Check.java']=require('../../validation/multiversion/menu-probe.cjs')(src['Check.java'],v)
+ if(machine&&menu)src['Check.java']=src['Check.java'].replace('slots.size()==54&&slots.get(17).getStack().getCount()==3',
+    'slots.size()==63&&slots.get(10).getStack().getCount()==1&&slots.get(16).getStack().getCount()==3&&slots.get(13).getStack().getCount()==1&&slots.get(22).getStack().getCount()==21')
+ const name=machine?'machine-probe':menu?'menu-probe':storage?'storage-probe':probe?'advanced-probe':n<20?'extended':'runtime'
  const out=fs.mkdtempSync(place+'/'+name+'-')
  const annotations=process.env.ML_JSR305||path.join(require('../portable/prepare.cjs').launcher,'libraries/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar')
- const cp=[input,annotations,...fabric?[api,...fab]:[cf.universal,...cf.jars,...cf.p.libraries.filter(l=>/fml|language/.test(l.name)).map(l=>require('./provision.cjs').jar(l.name))],...libs].join(path.delimiter)
+ const cp=[input,annotations,...(v==='1.21.4'?[path.join(require('../portable/prepare.cjs').launcher,'libraries/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar')]:[]),...fabric?[api,...fab]:[cf.universal,...cf.jars,...cf.p.libraries.filter(l=>/fml|language/.test(l.name)).map(l=>require('./provision.cjs').jar(l.name))],...libs].join(path.delimiter)
  const backport=pin.java===8
  const plugin=backport?require('./java8.cjs').args:[]
  if(backport)require('./java8.cjs').adapt(src)

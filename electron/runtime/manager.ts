@@ -120,7 +120,7 @@ export class RuntimeManager<Signal extends RuntimeSignal> {
   }
 
   private async discover(adapter: RuntimeAdapter<Signal>, project: ProjectInfo, signal: Signal, store: RuntimeStore) {
-    const installs = await adapter.discover(project, signal);
+    const installs = await adapter.discover(project, signal, key=>store.data.versions[targetId(adapter.id,key)]);
     signal.throwIfAborted();
     const keys = new Set<string>();
     return installs.map(installation => {
@@ -216,20 +216,34 @@ export class RuntimeManager<Signal extends RuntimeSignal> {
       return snapshot();
     }
     if (target.issue) throw new EditorError(target.issue);
+    let version = target.version;
     if (request.type === 'configure') {
       if (request.version !== target.version) throw failure('runtime.versionChanged');
+      if (installation.versionField) {
+        const field = target.fields.find(f=>f.key===installation.versionField);
+        const value = request.settings[installation.versionField] ?? target.version;
+        if (field?.kind !== 'choice' || typeof value !== 'string' || !field.options.some(o=>o.value===value))
+          throw failure('runtime.versionChanged');
+        version = value;
+      }
       data.profiles[target.id] = await installation.configure(saved, request.settings, this.approved.get(target.id) ?? new Set());
     } else if (!target.configured) throw failure('runtime.configure');
     signal.throwIfAborted();
     // Some installations need no settings and can be selected immediately.
     if (data.profiles[target.id] === undefined) data.profiles[target.id] = {};
     data.selected = target.id;
-    data.versions[target.id] = target.version;
+    data.versions[target.id] = version;
+    // Resolve from this transaction's pins. A parallel inspection can still
+    // describe the previous version until store.save has completed.
+    const configuredTarget = installation.versionField && request.type==='configure'
+      ? (await this.resolve(target.id, project, signal, store)).target : undefined;
+    if (configuredTarget && configuredTarget.version !== version) throw failure('runtime.versionChanged');
+    signal.throwIfAborted();
     await store.save();
     signal.throwIfAborted();
     this.release();
     this.approved.clear();
-    return snapshot();
+    return configuredTarget ? {...snapshot(),configuredTarget} : snapshot();
   }
 
   private async execute(project: ProjectInfo, request: Operation, store: RuntimeStore) {

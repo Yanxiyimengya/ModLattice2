@@ -165,7 +165,7 @@ const componentList=ref<InstanceType<typeof BlockComponents>>();
                      @edit="edit" @locate="(path,inspect)=>emit('locate',path,inspect)"/>
       <BlockSounds v-if="!platform||platform.scope==='bedrock'||override" :key="'sound'+scope" :draft="draft" :target="target" :catalog="catalog" :scope="scope" :locked="locked" @edit="edit"/>
       <LootLink kind="block" :data="local" :can-create="!locked" @create="createLoot" @change="(keys,value) => component([{keys,value}])" @source="emit('source')"/>
-      <BlockComponents :platform="platform?.scope" :catalog="catalog" ref="componentList" :key="'fields'+scope" :data="local" :target="target" :format="draft.format" :order="order" :locked="locked"
+      <BlockComponents :permutation="override" :platform="platform?.scope" :catalog="catalog" ref="componentList" :key="'fields'+scope" :data="local" :target="target" :format="draft.format" :order="order" :locked="locked"
                        @edit="component" @reorder="emit('reorder',$event)" @source="emit('source')"/>
     </template>
     <LButton v-else variant="subtle" icon="code" @click="emit('source')">{{ t('blocks.native') }}</LButton>

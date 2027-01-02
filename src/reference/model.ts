@@ -23,7 +23,7 @@ export function matchesPlatform(api:ApiEntry,platform:Platform){
     default:return true;
   }
 }
-const mainTypes=['JavaServer','World','System','Player','Entity','Dimension','Block','BlockPermutation','ItemStack','Container','ActionFormData','ModalFormData'];
+const mainTypes=['JavaServer','World','System','Player','Entity','Dimension','Block','BlockPermutation','ItemStack','Container','BlockEntities','BlockStorage','Machine','ActionFormData','ModalFormData'];
 export function indexTopics(entries:ApiEntry[]){
   const topics:Topic[]=[],byKey=new Map<string,Topic>(),links=new Map<string,Topic>();
   const children=new Map<string,Topic[]>();
@@ -62,6 +62,7 @@ export function indexTopics(entries:ApiEntry[]){
   function resolve(input:string){
     const name=input.trim();
     if(name==='java')return byKey.get('JavaServer');
+    if(name==='blockEntities')return byKey.get('BlockEntities');
     if(name==='client')return byKey.get('JavaClient');
     const direct=byKey.get(name)??links.get(name.toLowerCase());
     if(direct||!name.includes('.'))return direct;
@@ -124,6 +125,15 @@ export function differences(api:ApiEntry){
 }
 
 export function usage(api:ApiEntry){
+  if(api.module==='@modlattice/core'){
+    const use:Record<string,string>={
+      size:'const slots = box.size;',getData:'const label = box.getData("label");',
+      setData:'box.setData("label", "Ore");',itemId:'const id = box.itemId(0);',
+      itemCount:'const count = box.itemCount(0);',swapSlots:'box.swapSlots(0, box.size - 1);'
+    };
+    return 'import { blockEntities } from "@modlattice/core";\n\nconst box = blockEntities.get(block);\nif (box) {\n  '+
+      (use[api.name]??'box.setData("capacity", box.size);')+'\n}';
+  }
   if(api.kind==='component')return api.signature;
   if(api.id==='client.registerKeyBinding')return 'client.registerKeyBinding({ id: "camp:ping", label: "Ping", defaultKey: "key.keyboard.g" });';
   if(api.id==='java.registerMessage')return 'java.registerMessage({ id: "camp:ping", direction: "both", version: 1, fields: { seq: "integer" } });';

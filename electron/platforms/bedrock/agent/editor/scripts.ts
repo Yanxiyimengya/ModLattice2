@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import {compileBundle,type Subscription} from '../../workspace/scriptBundle';
-import {scriptCapabilities,scriptMarker,lookupCapability,argumentLimit,javaTypes} from '../../workspace/scriptApi';
+import {scriptCapabilities,scriptMarker,lookupCapability,argumentLimit,javaTypes,coreTypes} from '../../workspace/scriptApi';
 import {projectScripts} from '../../workspace/isolation';
 import {zh} from '../../../../i18n/agent';
 import {posix} from 'node:path';
@@ -29,7 +29,7 @@ import { gameVersion,loaders,runtimeVersion } from '../../../../application/item
 import { platformSummary } from './platform';
 import {checkedText,diff} from '../../../../agent/local/text';
 
-const server='@minecraft/server', ui='@minecraft/server-ui', extension='@modlattice/java';
+const server='@minecraft/server', ui='@minecraft/server-ui', extension='@modlattice/java', core='@modlattice/core';
 const output=(p:string)=>p.replace(/\.ts$/,'.js');
 const tags=zh['agent.scriptTags'].split(' ');
 const versions={apiVersion:str(32,'@minecraft/server pin.'),
@@ -455,7 +455,7 @@ export function scriptTools(s:Session):Tool[] {
       name:'script_api',access:'read',version:'6',tags,
       description:`Batch up to ${maxQueries} unresolved symbols in queries, e.g. ["Dimension.spawnEntity","world.afterEvents.playerBreakBlock"]. Default project scope. Common includes Java restrictions. Use target=bedrock for native declarations.`,
       input:shape({query:str(90),queries:{type:'array',minItems:1,maxItems:maxQueries,items:str(90)},
-        target:choice('common','bedrock','java',...loaders),module:choice(server,ui,extension),apiVersion:str(32),offset:int(0,100000)},[]),
+        target:choice('common','bedrock','java',...loaders),module:choice(server,ui,extension,core),apiVersion:str(32),offset:int(0,100000)},[]),
       async run(args,ctx):Promise<Dict> {
         ctx.assertCurrent();
         const target=String(args.target??s.port.creation.defaultScope);
@@ -464,7 +464,7 @@ export function scriptTools(s:Session):Tool[] {
         const bridge=target==='bedrock'?[]:terms.map(q=>lookupCapability(q,loader,args.module as string|undefined));
         const batch=Array.isArray(args.queries);
         check(batch!==(typeof args.query==='string') && (!batch || args.offset===undefined),'bad_args');
-        const modules=terms.map((_,i)=>String(args.module??(bridge[i]?.module===extension?extension:bridge[i]?.module===ui?ui:server)));
+        const modules=terms.map((_,i)=>String(args.module??bridge[i]?.module??server));
         const needed=new Set(modules);
         if(needed.size>1&&args.apiVersion!==undefined)
           feedbackFault('bad_args','For mixed modules use the project pins or query each module separately.');
@@ -475,9 +475,9 @@ export function scriptTools(s:Session):Tool[] {
         const {dependencies,readType}=await import('../../language/versions');
         const selected=new Map<string,Declarations&{version:string}>();
         for(const module of needed){
-          if(module===extension){
-            check(target!=='bedrock'&&(args.apiVersion===undefined||args.apiVersion===runtimeVersion),'unsupported');
-            const source=javaTypes.replace(/^  /gm,'');
+          if(module===extension||module===core){
+            check((module===core||target!=='bedrock')&&(args.apiVersion===undefined||args.apiVersion===runtimeVersion),'unsupported');
+            const source=(module===core?coreTypes:javaTypes).replace(/^  /gm,'');
             selected.set(module,{lookup:declarationIndex(source),sdk:digest(source),version:runtimeVersion});
             continue;
           }

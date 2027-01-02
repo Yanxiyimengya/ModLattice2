@@ -114,6 +114,7 @@ class ScriptObjects {
                 if(!valid(l,p))throw new IllegalArgumentException("Unloaded block");
                 var s=l.getBlockState(p);
                 return switch(k){
+                    case "#storage"->l.getBlockEntity(p) instanceof StorageBlock.Box box?box.view(l,p):null;
                     case "typeId"->blockId(s);
                     case "type"->new Host().field("id",blockId(s));
                     case "isAir"->s.isAir();case "isLiquid"->s.liquid();

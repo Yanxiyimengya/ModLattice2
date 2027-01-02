@@ -2,6 +2,35 @@ const {fixture}=require('./fixture.cjs')
 const {root}=require('../../runtime-java/portable/prepare.cjs')
 const fs=require('fs')
 const checkWorld=process.argv.includes('--world')
+const machine=process.argv.includes('--machine')
+const storage=machine||process.argv.includes('--storage')
+const machineScript=`// @modlattice common
+import {blockEntities} from "@modlattice/core";
+import {system,world} from "@minecraft/server";
+system.runInterval(()=>{
+    for(const p of world.getAllPlayers()){
+        if(p.hasTag("ml_machine"))continue;
+        const at={x:Math.floor(p.location.x)-1,y:215,z:Math.floor(p.location.z)+3};
+        const b=p.dimension.getBlock(at);
+        if(!b||b.typeId!=="mlsugar:block1")continue;
+        const box=blockEntities.get(b);
+        if(!box||box.size!==27)continue;
+        const m=box.machine;
+        if(!m||m.capacity!==60||m.inputSlot!==10||m.outputSlot!==16)continue;
+        if(m.state==="starved"&&m.progress===0&&m.duration===20){
+            m.setEnabled(false);
+            if(m.addEnergy(90)===60&&m.addEnergy(1)===0)box.setData("phase","charged");
+        }else if(m.state==="paused"&&m.energy===60&&!m.enabled&&box.getData("phase")==="charged"){
+            m.setEnabled(true);
+        }else if(m.progress>0&&m.state==="working"&&m.enabled){
+            box.setData("phase","working");
+        }else if(m.energy===20&&m.progress===0&&box.getData("phase")==="working"
+            &&box.itemId(10)==="mlsugar:berry"&&box.itemCount(10)===1&&box.itemCount(16)===3&&box.itemId(16)==="minecraft:apple"){
+            box.setData("phase","done");
+            p.addTag("ml_storage");p.addTag("ml_machine");
+        }
+    }
+},2);`
 const onSpawn=checkWorld?[
  'world.afterEvents.playerSpawn.subscribe(e=>{',
  ' const p=e.player;',
@@ -54,6 +83,45 @@ async function main(){
  const {app,id,version,project}=await fixture(fs.mkdtempSync(root+'/advanced-'),true)
  console.log('PROJECT',project)
  try{
+   if(storage){
+     const path=(await app.api.catalog(id)).platforms.find(r=>r.kind==='block').path
+     const doc=await app.api.readDocument(id,path)
+     const raw=JSON.parse(doc.content)
+     if(machine)raw['minecraft:block'].components['modlattice:machine']={
+       ...require('../../dist-electron/application/blockComponents').newMachine(),
+       title:'ML Press',interval:2,capacity:60,generation:0,
+       recipes:[{input:'mlsugar:berry',take:2,output:'minecraft:apple',give:3,steps:20,cost:2}]}
+     else raw['minecraft:block'].components['modlattice:storage']={rows:2,open:true}
+     const saved=await app.api.saveDocument(id,path,JSON.stringify(raw),doc.hash)
+     if(saved.status!=='saved')throw Error(JSON.stringify(saved))
+     await app.api.createContent(id,{kind:'script',id:'boxes',name:'boxes',language:'ts',creationScope:'common',source:machine?machineScript:`// @modlattice common
+import {blockEntities} from "@modlattice/core";
+import {system,world} from "@minecraft/server";
+system.runInterval(()=>{
+    for(const p of world.getAllPlayers()){
+        if(p.hasTag("ml_storage"))continue;
+        const at={x:Math.floor(p.location.x)-1,y:215,z:Math.floor(p.location.z)+3};
+        const b=p.dimension.getBlock(at);
+        if(!b||b.typeId!=="mlsugar:block1")continue;
+        const box=blockEntities.get(b);
+        if(!box||box.size!==18||box.itemCount(0)!==3||box.itemId(0)!=="mlsugar:berry")continue;
+        box.setData("name","test");
+        box.swapSlots(0,17);
+        const other=b.above();
+        if(!other)continue;
+        other.setType("mlsugar:block1");
+        const second=blockEntities.get(other);
+        if(!second||second.getData("name")!==undefined||second.itemCount(17)!==0)continue;
+        second.setData("name",true);
+        other.setType("minecraft:air");
+        other.setType("mlsugar:block1");
+        const fresh=blockEntities.get(other);
+        if(!fresh||fresh.getData("name")!==undefined)continue;
+        other.setType("minecraft:air");
+        if(fresh&&box.itemCount(0)===0&&box.itemCount(17)===3&&blockEntities.get(b)?.getData("name")==="test")p.addTag("ml_storage");
+    }
+},3);`})
+   }
    for(const [name,source] of Object.entries({client,server})){
      await app.api.createContent(id,{kind:'script',id:name,name,language:'ts',source})
    }
@@ -65,7 +133,7 @@ async function main(){
      for(const f of batch.files){
        const dir=root+'/loaders/'+f.target+'-'+mc
        fs.mkdirSync(dir,{recursive:true})
-       fs.writeFileSync(dir+(checkWorld?'/world.jar':'/advanced.jar'),f.bytes)
+       fs.writeFileSync(dir+(machine?'/machine.jar':storage?'/storage.jar':checkWorld?'/world.jar':'/advanced.jar'),f.bytes)
        console.log(f.name,f.bytes.length)
      }
    }

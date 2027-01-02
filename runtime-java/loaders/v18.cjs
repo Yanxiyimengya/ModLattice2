@@ -57,6 +57,7 @@ module.exports=function adapt(src,loader){
     .replace('context.getModEventBus().addListener(this::register);',[
        'var bus=context.getModEventBus();',
        'bus.addGenericListener(Block.class,this::blocks);',
+       'bus.addGenericListener(net.minecraft.world.level.block.entity.BlockEntityType.class,this::boxes);',
        'bus.addGenericListener(Item.class,this::items);',
        'bus.addGenericListener(EntityType.class,this::entities);',
        'bus.addGenericListener(ParticleType.class,this::particles);',
@@ -68,6 +69,7 @@ module.exports=function adapt(src,loader){
        '    loaded=true;',
        '    for(var mod:ModList.get().getMods())Items.load(mod.getModId(),mod.getOwningFile().getFile().findResource(Items.FILE));',
        '}',
+       'private void boxes(RegistryEvent.Register<net.minecraft.world.level.block.entity.BlockEntityType<?>> e){load();StorageBlock.register((k,v)->e.getRegistry().register(v.setRegistryName(k)));}',
        'private void blocks(RegistryEvent.Register<Block> e){load();Items.blocks((k,v)->e.getRegistry().register(v.setRegistryName(k)));}',
        'private void items(RegistryEvent.Register<Item> e){load();Items.items((k,v)->e.getRegistry().register(v.setRegistryName(k)));}',
        'private void entities(RegistryEvent.Register<EntityType<?>> e){load();Items.entities((k,v)->e.getRegistry().register(v.setRegistryName(k)));}',

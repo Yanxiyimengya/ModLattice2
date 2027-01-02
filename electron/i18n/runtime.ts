@@ -1,5 +1,6 @@
 export const zh = {
-  'runtime.javaSetup': "未配置 Java 21 或 Minecraft 1.21.4 测试环境。",
+  'runtime.javaSetup': "请先配置 Minecraft {version} 的本地测试环境和 Java {java}。",
+  'runtime.loader': "平台与加载器",
   'runtime.javaLibrary': "缺少或不匹配的依赖 {name}",
   'runtime.javaConflict': "测试目录存在外部修改 {name}",
   'runtime.javaLaunched': "正在启动 {name}…",
@@ -134,7 +135,8 @@ export const zh = {
 } as const;
 
 export const en = {
-  'runtime.javaSetup': "Java 21 or the Minecraft 1.21.4 test host is missing.",
+  'runtime.javaSetup': "Set up the local Minecraft {version} test host and Java {java} first.",
+  'runtime.loader': "Platform and loader",
   'runtime.javaLibrary': "Missing or mismatched dependency {name}",
   'runtime.javaConflict': "External change in test instance {name}",
   'runtime.javaLaunched': "Starting {name}…",

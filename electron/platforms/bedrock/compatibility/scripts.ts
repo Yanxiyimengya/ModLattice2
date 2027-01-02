@@ -5,14 +5,14 @@ import type { ProjectInfo } from '../../../api';
 
 export async function scriptImports(source:string){
   if(typeof source!=='string'||Buffer.byteLength(source)>4*1024*1024)throw failure('studio.scriptSize');
-  if(!source.includes('@minecraft/'))return [];
+  if(!source.includes('@minecraft/')&&!source.includes('@modlattice/core'))return [];
   const ts=await import('typescript');
   const names=new Set<string>();
   const visit=(node:import('typescript').Node)=>{
     const value=ts.isImportDeclaration(node)||ts.isExportDeclaration(node)?node.moduleSpecifier:
       ts.isCallExpression(node)&&(node.expression.kind===ts.SyntaxKind.ImportKeyword||
       ts.isIdentifier(node.expression)&&node.expression.text==='require')?node.arguments[0]:undefined;
-    if(value&&ts.isStringLiteralLike(value)&&/^@minecraft\/[\w-]+$/.test(value.text))names.add(value.text);
+    if(value&&ts.isStringLiteralLike(value)&&(value.text==='@modlattice/core'||/^@minecraft\/[\w-]+$/.test(value.text)))names.add(value.text);
     ts.forEachChild(node,visit);
   };
   visit(ts.createSourceFile('draft.ts',source,ts.ScriptTarget.Latest));

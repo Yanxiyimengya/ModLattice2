@@ -10,7 +10,7 @@ const result = {}
 const dependencies=require('../../electron/platforms/java/client-lock.json')
 const game=config.gameDir || path.resolve(config.named.slice(0,config.named.replaceAll('\\','/').indexOf('/libraries/')))
 const network=dependencies.cp.fabric.filter(k=>/commons-lang3|netty-(buffer|common|transport)\/|com\/mojang\/authlib\//.test(k)).map(k=>path.resolve(game,k))
-const sources = ['Items','Terrain','Effect','Visuals','PlayerPoses','PlayerPoseMixin','Motion','ScriptVM','ScriptValues','ScriptForms','ScriptProtocol','ScriptNetwork','ClientScripts','FormScreen','ScriptEvents','ScriptHooks','ExplosionMixin','ProjectileMixin','FabricPlacementMixin','ScriptCommands','ScriptAsync','ScriptObjects','ScriptInventory','ScriptState','Scripts','FabricItems','ForgeItems','NeoForgeItems','Remap']
+const sources = require('./sources.json')
 const mixin=config.mixin||path.join(game,'libraries/org/spongepowered/mixin/0.8.7/mixin-0.8.7.jar')
 const digest = createHash('sha256')
 for (const name of sources) digest.update(fs.readFileSync(path.join(__dirname,name+'.java'),'utf8').replaceAll('\r\n','\n'))

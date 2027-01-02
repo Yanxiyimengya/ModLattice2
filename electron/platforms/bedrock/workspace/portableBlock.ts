@@ -1,4 +1,5 @@
 import {projectedComponents,materialFields,sharedRenderMethods} from '../componentContract';
+import {storageProblem} from '../../../application/blockComponents';
 import type {BlockBox} from '../../../application/itemTargets';
 import {isObject} from '../schema';
 import {boxFits} from '../compatibility/boxes';
@@ -43,6 +44,8 @@ export function portableBlockIssue(body:Record<string,unknown>):string|undefined
   if(Array.isArray(body.permutations)&&body.permutations.length)return 'permutations';
   const c=body.components;
   if(!isObject(c))return;
+  const issue=storageProblem(c);
+  if(issue)return issue;
   for(const key of Object.keys(c))if(!blockComponents.includes(key))return key;
   const geo=c['minecraft:geometry'];
   if(geo!==undefined&&(isObject(geo)?geo.identifier:geo)!=='minecraft:geometry.full_block')return 'minecraft:geometry';

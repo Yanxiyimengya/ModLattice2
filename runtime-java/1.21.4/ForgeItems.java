@@ -111,6 +111,7 @@ public final class ForgeItems {
         if(key.equals(Registries.CHUNK_GENERATOR))event.register(Registries.CHUNK_GENERATOR,Terrain.ID,()->Terrain.CODEC);
         if(key.equals(Registries.BIOME_SOURCE))event.register(Registries.BIOME_SOURCE,Terrain.ID,()->Terrain.ClimateBands.CODEC);
         if(key.equals(Registries.BLOCK))Items.blocks((k,v)->event.register(Registries.BLOCK,k,()->v));
+        if(key.equals(Registries.BLOCK_ENTITY_TYPE))StorageBlock.register((k,v)->event.register(Registries.BLOCK_ENTITY_TYPE,k,()->v));
         if(key.equals(Registries.ITEM))Items.items((k,v)->event.register(Registries.ITEM,k,()->v));
         if(key.equals(Registries.ENTITY_TYPE))Items.entities((k,v)->event.register(Registries.ENTITY_TYPE,k,()->v));
         if(key.equals(Registries.PARTICLE_TYPE))Items.particles((k,v)->event.register(Registries.PARTICLE_TYPE,k,()->v));

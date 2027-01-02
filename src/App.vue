@@ -27,6 +27,11 @@ const about = ref(false);
 const guide = ref(false);
 const ScriptHelp=defineAsyncComponent(()=>import('./reference/ScriptHelp.vue'));
 const reference=shallowRef<ReferenceContext>();
+async function showReference(symbol?:string){
+  const view=workbench.value;
+  const context=await view?.scriptContext()??{target:{version:versions[0]},symbol:''};
+  if(view===workbench.value)reference.value=symbol?{...context,symbol}:context;
+}
 const query = ref('');
 const layout = ref<Layout>('list');
 const preferencesOpen = ref(false);
@@ -274,12 +279,7 @@ async function command(id: string) {
       case 'list': case 'grid': layout.value = id; break;
       case 'official': window.open(creatorDocs, '_blank', 'noopener'); break;
       case 'guide': guide.value = true; break;
-      case 'scriptHelp': {
-        const view=workbench.value;
-        const context=await view?.scriptContext();
-        if(view===workbench.value)reference.value=context??{target:{version:versions[0]},symbol:''};
-        break;
-      }
+      case 'scriptHelp': await showReference(); break;
       case 'about': about.value = true; break;
       case 'zoomIn': preferences.zoom = Math.min(150, preferences.zoom + 10); break;
       case 'zoomOut': preferences.zoom = Math.max(75, preferences.zoom - 10); break;
@@ -326,7 +326,7 @@ async function command(id: string) {
   <ProjectImport ref="importer" @imported="imported"/>
   <ProjectDialog ref="dialog" :active-path="active?.path" @problem="projectProblem" @localize="command('localize')" @manifests="command('manifests')" @runtime="command('gameSettings')" :projects="projects" :submit="submit"/>
   <EditorSettings v-model="preferencesOpen" :agent="agentSettings" :session="session?.id"/>
-  <Guide v-model="guide" @reference="command('scriptHelp')"/>
+  <Guide v-model="guide" @reference="showReference"/>
   <ScriptHelp v-if="reference" :context="reference" @close="reference=undefined"/>
   <LDialog v-model="about" v-no-tooltips :title="t('commands.about')">
     <div class="about"><img src="./start/mark.svg" alt="" width="38" height="38"/>ModLattice 2　v0.1.0</div>

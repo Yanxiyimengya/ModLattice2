@@ -71,6 +71,9 @@ module.exports=function add(src,n){
  src['ScriptNetwork.java']=select(read('ClassicNetwork'),n)
  const world=select(read('ClassicWorld'),n)
  src['ClassicWorld.java']=n===12?world.replaceAll('DayTime(', 'WorldTime('):world
+ src['ClassicBox.java']=select(read('ClassicBox'),n)
+ src['BlockStorage.java']=baseline('BlockStorage')
+ src['Machine.java']=baseline('Machine')
  const timers=baseline('Scripts').split('    double schedule(Object[] args,boolean repeat){')[1].split('    static boolean use(')[0]
  src['ClassicScripts.java']=select(read('ClassicScripts'),n)
    .replace('// SHARED_TIMERS','double schedule(Object[] args,boolean repeat){'+timers.replace('timers.putLast(','timers.put(')

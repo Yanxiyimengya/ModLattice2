@@ -20,9 +20,12 @@ async function game(key){
  fs.mkdirSync(natives);fs.mkdirSync(mods)
  const advanced=process.argv.includes('--advanced')||key.includes('-')&&require('../../electron/application/javaTargets.json')[v].scripts
  const checkWorld=process.argv.includes('--world')
- const jar=fs.readFileSync(build+(checkWorld?'/world.jar':advanced?'/advanced.jar':'/project.jar'))
+ const machine=process.argv.includes('--machine')
+ const storage=machine||process.argv.includes('--storage')
+ const jar=fs.readFileSync(build+(machine?'/machine.jar':storage?'/storage.jar':checkWorld?'/world.jar':advanced?'/advanced.jar':'/project.jar'))
  fs.writeFileSync(mods+'project.jar',jar)
- const probe=unzipSync(fs.readFileSync(build+(advanced?'/advanced-probe.jar':'/probe.jar')))
+ const menu=machine?['1.12.2','1.21.4'].includes(v):storage&&process.argv.includes('--menu')
+ const probe=unzipSync(fs.readFileSync(build+(machine?'/machine-probe.jar':menu?'/menu-probe.jar':storage?'/storage-probe.jar':advanced?'/advanced-probe.jar':'/probe.jar')))
  if(fabric)probe['fabric.mod.json']=Buffer.from(JSON.stringify({schemaVersion:1,id:'mlcheck',version:'1.0.0',environment:'client',entrypoints:{client:['org.modlattice.verify.Check']}}))
  else probe['META-INF/'+(neo?'neoforge.':'')+'mods.toml']=Buffer.from('modLoader="javafml"\nloaderVersion="[1,)"\nlicense="All Rights Reserved"\n[[mods]]\nmodId="mlcheck"\nversion="1.0.0"\ndisplayName="ML Check"\n')
  probe['pack.mcmeta']=Buffer.from(JSON.stringify({pack:{pack_format:require('../../electron/application/javaTargets.json')[v].pack,description:'ML Check'}}))
@@ -66,7 +69,9 @@ async function game(key){
        lines.push(marker);console.log(v,marker)
        if(marker.startsWith('FAILED'))stop(1400)
        if(marker.startsWith('button No'))stop(5000)
-       if(marker==='COMPLETE'){passed=true;stop(4200)}
+       // Give the integrated server time to finish its chunk IO before
+       // checking the actual on-disk contents of the storage fixture.
+       if(marker==='COMPLETE'){passed=true;stop(storage?60000:4200)}
      }
      else if(/Caused by:|Exception in thread|Failed to start|Error loading|Mod resolution failed/.test(s))console.log(s.slice(-240))
    }
@@ -75,7 +80,9 @@ async function game(key){
  await new Promise((resolve,reject)=>{child.once('exit',resolve);child.once('error',reject)})
  clearTimeout(timer)
  if(!passed||!fs.existsSync(cwd+'/screenshots/result.png'))throw Error('Check '+file)
+ if(menu&&(!lines.includes('PASS menu sync')||!fs.existsSync(cwd+'/screenshots/menu.png')))throw Error('Missing menu '+file)
  if(checkWorld&&!lines.some(s=>s.startsWith('PASS playerSpawn')&&s.includes('ml_world')))throw Error('Script world checks missing '+file)
+ if(storage&&(!lines.includes(machine?'PASS machine entity':'PASS storage entity')||!lines.some(s=>s.startsWith('PASS playerSpawn')&&s.includes(machine?'ml_machine':'ml_storage'))))throw Error('Storage checks missing '+file)
  fs.writeFileSync(cwd+'/verified.json',JSON.stringify({mc:v,loader:platform,sha256:crypto.createHash('sha256').update(jar).digest('hex'),
    results:lines.filter(l=>l.startsWith('PASS '))},null,2))
  console.log('VERIFIED',v)

@@ -156,7 +156,7 @@ public final class ClassicScripts {
                     ScriptNetwork.send(view.entity,packet);return true;
                 });
             worlds.bind(world,javaApi);
-            vm.globals.field("system",system).field("world",world).field("#java",javaApi)
+            vm.globals.field("system",system).field("world",world).field("#java",javaApi).field("#blockEntities",BlockStorage.api())
                 .field("CommandPermissionLevel",new Host().field("Any",0d).field("GameDirectors",1d))
                 .field("CustomCommandStatus",new Host().field("Success",0d).field("Failure",1d));
             vm.start(spec.getAsJsonArray("body"));

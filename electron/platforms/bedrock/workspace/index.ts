@@ -74,7 +74,7 @@ function stage(snapshot: ProjectSnapshot, profile: BuildProfile, engineOnly: boo
   });
 }
 const makeAdapter = (engineOnly: boolean, target?: string): BuildAdapter => Object.freeze({
-  id: 'bedrock', version: 'workspace.8' + (target ? '/' + target : ''),
+  id: 'bedrock', version: 'workspace.9' + (target ? '/' + target : ''),
   plan: (snapshot: ProjectSnapshot, profile: BuildProfile) => stage(snapshot, profile, engineOnly, target)
 });
 export const bedrockAdapter = makeAdapter(false);

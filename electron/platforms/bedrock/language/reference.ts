@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import {coreTypes} from '../workspace/scriptApi';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import type { ApiEntry, ReferenceTarget, ScriptReference } from '../../../application/scriptHelp';
 import { compatibleUI, dependencies, readType } from './versions';
@@ -6,7 +7,7 @@ import { release } from '../compatibility/target';
 import { argumentLimit, bridgeMember, componentIds, enums, events, javaTypes, lookupCapability, methods, properties, writable } from '../workspace/scriptApi';
 
 const aliases=new Map(Object.entries({
-  World:'world',System:'system',JavaServer:'java',JavaClient:'client',
+  BlockEntities:'blockEntities',World:'world',System:'system',JavaServer:'java',JavaClient:'client',
   JavaClientEvents:'client.afterEvents',JavaServerEvents:'java.afterEvents',WorldBeforeEvents:'world.beforeEvents',WorldAfterEvents:'world.afterEvents',
   SystemBeforeEvents:'system.beforeEvents',SystemAfterEvents:'system.afterEvents'
 }));
@@ -28,7 +29,7 @@ function parameters(node:ts.SignatureDeclaration,params:Map<string,string>){
 }
 function indexModule(module:string,source:string,entries:ApiEntry[]){
   const file=ts.createSourceFile('reference.d.ts',source,ts.ScriptTarget.Latest,true);
-  const bridge=['@minecraft/server','@minecraft/server-ui','@modlattice/java'].includes(module);
+  const bridge=['@minecraft/server','@minecraft/server-ui','@modlattice/java','@modlattice/core'].includes(module);
   for(const node of file.statements){
     if(!ts.canHaveModifiers(node)||!ts.getModifiers(node)?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))continue;
     if(ts.isFunctionDeclaration(node)&&node.name){
@@ -104,6 +105,7 @@ export function buildReference(target:ReferenceTarget):ScriptReference{
   if(pose&&!entries.some(e=>e.id==='Player.playAnimation'))entries.push({...pose,owner:'Player',id:'Player.playAnimation',
     java:bridgeMember('Player',pose.name),maxArgs:argumentLimit('Player',pose.name)});
   indexModule('@modlattice/java',javaTypes.slice(javaTypes.indexOf('{')+1,javaTypes.lastIndexOf('}')),entries);
+  indexModule('@modlattice/core',coreTypes.slice(coreTypes.indexOf('{')+1,coreTypes.lastIndexOf('}')),entries);
   for(const [name,id] of Object.entries(componentIds)){
     const owner='Entity'+name+'Component';
     if(!entries.some(e=>e.module===core&&e.id===owner))continue;

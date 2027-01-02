@@ -5,6 +5,9 @@ import java.io.*;
 import java.util.*;
 import java.util.function.BiConsumer;
 import net.minecraft.block.Block;
+import net.minecraft.tileentity.*;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.storage.loot.LootContext;
@@ -36,6 +39,7 @@ public final class ForgeContent {
     static final String MOD="ml_project_anchor";
     static final Map<Class<?>,JsonObject> models=new LinkedHashMap<>();
     static final Map<ResourceLocation,Block> blocks=new LinkedHashMap<>();
+    static final Map<Block,Machine.Plan> machines=new IdentityHashMap<>();
     static final Map<ResourceLocation,Item> items=new LinkedHashMap<>();
     static final Map<ResourceLocation,EntityType<EntityPig>> types=new LinkedHashMap<>(); // @13..
     static JsonObject root;
@@ -70,12 +74,44 @@ public final class ForgeContent {
         if(!s.has("tab")||!"none".equals(s.get("tab").getAsString()))p.group(ItemGroup.MISC); // @13..
         return p; // @13..
     } // @13..
+    static boolean usesStorage(){
+        if(root.has("blocks"))for(JsonElement b:root.getAsJsonArray("blocks"))if(b.getAsJsonObject().has("storage"))return true;
+        return false;
+    }
+    @SubscribeEvent public void boxes(RegistryEvent.Register<TileEntityType<?>> e){ // @13..
+        if(!usesStorage())return; // @13..
+        ClassicBox.type=new TileEntityType<>(ClassicBox::new,null); // @13..
+        e.getRegistry().register(ClassicBox.type.setRegistryName(new ResourceLocation(MOD,"storage"))); // @13..
+    } // @13..
     @SubscribeEvent public void blocks(RegistryEvent.Register<Block> e){
+        if(usesStorage())GameRegistry.registerTileEntity(ClassicBox.class,new ResourceLocation(MOD,"storage")); // @..12
         each("blocks",(id,s)->{
             float strength=s.get("strength").getAsFloat(),resistance=s.get("resistance").getAsFloat();
             int light=s.get("light").getAsInt();
             ResourceLocation drops=new ResourceLocation(MOD,"blocks/"+s.get("name").getAsString());
+            JsonObject box=s.getAsJsonObject("storage");
             Block b=new Block(Material.ROCK){ // @..12
+            Block b=new Block(Block.Properties.create(Material.ROCK).hardnessAndResistance(strength,resistance).lightValue(light).slipperiness(s.get("slipperiness").getAsFloat())){ // @13..
+                @Override public boolean hasTileEntity(IBlockState state){return box!=null;}
+                @Override public TileEntity createTileEntity(World w,IBlockState state){return box==null?null:new ClassicBox(box.get("rows").getAsInt());} // @..12
+                @Override public TileEntity createTileEntity(IBlockState state,IBlockReader w){return box==null?null:new ClassicBox(box.get("rows").getAsInt());} // @13..
+                @Override public boolean onBlockActivated(World w,BlockPos p,IBlockState state,EntityPlayer player,EnumHand hand,EnumFacing face,float x,float y,float z){ // @..12
+                @Override public boolean onBlockActivated(IBlockState state,World w,BlockPos p,EntityPlayer player,EnumHand hand,EnumFacing face,float x,float y,float z){ // @13..
+                    if(box==null||!box.get("open").getAsBoolean())return false;
+                    if(!w.isRemote&&w.getTileEntity(p) instanceof ClassicBox)player.displayGUIChest((ClassicBox)w.getTileEntity(p));
+                    return true;
+                }
+                @Override public void breakBlock(World w,BlockPos p,IBlockState state){ // @..12
+                @Override public void onReplaced(IBlockState state,World w,BlockPos p,IBlockState next,boolean moving){ // @13..
+                    if(next.getBlock()==this)return; // @13..
+                    if(box!=null&&!w.isRemote&&w.getTileEntity(p) instanceof ClassicBox){
+                        ClassicBox inv=(ClassicBox)w.getTileEntity(p);
+                        InventoryHelper.dropInventoryItems(w,p,inv);
+                        inv.clear();
+                    }
+                    super.breakBlock(w,p,state); // @..12
+                    super.onReplaced(state,w,p,next,moving); // @13..
+                }
                 @Override public void getDrops(NonNullList<ItemStack> list,IBlockAccess level,BlockPos pos,IBlockState state,int fortune){ // @..12
                     if(level instanceof WorldServer){ // @..12
                         WorldServer w=(WorldServer)level; // @..12
@@ -84,7 +120,6 @@ public final class ForgeContent {
                 } // @..12
             }.setTranslationKey(key(s)).setHardness(strength).setResistance(resistance/3).setLightLevel(light/15f); // @..12
             b.slipperiness=s.get("slipperiness").getAsFloat(); // @..12
-            Block b=new Block(Block.Properties.create(Material.ROCK).hardnessAndResistance(strength,resistance).lightValue(light).slipperiness(s.get("slipperiness").getAsFloat())){ // @13..
                 @Override public void dropBlockAsItemWithChance(IBlockState state,World level,BlockPos pos,float chance,int fortune){ // @13..
                     if(!(level instanceof WorldServer))return; // @13..
                     LootContext context=new LootContext.Builder((WorldServer)level).withPosition(pos).withLuck(fortune).build(); // @13..
@@ -93,6 +128,8 @@ public final class ForgeContent {
                 } // @13..
             }; // @13..
             blocks.put(id,b);
+            Machine.Plan plan=Machine.Plan.from(box);
+            if(plan!=null)machines.put(b,plan);
             e.getRegistry().register(b.setRegistryName(id));
         });
     }

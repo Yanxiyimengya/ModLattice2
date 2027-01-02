@@ -94,7 +94,7 @@ final class Items {
             if(spec.has("mapColor"))settings.mapColor(mapColor(spec.get("mapColor").getAsInt()));
             if(collision.isEmpty())settings.noCollission();
             if(!spec.get("occludes").getAsBoolean())settings.noOcclusion();
-            var block=new Block(settings){
+            Block block=spec.has("storage")?new StorageBlock(settings,collision,selection,spec.getAsJsonObject("storage"),glow):new Block(settings){
                 @Override public VoxelShape getCollisionShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){
                     return collision;
                 }

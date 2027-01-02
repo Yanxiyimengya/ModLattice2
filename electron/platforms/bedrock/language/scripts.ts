@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import {bridgeMember,javaTypes,scriptMarker} from '../workspace/scriptApi';
+import {bridgeMember,javaTypes,coreTypes,scriptMarker} from '../workspace/scriptApi';
 import {validateBridge} from '../workspace/scriptValidation';
 import {enumNames} from '../workspace/scriptCommands';
 import {networkNames} from '../workspace/scriptNetwork';
@@ -68,6 +68,7 @@ export class Scripts {
     const javaFiles=[...files].filter(([path,doc])=>{
       const scope=scopes.get(path)??scriptMarker(doc.getText());return scope&&scope!=='common'&&scope!=='bedrock';
     });
+    add(SDK+'core.d.ts',coreTypes);
     let implicitUI=false;
     if(javaFiles.length){
       add(SDK+'java.d.ts',javaTypes);

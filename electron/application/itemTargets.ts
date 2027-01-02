@@ -127,6 +127,7 @@ export interface PortableItem {
 export interface PortableRecipe {name:string;ingredients:string[];result:string;count:number;pattern?:string[];key?:Record<string,string>}
 export type BlockBox = [number,number,number,number,number,number];
 export interface PortableBlock {
+  storage?:import('./blockComponents').StorageConfig;
   name:string; tab:string; strength:number; resistance:number; slipperiness:number; light:number;
   collision:BlockBox[]; selection:BlockBox[]; occludes:boolean;
   layer:'solid'|'cutout'|'translucent'; mapColor?:number;

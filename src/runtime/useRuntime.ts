@@ -66,14 +66,15 @@ export function useRuntime(session: string, docs: ReturnType<typeof useDocuments
   function inspect() {
     if (discovery) return discovery;
     const token = ++revision;
-    discovery = invoke({ type: 'inspect' }).then(snapshot => {
+    const pending = invoke({ type: 'inspect' }).then(snapshot => {
       if (!disposed && token === revision && snapshot.targets) {
         targets.value = snapshot.targets;
         selected.value = snapshot.selected;
       }
       return snapshot;
-    }).finally(() => { discovery = undefined; });
-    return discovery;
+    }).finally(() => { if (discovery === pending) discovery = undefined; });
+    discovery = pending;
+    return pending;
   }
   async function refreshTargets() {
     if (!host.enabled()) return;
@@ -146,10 +147,12 @@ export function useRuntime(session: string, docs: ReturnType<typeof useDocuments
     try { await window.desktop.saveRuntimeLog(session, contents); }
     catch (error) { host.notify(diagnostic(error)); }
   }
-  function configured(id: TargetId, action = '') {
+  function configured(id: TargetId, action = '', discovered = targets.value) {
     revision++;
+    // Prevent a pre-save inspection from being reused by a reopened dialog.
+    discovery = undefined;
     selected.value = id;
-    targets.value = targets.value.map(item => item.id === id ? { ...item, configured: true, changedVersion: undefined } : item);
+    targets.value = discovered.map(item => item.id === id ? { ...item, configured: true, changedVersion: undefined } : item);
     state.value = undefined;
     output.beginRun();
     host.refresh();

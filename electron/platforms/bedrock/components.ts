@@ -1,4 +1,5 @@
 import {miningTicks} from './blocks/mining';
+import {machineKey,machineProblem,newMachine,storageKey,storageDefault,storageMinimum} from '../../application/blockComponents';
 import { t, display, msg, type SimpleKey, type Message } from '../../i18n';
 import { dedicated, itemLabel, itemNames, itemShapes, seed } from './items/catalog';
 import { itemFindings } from './items/diagnostics';
@@ -36,6 +37,19 @@ for (const name of itemNames) {
   const group=Object.entries(categories).find(([,names])=>names.split(' ').includes(name))?.[0] as Label|undefined;
   define('item',name,itemLabel(name),group ?? 'components.usage',[]);
 }
+rules.push({kind:'block',key:storageKey,labelKey:'components.blockStorage',group:'components.storage',since:storageMinimum,
+  aliases:'inventory container 容器 箱子 数据存储 block entity',get label(){return t('components.blockStorage')},fields:[
+    {path:'rows',label:'components.storageRows',initial:storageDefault.rows,min:1,max:6},
+    {path:'open',label:'components.storageOpen',initial:storageDefault.open}
+  ]});
+const machine=newMachine();
+rules.push({kind:'block',key:machineKey,labelKey:'components.machine',group:'components.storage',since:storageMinimum,
+  aliases:'machine process energy recipes tick 加工 机器 能量 进度 配方',get label(){return t('components.machine')},fields:[
+    {path:'interval',label:'components.interval',initial:machine.interval,min:1,max:1200},
+    {path:'capacity',label:'components.capacity',initial:machine.capacity,min:1,max:100000000},
+    {path:'generation',label:'components.generation',initial:machine.generation,min:0,max:100000000},
+    {path:'open',label:'components.storageOpen',initial:machine.open}
+  ]});
 define('block','redstone_consumer','components.discovery.redstone_consumer','components.physics',[
   {path:'min_power',label:'components.discovery.min_power',initial:0,min:0,max:15},
 ]);
@@ -96,6 +110,7 @@ export function fieldsFor(rule:Rule,target:TargetLike,format:string) {
   return componentFields(rule,format).filter(f=>!f.feature || capability(context(target,format),f.feature).allowed);
 }
 export function initial(rule: Rule,target:TargetLike=versions[0],format=context(target).version) {
+  if(rule.key===machineKey)return newMachine();
   if (rule.kind==='item') {
     const shape=itemShapes(context(target,format)).get(rule.key);
     if (shape && !blocked(rule,target,format)) return seed(rule.key,shape);
@@ -105,6 +120,7 @@ export function initial(rule: Rule,target:TargetLike=versions[0],format=context(
   return fields[0].path ? Object.fromEntries(fields.map(f => [f.path!, f.vector ?? f.initial])) : fields[0].initial;
 }
 function blocked(rule: Rule, target: TargetLike, format: string) {
+  if(rule.key===storageKey||rule.key===machineKey)return '';
   const result = componentDecision(target,format,rule.kind,rule.key);
   if (rule.kind==='item' && (result.status==='deprecated' || !itemShapes(context(target,format)).has(rule.key)))
     return result.reason ?? msg('components.unverified');
@@ -125,6 +141,7 @@ function fieldHint(field: Field, rule: Rule) {
   const name = msg(field.label);
   const value = typeof field.initial === 'number' && !field.step
     ? msg('components.summary', { name: range, reason: msg('components.integer') }) : range;
+  if(rule.key===storageKey||rule.key===machineKey)return value?msg('components.summary',{name,reason:value}):name;
   return msg('components.summary', {
     name: value ? msg('components.summary', { name, reason: value }) : name,
     reason: msg('components.since', { version: rule.since }),
@@ -148,6 +165,12 @@ export function componentIssues(kind: Subject, data: Record<string,unknown>, tar
     const reason = blocked(rule, target, format);
     if (reason) result.push(msg('components.summary', { name: msg(rule.labelKey), reason }));
     const component = data[rule.key];
+    if(rule.key===machineKey){
+      const issue=machineProblem(component);
+      if(Object.hasOwn(data,storageKey))result.push(msg('components.machineConflict'));
+      if(issue)result.push(msg('components.summary',{name:issue,reason:msg('components.recipeProblem')}));
+      continue;
+    }
     if (kind === 'block' && typeof component === 'boolean' && booleanVariant(rule)) continue;
     if (kind === 'block' && rule.key === 'minecraft:map_color' && Array.isArray(component)) continue;
     for (const field of componentFields(rule,format)) {

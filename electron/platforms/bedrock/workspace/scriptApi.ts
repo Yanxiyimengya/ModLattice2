@@ -6,6 +6,8 @@ const maxArgs:Record<string,number>={
   playAnimation:1,spawnItem:2,spawnEntity:2,spawnParticle:2,getPlayers:1,getEntities:1,
   getBlockStandingOn:0,getTopmostBlock:2,addEffect:3,applyDamage:2,teleport:2,tryTeleport:2,playSound:3,setOnFire:1,shoot:1,subscribe:1,waitTicks:1,runJob:1,clearJob:1,show:1};
 export function argumentLimit(owner:string,key:string){
+  if(owner==='BlockEntities'||owner==='Machine')return 1;
+  if(owner==='BlockStorage')return key==='setData'||key==='swapSlots'?2:1;
   if(owner==='PlayerButtonInputAfterEventSignal'&&key==='subscribe')return 2;
   if(owner==='Player'&&key==='playSound')return 2;
   return Object.hasOwn(maxArgs,key)?maxArgs[key]:undefined;
@@ -14,6 +16,8 @@ export function argumentLimit(owner:string,key:string){
 const words=(value:string)=>value.split(' ');
 const dynamic='getDynamicProperty getDynamicPropertyIds getDynamicPropertyTotalByteCount setDynamicProperty setDynamicProperties clearDynamicProperties';
 export const methods:Record<string,string[]>={
+  BlockEntities:['get'],BlockStorage:words('getData setData itemId itemCount swapSlots'),
+  Machine:words('addEnergy setEnabled'),
   World:words('getPlayers getAllPlayers getEntity getDay getMoonPhase getDifficulty setDifficulty setAbsoluteTime getAbsoluteTime getTimeOfDay setTimeOfDay getDefaultSpawnLocation setDefaultSpawnLocation getDimension sendMessage '+dynamic),
   System:words('run runTimeout runInterval clearRun sendScriptEvent runJob clearJob waitTicks'),
   Dimension:words('getEntities getPlayers getEntitiesAtBlockLocation getBlock getTopmostBlock getBiome getBlockAbove getBlockBelow getSkyLightLevel setWeather getLightLevel isChunkLoaded setBlockType setBlockPermutation spawnEntity spawnItem spawnXp playSound spawnParticle'),
@@ -45,6 +49,8 @@ export const methods:Record<string,string[]>={
   JavaSignal:words('subscribe unsubscribe'),
 };
 export const properties:Record<string,string[]>={
+  BlockStorage:['size','machine'],
+  Machine:words('inputSlot outputSlot energy capacity progress duration state enabled'),
   World:words('afterEvents beforeEvents scoreboard seed'),
   System:words('afterEvents beforeEvents currentTick isEditorWorld'),
   Dimension:words('id heightRange'),
@@ -197,6 +203,51 @@ export function eventFields(key:string,phase:'Before'|'After'|'Either'){
   return fields[key].filter(k=>key!=='playerBreakBlock'||
     (phase==='Before'?['player','block','dimension','itemStack'].includes(k):phase!=='After'||k!=='itemStack'));
 }
+export const coreTypes=`declare module '@modlattice/core' {
+  import type { Block } from '@minecraft/server';
+  export interface BlockEntities {
+    /** 获取已加载方块的储物组件。普通方块返回 undefined。 */
+    get(block: Block): BlockStorage | undefined;
+  }
+  export const blockEntities: BlockEntities;
+  export interface BlockStorage {
+    /** 加工机的实时状态与控制。普通储物方块返回 undefined。 */
+    readonly machine: Machine | undefined;
+    /** 槽位总数，索引从 0 开始。 */
+    readonly size: number;
+    /** 读取当前实例的持久数据。 */
+    getData(key: string): string | number | boolean | undefined;
+    /** 设置持久数据，省略值时删除。每个实例最多 8192 UTF-8 字节。 */
+    setData(key: string, value?: string | number | boolean): void;
+    /** 空槽返回 undefined。 */
+    itemId(slot: number): string | undefined;
+    /** 空槽返回 0。 */
+    itemCount(slot: number): number;
+    /** 交换两个完整物品堆，保留物品附加数据。机器槽位固定，不能交换。 */
+    swapSlots(first: number, second: number): void;
+  }
+  export interface Machine {
+    /** 输入格，从 0 开始。 */
+    readonly inputSlot: number;
+    /** 输出格，从 0 开始。 */
+    readonly outputSlot: number;
+    /** 当前内部能量。 */
+    readonly energy: number;
+    /** 内部储能上限。 */
+    readonly capacity: number;
+    /** 当前配方已完成的加工步数。 */
+    readonly progress: number;
+    /** 当前配方总步数，空闲时为 0。 */
+    readonly duration: number;
+    /** 空闲、工作、缺能、输出受阻或暂停。 */
+    readonly state: 'idle'|'working'|'starved'|'blocked'|'paused';
+    readonly enabled: boolean;
+    /** 充入非负整数能量，返回实际接收量。 */
+    addEnergy(amount: number): number;
+    /** 暂停或恢复加工和自动充能，保留进度。 */
+    setEnabled(enabled: boolean): void;
+  }
+}`;
 export const javaTypes=`declare module '@modlattice/java' {
   import type { Player, Dimension } from '@minecraft/server';
   export interface JavaSignal<T> {
@@ -325,11 +376,12 @@ type CapabilityValue=string|number|boolean|null|CapabilityValue[]|{[key:string]:
 export function lookupCapability(query:string,loader?:Loader,module?:string):Record<string,CapabilityValue>{
   const caps=scriptCapabilities(loader);
   const uiOwner=(name:string)=>uiImports.includes(name)||name.endsWith('FormResponse');
-  const domain=(name:string)=>uiOwner(name)?'@minecraft/server-ui':name.startsWith('Java')?'@modlattice/java':'@minecraft/server';
+  const domain=(name:string)=>['BlockEntities','BlockStorage','Machine'].includes(name)?'@modlattice/core':uiOwner(name)?'@minecraft/server-ui':name.startsWith('Java')?'@modlattice/java':'@minecraft/server';
   const owners=[...new Set([...Object.keys(methods),...Object.keys(properties),...Object.keys(events),...Object.keys(enums)])]
     .filter(name=>!module||module===domain(name));
   if(!query&&module==='@minecraft/server-ui')return {module,owners,imports:uiImports,semantics:caps.semantics.ui};
   if(!query&&module==='@modlattice/java')return {module,owners,imports:caps.extension.exports,events:{JavaClientEvents:events.JavaClientEvents,JavaServerEvents:events.JavaServerEvents},limits:[caps.semantics.keys,caps.semantics.messages]};
+  if(!query&&module==='@modlattice/core')return {module,owners,imports:['blockEntities']};
   if(!query&&module)return {module,owners,imports:caps.imports,events,components,limits:caps.limits};
   if(!query)return {owners,imports:caps.imports,guardTypes:caps.guardTypes,builtins,uiImports,events,components,extension:caps.extension,semantics:caps.semantics,limits:caps.limits};
   const parts=query.trim().split('.');
@@ -337,7 +389,7 @@ export function lookupCapability(query:string,loader?:Loader,module?:string):Rec
   const builtin=parts.length?parts.join('.'):key;
   if(!module&&Object.hasOwn(builtins,builtin))return {query,supported:!parts.length||builtins[builtin].includes(key),
     name:builtin,methods:builtins[builtin],scope:'JavaScript subset'};
-  const aliases:Record<string,string>={world:'World',system:'System',java:'JavaServer',client:'JavaClient',
+  const aliases:Record<string,string>={blockEntities:'BlockEntities',world:'World',system:'System',java:'JavaServer',client:'JavaClient',
     'client.afterEvents':'JavaClientEvents','java.afterEvents':'JavaServerEvents',
     'world.afterEvents':'WorldAfterEvents','world.beforeEvents':'WorldBeforeEvents',
     'system.afterEvents':'SystemAfterEvents','system.beforeEvents':'SystemBeforeEvents'};

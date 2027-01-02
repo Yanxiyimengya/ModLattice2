@@ -6,7 +6,7 @@
 
 1. 使用「通用」或「Java 版」资源。纯基岩版资源不会加入 Java 导出。
 2. 打开「项目 → 导出包…」，启用多目标导出，在「Java 版游戏版本」选择游戏版本。不可用的加载器会被禁用。选择一个或多个可用加载器再导出。基岩版版本独立设置。
-3. 要发布另一版本，只需重新选择游戏版本并导出。文件名包含命名空间、加载器和游戏版本。切换只影响本次导出，不会改写项目。编辑器内置的「运行」和部署工具仍面向 1.21.4。
+3. 要发布另一版本，只需重新选择游戏版本并导出。文件名包含命名空间、加载器和游戏版本。切换只影响本次导出，不会改写项目或运行目标。
 4. 把匹配实例的一个 JAR 放入 mods 目录。Fabric 还需对应的完整 Fabric API 包。建议新建世界验证。导出本身不需要编译 Java 或下载依赖。
 
 | Minecraft | Forge | NeoForge | Fabric Loader | Fabric API | Java 字节码目标 |
@@ -24,6 +24,14 @@
 | 1.12.2 | 14.23.5.2859 | — | — | — | 8 |
 
 NeoForge 1.20.1 使用 47 系的 Forge 接口。1.21.4 测试采用表内标明的 NeoForge **beta** 构建。若要在同一游戏版本比较三个加载器，优先选择 1.21.1。
+
+## 独立选择运行版本
+
+在工具栏的运行菜单中打开「运行目标」，先选「平台与加载器」，再选「Java 版游戏版本」。第二行会同时显示对应的加载器版本号。保存后，构建、部署和运行使用此版本。每个工程的每个加载器分别记忆版本。通过工具栏快速切换加载器时会恢复已保存的选择。测试世界和模组按工程、加载器、游戏版本隔离。
+
+运行需要本机的匹配客户端和 Java。编辑器保留原有的 1.21.4 测试环境。多版本测试机使用下文的依赖准备步骤，完成 prepare、libraries、fetch 和 provision 之后执行 `node runtime-java/loaders/prepare-client.cjs`。脚本校验本地缓存，在当前用户的 ModLattice/java/multi.json 登记依赖目录与 Java 安装位置。缓存需保留。Java 8 默认使用启动器的 jre-legacy，也可通过 ML_JAVA8_HOME 指定。1.17.1 使用 JDK 17，1.21 系可使用 JDK 21 或 22。仅构建或导出不要求配置客户端。
+
+维护者更新依赖并完成实测后可用 `node runtime-java/loaders/lock-clients.cjs` 重新生成内置校验表。用 `node validation/multiversion/runtime.cjs` 对比 23 个组合的部署与导出。加上 `--launch forge-1.12.2 fabric-1.16.5 neoforge-1.21.1` 可复测三个代表版本的客户端启动和退出。
 
 ## 如何核对示例
 
@@ -90,6 +98,9 @@ node runtime-java/loaders/maps.cjs
 node runtime-java/portable/registries.cjs
 node runtime-java/loaders/java8.cjs
 node runtime-java/loaders/build.cjs
+node runtime-java/loaders/build.cjs fabric-1.21.4 forge-1.21.4 neoforge-1.21.4
+node runtime-java/loaders/pack.cjs --baseline
+node runtime-java/loaders/pack.cjs --baseline --check
 node runtime-java/loaders/pack.cjs
 node runtime-java/loaders/pack.cjs --check
 npm.cmd run build
@@ -112,3 +123,49 @@ node validation/multiversion/evidence.cjs <Windows发布目录> <基础工程> <
 只验证现有运行库时，在 build.cjs 之后直接执行 `node runtime-java/loaders/pack.cjs --check`，跳过写入步骤。该检查逐项对比所有非基线目标的 class 文件字节。
 
 给 window.cjs 传入 Windows 发布目录会使用发布目录内的页面、预加载脚本和导出器。用 `node validation/multiversion/report.cjs <Sugar-multiversion.zip 路径>` 可在示例压缩包旁生成离线报告 verification.html。点击版本和加载器交叉处的数字可查看截图、检查项、脚本标记与 JAR 校验值。
+
+## 储物方块专项验证
+
+[使用教程](block-storage.md)介绍如何启用储物组件。以下命令复用上面的编译依赖和游戏安装。探针装在独立的测试模组中，正常导出不会包含它。
+
+```powershell
+node --test validation/multiversion/storage.test.cjs
+node runtime-java/loaders/build.cjs --probe --storage
+node validation/multiversion/advanced.cjs --storage
+node validation/multiversion/game.cjs --storage
+node runtime-java/loaders/build.cjs --probe --storage --menu forge-1.12.2 fabric-1.21.4 forge-1.21.4 neoforge-1.21.4
+node validation/multiversion/game.cjs --storage --menu forge-1.12.2 fabric-1.21.4 forge-1.21.4 neoforge-1.21.4
+node validation/multiversion/storage-evidence.cjs
+node validation/multiversion/bedrock-storage.cjs --example
+node validation/multiversion/bedrock-storage.cjs --launch
+node validation/multiversion/bedrock-storage.cjs --launch --form
+node_modules/electron/dist/electron.exe validation/multiversion/window.cjs --storage | Out-String
+```
+
+Java 专项检查在服务端向第 1 格放入 3 件物品，通用脚本把它们移到第 18 格，检查另一实例和拆除重建。退出游戏后按 JAR 摘要匹配运行记录，并在主世界区块文件中查找数据、物品和槽位标记。菜单探针额外调用方块交互，检查客户端实际打开的容器及同步物品。基岩版 `--launch` 在独立平坦世界启动两次，记录存档重载和掉落数量。客户端需启用内容日志文件。
+
+`--launch --form` 会另开一次交互测试，角色手持 3 个命名苹果并对准储物方块。使用方块后先点 ↓ 存入，再点 ↑ 取回。程序从游戏背包和容器核对物品。日志缓冲时，可以在本次输出的 `PROJECT` 文件夹下创建空文件 `finish-form` 提前结束检查。
+
+收集证据时将各次运行打印的路径传给下面的命令。Java 参数取 `advanced.cjs --storage` 生成的工程目录。三个基岩参数依次取 `--launch`、`--example`、`--launch --form` 的输出父目录。命令用发布目录内的导出器重新构建，核对实测包的 SHA-256，写出 `Storage.zip` 与 `verification.json`。
+
+```powershell
+node validation/multiversion/storage-evidence.cjs --publish <Windows发布目录> <Java储物工程> <基岩重载目录> <教程示例目录> <窗口测试输出目录> <基岩表单目录>
+```
+
+## 加工机专项验证
+
+运行库、测试工程和窗口脚本复用储物组件的验证流程。以下命令使用已构建的运行库和游戏测试依赖。表单测试中先投料，等加工结束后点 ↻，再点 ↑ 取出产物。
+
+```powershell
+node runtime-java/loaders/build.cjs --probe --machine
+node validation/multiversion/advanced.cjs --machine
+node validation/multiversion/game.cjs --machine
+node validation/multiversion/storage-evidence.cjs --machine
+node validation/multiversion/bedrock-storage.cjs --machine --example
+node validation/multiversion/bedrock-storage.cjs --machine --launch
+node validation/multiversion/bedrock-storage.cjs --machine --launch --form
+node_modules/electron/dist/electron.exe validation/multiversion/window.cjs <Windows发布目录> --machine | Out-String
+node validation/multiversion/storage-evidence.cjs --machine --publish <Windows发布目录> <Java机器工程> <基岩重载目录> <教程示例目录> <窗口测试输出目录> <基岩表单目录>
+```
+
+Java 专项用脚本给缺能的机器充能并暂停、恢复，断言加工前后的材料、能量和进度。在 1.12.2 与 1.21.4 额外校验客户端面板同步。基岩版在加工中途暂停，重启游戏后恢复处理并检查成品。示例中的供能脚本和测试工程各自导出，摘要在 `verification.json` 中单独记录。

@@ -98,6 +98,8 @@ export interface SessionLog {
 }
 export interface Snapshot {
   selected?: TargetId;
+  /** Effective selection returned by a version-changing configuration. */
+  configuredTarget?: Target;
   targets?: Target[];
   errors?: Text[];
   state?: RunState;

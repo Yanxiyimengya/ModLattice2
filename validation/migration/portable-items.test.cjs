@@ -24,7 +24,7 @@ test('shipped loader classes match the Java source revision and contain no clien
   const {source}=require(out+'/platforms/java/classes.json')
   const classes=require(out+'/platforms/java/items').decodeRuntime()
   const hash=require('node:crypto').createHash('sha256')
-  for(const name of ['Items','Terrain','Effect','Visuals','PlayerPoses','PlayerPoseMixin','Motion','ScriptVM','ScriptValues','ScriptForms','ScriptProtocol','ScriptNetwork','ClientScripts','FormScreen','ScriptEvents','ScriptHooks','ExplosionMixin','ProjectileMixin','FabricPlacementMixin','ScriptCommands','ScriptAsync','ScriptObjects','ScriptInventory','ScriptState','Scripts','FabricItems','ForgeItems','NeoForgeItems','Remap'])
+  for(const name of require('../../runtime-java/1.21.4/sources.json'))
     hash.update((await fs.readFile(path.join(dir,name+'.java'),'utf8')).replaceAll('\r\n','\n'))
   assert.equal(hash.digest('hex'),source,'rebuild the item bridge with runtime-java/1.21.4/build.cjs')
   for(const id of loaders)for(const [name,value] of Object.entries(classes[id])) {

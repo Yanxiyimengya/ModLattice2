@@ -47,6 +47,7 @@ public final class FabricItems implements ModInitializer {
             return net.minecraft.world.InteractionResult.PASS;
         });
         Items.blocks((k,v)->Registry.register(BuiltInRegistries.BLOCK,k,v));
+        StorageBlock.register((k,v)->Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,k,v));
         Items.items((k,v)->Registry.register(BuiltInRegistries.ITEM,k,v));
         Items.entities((k,v)->Registry.register(BuiltInRegistries.ENTITY_TYPE,k,v));
         Items.attributes(net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry::register);

@@ -23,14 +23,17 @@ import { validColor } from '../../../electron/platforms/bedrock/blocks/diagnosti
 import { type Change, type Data } from '../../../electron/platforms/bedrock/blocks/materials';
 import {revealComponent} from '../componentTools';
 import ComponentPicker from '../ComponentPicker.vue';
+import MachineEditor from './MachineEditor.vue';
+import {machineKey,machineProblem,newMachine,type MachineConfig} from '../../../electron/application/blockComponents';
 
 declare module 'lattice-ui' {
   interface PropertyExtensions {
     'component.tree':{value:string};
+    'component.machine':{value:string};
     'component.repairNumber':{value:number;component:string;original:string;min:number;max:number;step:number};
   }
 }
-const props = defineProps<{ platform?:Scope; catalog:Catalog; data: Data; target: Target; format: string; order?: string[]; locked: boolean }>();
+const props = defineProps<{ permutation?:boolean; platform?:Scope; catalog:Catalog; data: Data; target: Target; format: string; order?: string[]; locked: boolean }>();
 const emit = defineEmits<{ edit: [changes: Change[]]; reorder: [order: string[]]; source: [] }>();
 const rejectedTint=ref(false);
 const nativeHost:FieldHost={
@@ -72,6 +75,12 @@ const native=computed(()=>{
   return plans;
 });
 const registry=createPropertyEditorRegistry();
+registry.register('component.machine',{render:({control})=>h(MachineEditor,{
+  config:props.data[machineKey] as MachineConfig,disabled:!!control.disabled||props.locked,catalog:props.catalog,
+  onSave:(value:MachineConfig)=>{
+    if(!props.locked&&!machineProblem(value))emit('edit',[{keys:[machineKey],value}]);
+  }
+})});
 registry.register('component.tree',{render:({field})=>{
   const key=field.value,plan=native.value.get(key);
   return plan&&h(PropertyNode,{key,host:nativeHost,spec:plan.spec,value:plan.value,component:key,name:key,path:[key],root:true});
@@ -136,6 +145,7 @@ function properties(rule: Rule, value: unknown): PropertyField[] {
 const groups = computed<PropertyGroup[]>(() => keys.value.map(id => {
   const rule=rules.get(id),value=props.data[id];
   const fields=rule&&!(treeOnly(id,value)&&native.value.has(id))?properties(rule,value):[];
+  if(id===machineKey&&!machineProblem(value))fields.push({kind:'component.machine',id:'layout',label:t('components.machineUI'),value:id});
   if(native.value.has(id))fields.push({kind:'component.tree',label:title('block',id),id:'native',value:id});
   const blocked=!available(id)||!!(rule&&unavailable(rule,props.target,props.format));
   return {id,label:rule?.label??title('block',id),collapsed:folded.value.has(id),fields:blocked?fields.map(f=>({...f,disabled:true})):fields};
@@ -150,6 +160,7 @@ function validate(id: string, proposal: { id: string; value: unknown }) {
   if (!validField(effective(id,field),proposal.value)) return field.color ? t('blocks.color') : hint(field,rule);
   if (field.vector && id.endsWith('_box') && !boxFits({ ...record(props.data[id]), [proposal.id]: proposal.value },height(id))) return t('compatibility.bounds',{height:height(id)});
   const next = { ...record(props.data[id]), [proposal.id]: proposal.value };
+  if(id===machineKey&&machineProblem(next))return t('components.recipeProblem');
   if (id === 'minecraft:movable' && next.sticky === 'same' && next.movement_type !== 'push_pull') return t('blocks.sticky');
 }
 function edit(id: string, field: string, value: unknown): Change[] {
@@ -185,6 +196,7 @@ function action(id: string, command: string) {
   if (props.locked) return;
   if (command === 'source') return emit('source');
   if (command === 'remove') return emit('edit',[{ keys:[id],value:undefined }]);
+  if(command==='reset'&&id===machineKey)return emit('edit',[{keys:[id],value:newMachine()}]);
   if (command === 'reset') return emit('edit',fieldsOf(rules.get(id)!).flatMap(f => edit(id,f.path ?? 'value',f.vector ?? f.initial)));
   const order = [...keys.value], index = order.indexOf(id), to = index + (command === 'up' ? -1 : 1);
   if (to >= 0 && to < order.length) {
@@ -207,14 +219,13 @@ function add(items: Rule[]) {
                         @group-action="action" @change="(id, field) => emit('edit',edit(id,field.id,field.value))"/>
     <small v-if="rejectedTint" role="alert">{{ t('blocks.maskTint') }}</small>
     <LButton v-for="key in unknown" :key="key" variant="subtle" class="unknown" icon="code" @click="emit('source')">{{ key }}</LButton>
-    <LButton class="add-component" icon="plus" :disabled="locked" @click="opened = true">{{ t('components.add') }}</LButton>
-    <ComponentPicker :platform="platform" v-model="opened" kind="block" :data="data" :target="target" :format="format" :locked="locked" @add="add"/>
+    <ComponentPicker :platform="platform" v-model="opened" kind="block" :data="data" :target="target" :format="format" :locked="locked"
+                     :permutation="permutation" :sdk="catalog.indexedScript" @add="add"/>
   </section>
 </template>
 <style scoped>
 .block-components :deep([data-field="native"]){display:block;padding:0}
 .block-components :deep([data-field="native"]>.l-property-label){display:none}
 .block-components :deep([data-field="native"]>.l-property-value){display:block;width:100%}
-.add-component { width: 100%; margin: 8px 0; }
 .unknown { max-width: 100%; margin-top: 4px; overflow: hidden; }
 </style>

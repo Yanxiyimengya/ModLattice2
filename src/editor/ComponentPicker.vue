@@ -8,10 +8,11 @@ import { t } from '../../electron/i18n';
 import { computed, ref, watch } from 'vue';
 import { LIcon, LSelect, LTreePicker, type TreeNode } from 'lattice-ui';
 import { describe, presets, type Rule, type Subject } from '../../electron/platforms/bedrock/components';
-import { versionLabel } from '../start/projects';
+import {storageKey,machineKey,storageMinimum} from '../../electron/application/blockComponents';
+import {versionNumber} from '../../electron/platforms/bedrock/compatibility/target';
 import { personalIds } from './preferences';
 
-const props = defineProps<{ platform?:Scope; collection?: Rule[]; scope?:string; kind: Subject; data: Record<string, unknown>; target: Target; format: string; locked: boolean }>();
+const props = defineProps<{ permutation?:boolean; sdk?:{server?:string;ui?:string}; platform?:Scope; collection?: Rule[]; scope?:string; kind: Subject; data: Record<string, unknown>; target: Target; format: string; locked: boolean }>();
 const opened = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ add: [rules: Rule[]] }>();
 const favorites = personalIds('components.favorites.' + props.kind);
@@ -21,7 +22,7 @@ watch(opened, value => { if (value) filter.value = 'all'; });
 const options = [{ value: 'all', get label() { return t('common.all'); } }, { value: 'available', get label() { return t('components.available'); } },
   { value: 'components', get label() { return t('components.single'); } }, { value: 'presets', get label() { return t('components.presets'); } }];
 interface Choice extends TreeNode {
-  rules: Rule[]; group: Rule['group']; reason: string; description: string; preset: boolean;
+  rules: Rule[]; group: Rule['group']; reason: string; description: string; preset: boolean; support:string; adapted:boolean;
 }
 const rules = props.collection ?? pickerRules(props.kind);
 const catalog = computed(()=>new Map(props.kind==='item' && opened.value ?
@@ -41,8 +42,14 @@ const choices = computed<Choice[]>(previous => {
   const missing = rules.filter(rule => !separate(props.kind,rule.key)&&supportsComponent(props.kind,rule.key,props.platform)&&!Object.hasOwn(props.data,rule.key));
   const choices: Choice[] = [];
   function add(id: string, label: string, group: Rule['group'], items: Rule[], description: string, preset: boolean) {
-    const reason = props.locked ? t('components.readOnly') : items.map(r => blockedReason(r, props.target, props.format)).find(Boolean) || '';
-    choices.push({ id, label, icon: preset ? 'layers' : 'sliders', rules: items, group, reason, description, preset });
+    const adapted=id===storageKey||id===machineKey;
+    const conflict=adapted&&Object.hasOwn(props.data,id===storageKey?machineKey:storageKey);
+    const blocked=adapted&&(props.permutation||props.platform!=='java'&&(versionNumber(props.target.version)<versionNumber(storageMinimum)
+      ||[props.sdk?.server,props.sdk?.ui].some(v=>v&&!v.startsWith('2.'))));
+    const reason = props.locked ? t('components.readOnly') : conflict?t('components.machineConflict'):blocked?t('components.storageLimit'):items.map(r => blockedReason(r, props.target, props.format)).find(Boolean) || '';
+    const support=adapted?t(id===machineKey?'components.machineSupport':'components.storageSupport'):[items.every(r=>supportsComponent(props.kind,r.key,'common'))?
+      t('components.sharedSupport'):t('components.nativeSupport'),...new Set(items.filter(r=>r.since).map(r=>t('components.since',{version:r.since})))].join(' · ');
+    choices.push({ id, label, icon: id===machineKey?'settings':preset||adapted?'layers':'sliders', rules: items, group, reason, description, preset,support,adapted });
   }
   const sharedFood=props.kind==='item'&&props.platform&&props.platform!=='bedrock';
   for (const r of missing) {
@@ -58,7 +65,7 @@ const choices = computed<Choice[]>(previous => {
   }
   return choices;
 });
-const compact=computed(()=>choices.value.length<=8);
+const compact=computed(()=>choices.value.length<=(props.kind==='block'?12:8));
 const nodes = computed(() => [...new Set(choices.value.map(row => row.group))].map(label => ({
   id: 'group:' + label, label: t(label), children: choices.value.filter(row => row.group === label),
 })));
@@ -91,16 +98,17 @@ function add(node: TreeNode) {
                :recent="compact?undefined:recent" :can-add="node => !choice(node)?.reason" @add="add">
     <template v-if="!compact" #filter>
       <LSelect v-model="filter" :label="t('components.filter')" :options="options"/>
-      <span v-if="!platform||platform==='bedrock'" class="target">{{ format===target.version?versionLabel(format):t('components.target',{target:versionLabel(target.version),format:versionLabel(format)}) }}</span>
     </template>
     <template #trailing="{ node }">
-      <LIcon v-if="choice(node)?.reason" class="blocked" name="alert" :title="choice(node)?.reason"/>
+      <span v-if="choice(node)" class="support" :data-support="node.id" :class="{blocked:choice(node)?.reason,adapted:choice(node)?.adapted}"
+            :title="[choice(node)?.reason,choice(node)?.support,origin(node.id)].filter(Boolean).join('\n')"
+            role="img" :aria-label="choice(node)?.reason||choice(node)?.support">
+        <LIcon :name="choice(node)?.reason?'alert':'check'"/>
+      </span>
     </template>
     <template #description="{ node }">
       <template v-if="node && choice(node)">
         <code :title="choice(node)?.description">{{ node.id }}</code>
-        <span v-if="choice(node)?.reason" class="blocked">{{ choice(node)?.reason }}</span>
-        <LIcon v-else-if="!compact" name="info" :title="[choice(node)?.description,origin(node.id)].filter(Boolean).join('\n')"/>
       </template>
     </template>
   </LTreePicker>
@@ -113,9 +121,11 @@ function add(node: TreeNode) {
 .component-dialog.compact :deep(.l-tree){--l-tree-height:clamp(130px,28dvh,270px)}
 .component-dialog :deep(.l-tree-picker-description) {display:flex;gap:6px;align-items:center;min-width:0;height:2em}
 .component-dialog code{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.blocked{flex-shrink:0}
-.target, code { color: var(--l-text-2); font-size: 12px; }
-.blocked { color: var(--l-accent-amber); }
+.support{flex:none;display:inline-grid;place-items:center;width:24px;height:14px;border-radius:9px;color:var(--l-accent,#168264);background:color-mix(in srgb,currentColor 13%,transparent)}
+.support :deep(svg){width:12px;height:12px}
+.support.adapted{color:light-dark(#2861a8,#95bffc)}
+.support.blocked{color:var(--l-accent-amber)}
+code { color: var(--l-text-2); font-size: 12px; }
 </style>
 <style>
 @media (max-height:610px) {

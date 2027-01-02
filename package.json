@@ -33,7 +33,7 @@
     "setup:electron": "install-electron",
     "build:renderer:lattice": "node scripts/build-lattice-local.mjs",
     "dev:lattice": "npm run build:electron && npm run build:renderer:lattice && npm start",
-    "test:versions": "npm run build:electron && node --test validation/multiversion/export.test.cjs",
+    "test:versions": "npm run build:electron && node --test validation/multiversion/export.test.cjs validation/multiversion/storage.test.cjs",
     "test": "npm run build:electron && node --test validation/migration/kernel.cjs validation/migration/kernel-ipc.cjs validation/migration/portable-items.test.cjs validation/multiversion/export.test.cjs validation/agent/tool-contract.cjs"
   },
   "dependencies": {

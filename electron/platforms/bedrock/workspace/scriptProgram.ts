@@ -45,7 +45,10 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
           if(!modules?.get(local)?.has(id))return bad(b);
           return op('let',b.name.text,op('import',local,id));
         }
-        if(module==='@modlattice/java'){
+        if(module==='@modlattice/core'){
+          if(network.client||id!=='blockEntities')return bad(b);
+          return op('let',b.name.text,op('id','#blockEntities'));
+        }else if(module==='@modlattice/java'){
           if(!scope||scope==='common'||scope==='bedrock')return bad(b,'@modlattice/java requires a Java-only script');
           if(id!==(network.client?'client':'java'))return bad(b);
         }else if(module==='@minecraft/server-ui'){

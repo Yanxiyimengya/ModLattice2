@@ -64,6 +64,8 @@ export interface BuildContext<Signal extends RuntimeSignal = RuntimeSignal> {
 // in closures. Only untrusted data read from disk crosses as unknown.
 export interface Installation<Signal extends RuntimeSignal = RuntimeSignal> {
   key: string;
+  /** An editable version must be one of this installation's advertised choices. */
+  versionField?: string;
   /** Output-only targets can use a different build profile from the writable mount. */
   runProfile?:RunState['profile'];
   scope?: string;
@@ -81,6 +83,6 @@ export interface Migration {
 export interface RuntimeAdapter<Signal extends RuntimeSignal = RuntimeSignal> {
   id: string;
   name: string;
-  discover(project: ProjectInfo, signal: Signal): Promise<Installation<Signal>[]>;
+  discover(project: ProjectInfo, signal: Signal, pinned?: (key:string)=>string|undefined): Promise<Installation<Signal>[]>;
   migrate?(directory: string, hash: string): Promise<Migration | undefined>;
 }

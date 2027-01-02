@@ -173,6 +173,7 @@ final class ClassicWorld {
                     require(w,p);
                     IBlockState s=w.getBlockState(p);
                     switch(k){
+                        case "#storage":return w.getTileEntity(p) instanceof ClassicBox?((ClassicBox)w.getTileEntity(p)).view(w,p):null;
                         case "location":return point(p,0,0);
                         case "typeId":return type(s);
                         case "type":return new Host().field("id",type(s));

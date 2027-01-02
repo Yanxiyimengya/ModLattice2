@@ -54,6 +54,12 @@ public final class Check {
                 if(++elapsed>300)throw new AssertionError("Timeout, player tags "+player.getTags());
                 if(player.getTags().containsAll(Arrays.asList("ml_spawn","ml_key","ml_reply","ml_command"))){
                     require(true,"playerSpawn, command, key, client-server-client-server "+player.getTags());
+                    // 1.13.2 can exit the client without waiting for the integrated
+                    // server's last save. Flush on its own thread before shutdown.
+                    if(player.getTags().contains("ml_storage")){ // @13..
+                        player.getServerWorld().saveAllChunks(true,null); // @13..
+                        player.getServerWorld().flushToDisk(); // @13..
+                    } // @13..
                     answered=true;
                 }
                 return;

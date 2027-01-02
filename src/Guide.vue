@@ -6,7 +6,7 @@ import { plugin } from '../electron/platforms/bedrock/bedrock';
 import { components, describe, docsURL, hint, type Rule } from '../electron/platforms/bedrock/components';
 
 const opened = defineModel<boolean>({ required: true });
-const emit=defineEmits<{reference:[]}>();
+const emit=defineEmits<{reference:[symbol?:string]}>();
 const query = ref('');
 const pages = [
   { id: 'library', get label() { return t('guide.organize'); }, get text() { return t('guide.organizeHelp'); } },
@@ -42,7 +42,9 @@ watch(query, () => {
         <strong>{{ rule.label }}</strong><code>{{ rule.key }}</code>
         <p>{{ describe(rule) }}</p>
         <p v-for="field in rule.fields" :key="field.path ?? rule.key">{{ hint(field, rule) }}</p>
-        <a :href="docsURL(rule)" target="_blank" rel="noopener">{{ t('guide.official') }}</a>
+        <LButton v-if="rule.key==='modlattice:machine'" icon="code" variant="subtle" @click="opened=false;emit('reference','Machine')">Machine</LButton>
+        <LButton v-else-if="rule.key==='modlattice:storage'" icon="code" variant="subtle" @click="opened=false;emit('reference','blockEntities.get')">blockEntities.get</LButton>
+        <a v-else :href="docsURL(rule)" target="_blank" rel="noopener">{{ t('guide.official') }}</a>
       </article>
       <article v-else>{{ pages.find(p => p.id === selected)?.text ?? t('guide.select') }}</article>
     </div>

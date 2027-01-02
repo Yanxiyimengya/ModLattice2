@@ -3,6 +3,7 @@ import {terrainRefs} from '../../../worldgen/terrain';
 import {javaTerrain,knownBiome} from '../../java/worldgen';
 import type {JsonObject,ResourceRecord} from '../../../kernel';
 import {applies,platformKind,creativeTab,tabs,type Families,type Loader,type PortableItem} from '../../../application/itemTargets';
+import {storageOf} from '../../../application/blockComponents';
 import {documentJson} from '../bedrock';
 import {checkPng,isObject,textOf} from '../schema';
 import type {Index} from './codec';
@@ -152,7 +153,7 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
       if(!loot||stem(loot)!=='blocks/'+name)put(data+'loot_table/blocks/'+name+'.json',{type:'minecraft:block',pools:[{rolls:1,entries:[loot?
         {type:'minecraft:loot_table',value:namespace+':'+stem(loot)}:{type:'minecraft:item',name:id}]}]});
       const hardness=number(mining,-1,3600,'strength');
-      result.blocks.push({name,strength:hardness,light,tab:category(record,body),collision,selection,slipperiness,
+      result.blocks.push({name,storage:storageOf(c,fail),strength:hardness,light,tab:category(record,body),collision,selection,slipperiness,
         resistance:number(resistance??Math.max(0,hardness),0,3600000,'explosion_resistance'),
         occludes:fullBlockBox(collision)&&renderLayer==='solid',layer:renderLayer,mapColor});
       result.labels['block.'+namespace+'.'+name]=name;

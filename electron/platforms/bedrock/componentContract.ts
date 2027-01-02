@@ -1,4 +1,5 @@
 import type {Scope} from '../../application/itemTargets';
+import {machineKey,storageKey} from '../../application/blockComponents';
 import type {Subject} from './components';
 
 export type ComponentFamily=Subject|'particle'|'biome';
@@ -8,8 +9,8 @@ const names=(...keys:string[])=>keys.map(k=>'minecraft:'+k);
 // Entity and particle support is field-specific. Their original BP/RP documents can
 // also contain native-only behavior, which stays intact in the Bedrock projection.
 export const projectedComponents:Record<ComponentFamily,string[]>={
-  block:names('display_name','material_instances','geometry','collision_box','selection_box','light_emission',
-    'destructible_by_mining','destructible_by_explosion','friction','loot','map_color'),
+  block:[...names('display_name','material_instances','geometry','collision_box','selection_box','light_emission',
+    'destructible_by_mining','destructible_by_explosion','friction','loot','map_color'),storageKey,machineKey],
   item:names('display_name','icon','max_stack_size','food','use_animation','use_modifiers'),
   entity:names('collision_box','health','movement','attack','navigation.walk','behavior.random_stroll',
     'behavior.melee_attack','behavior.delayed_attack','behavior.nearest_attackable_target','behavior.hurt_by_target','type_family','timer','loot'),

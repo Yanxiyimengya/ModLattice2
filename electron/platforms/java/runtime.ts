@@ -3,15 +3,15 @@ import {mkdir,readdir,unlink} from 'node:fs/promises';
 import {fileHash,entry,identity} from '../../hosts/node/files';
 import {checkEntry,digest,readBytes,writeDisk,missing} from '../../files';
 import {failure,msg} from '../../i18n';
-import {applies,compatible,gameVersion,hasJava,itemProfile,loaders,loaderVersions,type Loader} from '../../application/itemTargets';
+import {applies,compatible,gameVersion,hasJava,itemProfile,loaders,javaVersions,javaTarget,isJavaVersion,type JavaVersion,type Loader} from '../../application/itemTargets';
 import type {NativeProject} from '../../application/nativeProject';
 import type {ProjectSnapshot} from '../../kernel';
 import type {BuildContext,LogSink,RuntimeAdapter} from '../../runtime/adapter';
 import {dictionary} from '../../runtime/store';
-import {clientHost,clientRunning,prepareClient} from './client';
+import {clientRunning,prepareClient} from './client';
 
 const labels={fabric:'Fabric',forge:'Forge',neoforge:'NeoForge'};
-type Publish=(snapshot:ProjectSnapshot,loader:Loader)=>Promise<{name:string;bytes:Uint8Array}>;
+type Publish=(snapshot:ProjectSnapshot,loader:Loader,mc:JavaVersion)=>Promise<{name:string;bytes:Uint8Array}>;
 const limit=256*1024*1024;
 const jar='project.jar',api='fabric-api.jar';
 async function directory(parent:string,name:string){
@@ -21,18 +21,21 @@ async function directory(parent:string,name:string){
   return dir;
 }
 
-export const instanceName=(loader:Loader,owner:string)=>loader+'-'+digest(Buffer.from(owner)).slice(0,16);
+// Preserve existing baseline saves. Other versions must never open these worlds.
+export const instanceName=(loader:Loader,owner:string,mc:JavaVersion=gameVersion)=>
+  loader+'-'+digest(Buffer.from(mc===gameVersion?owner:owner+'/'+mc)).slice(0,16);
+export const javaScope=(loader:Loader,mc:JavaVersion)=>mc===gameVersion?loader:loader+'-'+mc;
 
-export async function removeTestMods(userData:string,loader:Loader,owner:string,receipt:unknown){
+export async function removeTestMods(userData:string,loader:Loader,owner:string,receipt:unknown,mc:JavaVersion=gameVersion){
   if(!dictionary(receipt)||!dictionary(receipt.files))throw failure('errors.settingsChanged');
-  const base=path.join(userData,'java'),dir=path.join(base,instanceName(loader,owner)),mods=path.join(dir,'mods');
+  const base=path.join(userData,'java'),dir=path.join(base,instanceName(loader,owner,mc)),mods=path.join(dir,'mods');
   if(clientRunning(dir))throw failure('runtime.active');
   for(const parent of [base,dir,mods]){
     try{await checkEntry(parent,true);}catch(error){if(missing(error))return;throw error;}
   }
   const failed:string[]=[];
   for(const [name,hash] of Object.entries(receipt.files)){
-    if((name!==jar&&!(loader==='fabric'&&name===api))||typeof hash!=='string'){
+    if((name!==jar&&!(loader==='fabric'&&(name===api||/^fabric-api-\d+\.jar$/.test(name))))||typeof hash!=='string'){
       failed.push(name);
       continue;
     }
@@ -90,14 +93,13 @@ async function deploy(ctx:BuildContext<AbortSignal>,dir:string,files:Map<string,
 }
 
 export function javaRuntime(userData:string,active:()=>NativeProject|undefined,publish:Publish):RuntimeAdapter<AbortSignal>{
-  return {id:'java',name:'Java',async discover(project,signal){
+  return {id:'java',name:'Java',async discover(project,signal,pinned){
     const owner=active();
     if(!owner)return [];
     const snapshot=owner.store.snapshot;
     const candidates=[...snapshot.content.values(),...snapshot.assets.values()].filter(hasJava);
     const projectTargets=project.defaultScope==='common'||project.defaultScope==='java';
     if(!projectTargets&&!candidates.length)return [];
-    const ready=await clientHost().then(()=>true,()=>false);
     signal.throwIfAborted();
     return loaders.filter(loader=>projectTargets||candidates.some(row=>applies(row,loader))).map(loader=>{
       const hasContent=candidates.some(row=>applies(row,loader));
@@ -112,11 +114,16 @@ export function javaRuntime(userData:string,active:()=>NativeProject|undefined,p
       const profile=itemProfile(loader),saved=snapshot.profiles.get(profile.id);
       const valid=saved?compatible(saved,loader):!hasContent;
       const name=labels[loader];
+      const versions=javaVersions.filter(v=>javaTarget(v).loaders[loader]);
+      const savedVersion=pinned?.(loader);
+      const mc=isJavaVersion(savedVersion)&&versions.includes(savedVersion)?savedVersion:gameVersion;
       return {
-        key:loader,runProfile:{id:profile.id,version:gameVersion},
+        key:loader,versionField:'minecraft',scope:javaScope(loader,mc),runProfile:{id:profile.id,version:mc},
         describe:()=>({
-          name,version:gameVersion,instance:loaderVersions[loader],configured:true,fields:[],
-          issue:!valid?msg('studio.sharedInvalid',{id:profile.id,field:'profile'}):!ready?msg('runtime.javaSetup'):undefined,
+          name,version:mc,instance:javaTarget(mc).loaders[loader]!,configured:true,
+          fields:[{kind:'choice',key:'minecraft',label:msg('studio.javaVersion'),value:mc,
+            options:versions.map(value=>({value,label:value+' · '+name+' '+javaTarget(value).loaders[loader]}))}],
+          issue:!valid?msg('studio.sharedInvalid',{id:profile.id,field:'profile'}):undefined,
           capabilities:{deploy:true,launch:'direct',monitor:true,latest:false,terminate:true,
             copy},
         }),
@@ -131,17 +138,17 @@ export function javaRuntime(userData:string,active:()=>NativeProject|undefined,p
           if(!hasContent)throw failure('studio.sharedNone');
           for(const {path,hash} of ctx.inputs)if(owner.hash(path)!==hash)
             throw failure('errors.file',{path,reason:msg('documents.changed')});
-          const result=await publish(snapshot,loader);
+          const result=await publish(snapshot,loader,mc);
           const data=Buffer.from(result.bytes);
-          ctx.report(msg('runtime.buildInfo',{role:name,name:result.name,version:gameVersion,hash:digest(data).slice(0,12)}));
+          ctx.report(msg('runtime.buildInfo',{role:name,name:result.name,version:mc,hash:digest(data).slice(0,12)}));
           await verify();
           if(ctx.action==='build')return {};
-          const client=await prepareClient(loader,ctx.signal);
+          const client=await prepareClient(loader,ctx.signal,mc);
           const base=await directory(userData,'java');
-          const dir=await directory(base,instanceName(loader,ctx.owner));
+          const dir=await directory(base,instanceName(loader,ctx.owner,mc));
           if(clientRunning(dir))throw failure('runtime.active');
           const files=new Map<string,Buffer>([[jar,data]]);
-          if(client.api)files.set(api,client.api);
+          client.modules.forEach((bytes,i)=>files.set(i?'fabric-api-'+i+'.jar':api,bytes));
           let check:(()=>Promise<void>)|undefined;
           let sink:LogSink|undefined;
           return {
@@ -149,7 +156,7 @@ export function javaRuntime(userData:string,active:()=>NativeProject|undefined,p
               check=await deploy(ctx,dir,files,receipt,verify);
               ctx.report(msg('studio.written',{path:path.join(dir,'mods',jar)}));
             },
-            cleanup: receipt=>removeTestMods(userData,loader,ctx.owner,receipt),
+            cleanup: receipt=>removeTestMods(userData,loader,ctx.owner,receipt,mc),
             monitorRequiresLaunch:true,
             monitor(output){
               return {async start(){sink=output;},stop(){sink=undefined;}};

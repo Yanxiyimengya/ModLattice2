@@ -73,5 +73,6 @@ module.exports=function modern(src,loader,v){
  if(minor<=16)require('./v16.cjs')(src,loader,minor)
  if(minor<=15)require('./v15.cjs')(src,loader)
  if(minor<=14)require('./v14.cjs')(src,loader)
+ require('./storage.cjs')(src,minor)
  return src
 }

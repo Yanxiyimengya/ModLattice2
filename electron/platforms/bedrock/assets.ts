@@ -156,13 +156,15 @@ export async function contentChanges(project:ProjectInfo,input:CreateInput,catal
   if (input.kind === 'script') {
     const sdk=release(project.version);
     const scope=input.creationScope??scriptMarker(content.text);
-    if(sdk?.ui&&sdk.server&&(await scriptImports(content.text)).includes('@minecraft/server-ui')){
+    const imports=await scriptImports(content.text);
+    if(sdk?.ui&&sdk.server&&(imports.includes('@minecraft/server-ui')||imports.includes('@modlattice/core'))){
       // Create the script and required SDK pins atomically. Java-only files
       // check against a virtual manifest and cannot change native dependencies.
       const name=root+'manifest.json',file=await projectFile(project.path,name);
       const original=await readDisk(file);
       let manifest=original.content;
       for(const [module_name,version] of [['@minecraft/server',sdk.server],['@minecraft/server-ui',sdk.ui]]){
+        if(module_name==='@minecraft/server-ui'&&!imports.includes(module_name))continue;
         const deps=strictJson(manifest).dependencies;
         if(deps===undefined)manifest=patch(manifest,['dependencies'],[{module_name,version}]);
         else if(Array.isArray(deps)&&!deps.some(d=>d?.module_name===module_name))
