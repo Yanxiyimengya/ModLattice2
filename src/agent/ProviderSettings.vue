@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { LButton, LInput, LPropertyGroup, LSelect } from 'lattice-ui';
+import { LButton, LInput, LPropertyGroup, LSelect, LSwitch } from 'lattice-ui';
 import { t, type SimpleKey } from '../../electron/i18n';
 import type { Info, ModelEntry, Profile, ProviderDraft } from '../../electron/agent/protocol';
 import {budgets,capacity} from '../../electron/agent/providers/budget';
@@ -35,9 +35,24 @@ watch(address,(next,previous)=>{
     row.detectedContext=undefined;row.detectedInput=undefined;row.detectedOutput=undefined;}
 },{flush:'sync'});
 const pending = ref<'configure' | 'discover' | 'remove'>();
-const disabled = computed(() => props.disabled || !!pending.value);
 const error = ref<SimpleKey>();
 const refreshing=ref(false);
+const toggling = ref<{ id: string; enabled: boolean }>();
+const disabled = computed(() => props.disabled || !!pending.value || refreshing.value || !!toggling.value);
+async function setEnabled(id: string, enabled: boolean) {
+  if (disabled.value || editing.value !== null || removing.value) return;
+  toggling.value = { id, enabled };
+  error.value = undefined;
+  try {
+    const reply = await window.desktop.agent({ type: 'setProviderEnabled', id, enabled });
+    if (reply.info) emit('updated', reply.info);
+    else error.value = reply.error === 'concurrent' ? 'agent.concurrent' : 'agent.saveError';
+  } catch {
+    error.value = 'agent.saveError';
+  } finally {
+    toggling.value = undefined;
+  }
+}
 async function refresh(){
   refreshing.value=true;
   try{
@@ -63,7 +78,10 @@ const providers = computed(() => {
     groups.get(p.provider)!.push(p);
   }
   if (editing.value === '') groups.set('', []);
-  return Array.from(groups, ([id, list]) => ({ id, list, first: list[0] }));
+  return Array.from(groups, ([id, list]) => ({
+    id, list, first: list[0],
+    enabled: toggling.value?.id === id ? toggling.value.enabled : list[0]?.providerEnabled !== false,
+  }));
 });
 const current = computed(() => props.profiles.find(p => p.provider === editing.value));
 const useSaved = computed(() => current.value?.keyed && !key.value && !file.value && !clearKey.value);
@@ -168,6 +186,7 @@ async function submit(action: 'configure' | 'discover' | 'remove') {
     if (code) {
       if (code === 'bad_args') error.value = file.value ? 'agent.keyInvalid' : 'agent.addressInvalid';
       else if (code === 'scope_changed') error.value = 'agent.replaceKey';
+      else if (code === 'not_ready') error.value = 'agent.providerManual';
       else if (code === 'not_found') error.value = 'agent.noModels';
       else if (code === 'limit') error.value = 'agent.providerLimit';
       else if (code === 'sensitive' || code === 'concurrent' || code === 'timeout' || code === 'rate_limited')
@@ -193,26 +212,33 @@ async function submit(action: 'configure' | 'discover' | 'remove') {
         <strong>models.dev</strong>
         <small role="status">{{ refreshing?t('agent.fetching'):catalogStatus?.offline?t('agent.catalogOffline'):
           catalogStatus?.updated?new Date(catalogStatus.updated).toLocaleString():t('agent.autoBudget') }}</small>
-        <LButton data-catalog-refresh icon="reset" icon-only variant="subtle" :disabled="disabled||refreshing"
+        <LButton data-catalog-refresh icon="reset" icon-only variant="subtle" :disabled="disabled"
           :label="t('agent.catalogRefresh')" :title="t('agent.catalogRefresh')" @click="refresh"/>
       </div>
-      <article v-for="{ id, first, list } in providers" :key="id" class="provider" :data-provider="id">
+      <small v-if="error && editing === null && !removing" role="alert">{{ t(error) }}</small>
+      <article v-for="{ id, first, list, enabled } in providers" :key="id" class="provider" :class="{ inactive: !enabled }" :data-provider="id">
         <header>
           <LSelect v-if="!id" data-agent-vendor :label="t('agent.vendor')" :model-value="vendor" :options="vendors"
                    :disabled="disabled" @update:model-value="reset" />
           <template v-else>
             <div class="identity">
-              <strong>{{ vendors.find(v => v.value === first.vendor)?.label }}
-                <i v-if="first.keyed" :aria-label="t('agent.saved')" role="img" />
-              </strong>
-              <small v-if="editing !== id">{{ first.endpoint }}</small>
+              <div class="provider-title">
+                <strong>{{ vendors.find(v => v.value === first.vendor)?.label }}</strong>
+                <small v-if="editing !== id" class="count">{{ t('agent.modelCount', { count: list.length }) }}</small>
+              </div>
+              <small v-if="editing !== id" :title="first.endpoint">{{ first.endpoint }}</small>
             </div>
-            <small v-if="editing !== id" class="count">{{ t('agent.modelCount', { count: list.length }) }}</small>
-            <template v-if="editing !== id && !removing">
+            <div v-if="editing !== id && !removing" class="provider-actions">
+              <div class="provider-state">
+                <small>{{ t(enabled ? 'agent.providerOn' : 'agent.providerOff') }}</small>
+                <LSwitch data-provider-enabled hide-label :model-value="enabled" :disabled="disabled || editing !== null"
+                         :label="t('agent.enableProvider', { endpoint: first.endpoint })" :title="t('agent.providerHint')"
+                         @update:model-value="setEnabled(id, $event)" />
+              </div>
               <LButton data-edit-provider :disabled="disabled || editing !== null" @click="edit(id)">{{ t('agent.editProvider') }}</LButton>
               <LButton data-remove-provider variant="subtle" icon-only icon="trash" :label="t('agent.delete')"
                        :disabled="disabled || editing !== null" @click="removing = id; error = undefined" />
-            </template>
+            </div>
           </template>
         </header>
         <div v-if="removing === id && id" class="confirm">
@@ -250,7 +276,8 @@ async function submit(action: 'configure' | 'discover' | 'remove') {
                       :placeholder="defaults[vendor]" :invalid="error === 'agent.addressInvalid'"
                       @update:model-value="error = undefined; added = undefined" />
             </div>
-            <ModelDirectory ref="directory" v-model="models" :saved="!newAddress&&!key&&!file&&!clearKey?props.profiles.filter(p=>p.provider===id):[]" :vendor="vendor" :endpoint="endpointFor(vendor,address)" :file="file" :disabled="disabled"
+            <ModelDirectory ref="directory" v-model="models" :enabled="enabled" :saved="enabled&&!newAddress&&!key&&!file&&!clearKey?list:[]"
+                            :vendor="vendor" :endpoint="endpointFor(vendor,address)" :file="file" :disabled="disabled"
                             :fetching="pending === 'discover'" @fetch="submit('discover')" @input="error = undefined" />
           </div>
           <footer>
@@ -262,6 +289,7 @@ async function submit(action: 'configure' | 'discover' | 'remove') {
             </LButton>
           </footer>
         </template>
+        <small v-else-if="!enabled">{{ t('agent.providerHidden') }}</small>
         <small v-else class="summary">{{ list.slice(0, 3).map(p => p.name || p.model).join(', ') }}{{ list.length > 3 ? ' …' : '' }}</small>
       </article>
       <LButton v-if="editing === null && !removing" data-add-provider icon="plus" :disabled="disabled" @click="edit('')">
@@ -276,11 +304,18 @@ async function submit(action: 'configure' | 'discover' | 'remove') {
 .catalog-status small{margin-left:auto}
 .providers { display: grid; min-width: 0; gap: 10px; container-type: inline-size; }
 .providers > .l-button { justify-self: start; }
-.provider { min-width: 0; display: grid; gap: 9px; padding: 11px; border: 1px solid var(--l-line-strong); border-radius: 11px; }
+.provider { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; padding: 12px 14px; border: 1px solid var(--l-line-strong); border-radius: 8px; }
+.provider.inactive { background: var(--l-bg); border-color: var(--l-line); }
+.provider-title, .provider-actions, .provider-state { display: flex; align-items: center; gap: 8px; }
+.provider-title { flex-wrap: wrap; row-gap: 3px; }
+.count { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--l-raised); }
+.provider-actions { flex: none; gap: 5px; }
+.provider-state { padding-right: 12px; margin-right: 6px; position: relative; }
+.provider-state::after { content: ''; position: absolute; right: 0; height: 16px; border-right: 1px solid var(--l-line-strong); }
+.provider:not(.inactive) .provider-state small { color: var(--l-accent); }
 header, footer, .key-heading, .key-input, .confirm { display: flex; align-items: center; gap: 8px; min-width: 0; }
 header .l-select { flex: 1; max-width: 310px; }
 .identity { display: grid; flex: 1; min-width: 0; gap: 3px; }
-.identity i { display: inline-block; width: 7px; height: 7px; margin: 0 0 2px 3px; background: var(--l-accent); border-radius: 50%; }
 strong { font-size: 13px; font-weight: 600; }
 small { font-size: 12px; color: var(--l-text-2); line-height: 1.45; }
 .identity small, .summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -298,8 +333,10 @@ footer .l-button { min-width: 65px; }
 @container (max-width: 440px) {
   .provider { padding: 8px; }
   header { flex-wrap: wrap; }
-  .identity { flex-basis: 55%; }
-  .count { display: none; }
+  .identity { flex-basis: 100%; }
+  .provider-actions { flex: 1; }
+  .provider-state { margin-right: auto; padding: 0; }
+  .provider-state::after { display: none; }
   .form { padding: 10px 8px; }
 }
 </style>

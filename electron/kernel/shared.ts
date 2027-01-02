@@ -60,6 +60,7 @@ const fields = {
     handEquipped:'boolean',armorSlot:'text',armorProtection:'integer',nutrition:'integer',saturationModifier:'expression',
   },
   block:{displayName:'text',lightEmission:'integer',lightDampening:'integer',friction:'number',breakTime:'number',breakTicks:'number'},
+  particle:{lifetime:'expression',color:'text'},
   entity:{
     health:'number',maxHealth:'number',movementSpeed:'number',attackDamage:'number',
     collisionWidth:'number',collisionHeight:'number',gravity:'boolean',collision:'boolean',

@@ -82,7 +82,7 @@ const reply = {session,id:word};
 const url = {session,url:text(8192,1)};
 const general = tagged('type',{
   integration:{action:one('status','install','remove','config','command'),client:optional(word),headless:optional(bool)},info:{},selectModel:{id:word},configure:{provider,models:list(model,512)},discover:{provider},remove:{id:word},
-  refreshCatalog:{},probeModel:{id:word,effort},
+  setProviderEnabled:{id:word,enabled:bool},refreshCatalog:{},probeModel:{id:word,effort},
   referenceFolder:{session,action:one('choose','remove')},stopJob:{...reply,thread:word},
   documents:{...reply,list:docs},document:{...reply,document:optional(doc)},uiPreview:{...reply,image},
   threads:{session},openLink:url,loadImage:url,

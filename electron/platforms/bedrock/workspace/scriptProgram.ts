@@ -1,18 +1,19 @@
+import type {JavaVersion} from '../../../application/itemTargets';
 import ts from 'typescript';
-import {allowedMethods,globals,uiImports,scriptMarker,guardTypes} from './scriptApi';
+import {allowedMethods,globals,uiImports,scriptMarker,guardTypes,serverModule} from '../../../application/scriptApi';
 import {parseScript,resolveScript,type ParsedScript} from './scriptSource';
 import {checkEncoding,instruction,type Instruction as NodeCode} from './scriptEncoding';
 import {lowerFlow} from './scriptFlow';
 import {validateBridge} from './scriptValidation';
 
 // Lower the portable JS subset to data. Never execute project source in Electron.
-export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:string)=>never,loader?:string,modules?:ReadonlyMap<string,ReadonlySet<string>>,projectScope?:string,classic?:string){
+export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:string)=>never,loader?:string,modules?:ReadonlyMap<string,ReadonlySet<string>>,projectScope?:string,mc?:JavaVersion,particles?:Set<string>){
   const parsed=typeof source==='string'?parseScript(source,path,fail):source;
   const {file,line}=parsed;
   const bad=(n:ts.Node,reason?:string):never=>fail('portable script L'+line(n)+': '+
     (reason??'unsupported '+ts.SyntaxKind[n.kind]+' '+n.getText(file).split('\n',1)[0].slice(0,68)));
-  const {guards,network}=validateBridge(file,bad,parsed.checker,false,classic);
   const scope=projectScope??scriptMarker(file.text);
+  const {guards,network}=validateBridge(file,bad,parsed.checker,false,mc,scope,particles);
   const exported:string[]=[];
   let count=0;
   let mode='sync';
@@ -45,16 +46,16 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
           if(!modules?.get(local)?.has(id))return bad(b);
           return op('let',b.name.text,op('import',local,id));
         }
-        if(module==='@modlattice/core'){
-          if(network.client||id!=='blockEntities')return bad(b);
+        if(module==='@modlattice/core'&&id==='blockEntities'){
+          if(network.client)return bad(b);
           return op('let',b.name.text,op('id','#blockEntities'));
         }else if(module==='@modlattice/java'){
           if(!scope||scope==='common'||scope==='bedrock')return bad(b,'@modlattice/java requires a Java-only script');
           if(id!==(network.client?'client':'java'))return bad(b);
         }else if(module==='@minecraft/server-ui'){
           if(!uiImports.includes(id))return bad(b);
-        }else if(module==='@minecraft/server'&&guardTypes.has(id))return op('none');
-        else if(module!=='@minecraft/server'||!globals.has(id))
+        }else if(serverModule(module)&&guardTypes.has(id))return op('none');
+        else if(!serverModule(module)||!globals.has(id))
           return fail('portable script L'+line(b)+': unavailable runtime import '+module+'.'+id+' (use import type for types)');
         return op('let',b.name.text,op('id',module==='@modlattice/java'?'#'+id:id));
       }));
@@ -85,8 +86,36 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
       if(!n.body||n.asteriskToken&&async)return bad(n);
       const old=mode,kind=async?'async':n.asteriskToken?'generator':'sync';
       mode=kind;
-      const args=n.parameters.map(p=>ts.isIdentifier(p.name)&&!p.initializer&&!p.dotDotDotToken?p.name.text:bad(p));
-      const body=ts.isBlock(n.body)?code(n.body):op('return',code(n.body));
+      const unpack=n.parameters.some(p=>!ts.isIdentifier(p.name));
+      const bindings:NodeCode[]=[];
+      const args=n.parameters.map((p,i)=>{
+        if(p.dotDotDotToken)return bad(p);
+        if(!unpack&&ts.isIdentifier(p.name))
+          return p.initializer?instruction(line(p),'param',p.name.text,code(p.initializer)):p.name.text;
+        // Bind left to right in the same scope. A later default may reference
+        // an earlier destructured field, and each getter must run only once.
+        const name='#arg'+i;
+        const bind=(id:string,expr:NodeCode,init?:ts.Expression)=>{
+          bindings.push(instruction(line(p),'let',id,expr));
+          if(init)bindings.push(op('if',op('binary','===',op('id',id),op('none')),
+            op('binary','=',op('id',id),code(init)),op('none')));
+        };
+        if(ts.isIdentifier(p.name))bind(p.name.text,op('id',name),p.initializer);
+        else{
+          if(p.initializer)bind(name,op('id',name),p.initializer);
+          const array=ts.isArrayBindingPattern(p.name);
+          p.name.elements.forEach((field,j)=>{
+            if(ts.isOmittedExpression(field))return;
+            if(!ts.isIdentifier(field.name)||field.dotDotDotToken||
+                field.propertyName&&ts.isComputedPropertyName(field.propertyName))return bad(field);
+            const key=array?String(j):field.propertyName?.text??field.name.text;
+            bind(field.name.text,op('get',op('id',name),key),field.initializer);
+          });
+        }
+        return name;
+      });
+      const statements=ts.isBlock(n.body)?code(n.body):op('return',code(n.body));
+      const body=unpack?op('vars',...bindings,statements):statements;
       mode=old;
       const tag=ts.isFunctionDeclaration(n)?'def':'fn';
       return kind==='sync'?op(tag,n.name?.text??'',args,body):op(tag,n.name?.text??'',args,lowerFlow(body,fail),kind);
@@ -105,7 +134,7 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
     }
     if(ts.isStringLiteralLike(n))return op('lit',n.text);
     if(n.kind===ts.SyntaxKind.TrueKeyword||n.kind===ts.SyntaxKind.FalseKeyword)return op('lit',n.kind===ts.SyntaxKind.TrueKeyword);
-    if(n.kind===ts.SyntaxKind.NullKeyword)return op('none');
+    if(n.kind===ts.SyntaxKind.NullKeyword)return op('null');
     if(ts.isObjectLiteralExpression(n))return op('obj',...n.properties.map(p=>{
       if(ts.isShorthandPropertyAssignment(p))return op('pair',p.name.text,code(p.name));
       if(!ts.isPropertyAssignment(p)||ts.isComputedPropertyName(p.name))return bad(p);
@@ -118,11 +147,24 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
     }
     if(ts.isNewExpression(n)||ts.isCallExpression(n)){
       const target=n.expression;
+      if(ts.isCallExpression(n)&&ts.isPropertyAccessExpression(target)&&target.name.text==='test'&&
+          ts.isRegularExpressionLiteral(target.expression)&&n.arguments.length===1){
+        // Bounded literal alternatives only. Do not run arbitrary JS patterns
+        // through a backtracking Java regex engine on the game thread.
+        const match=/^\/(.{1,2048})\/(i?)$/.exec(target.expression.text);
+        const words=match?.[1]?.split('|');
+        if(!words||words.length>64||!words.every(word=>/^\^?[a-zA-Z0-9_ :/-]+\$?$/.test(word)))
+          return bad(n,'Use up to 64 literal alternatives in /word|prefix|end$/.test(text). Optional flag i.');
+        return op('testWords',code(n.arguments[0]!),!!match?.[2],...words.map(w=>match?.[2]?w.toLowerCase():w));
+      }
       const method=ts.isPropertyAccessExpression(target)?target.name.text:
         ts.isElementAccessExpression(target)&&ts.isStringLiteralLike(target.argumentExpression)?target.argumentExpression.text:undefined;
       if(method!==undefined&&!allowedMethods.has(method))return bad(n);
       return op(ts.isOptionalChain(n)?'optionalCall':'call',code(n.expression),...(n.arguments??[]).map(code));
     }
+    if(ts.isSwitchStatement(n))return op('switch',code(n.expression),...n.caseBlock.clauses.map(c=>
+      instruction(line(c),ts.isCaseClause(c)?'case':'default',ts.isCaseClause(c)?code(c.expression):op('none'),
+        op('vars',...c.statements.map(code)))));
     if(ts.isIfStatement(n))return op('if',code(n.expression),code(n.thenStatement),n.elseStatement?code(n.elseStatement):op('none'));
     if(ts.isConditionalExpression(n))return op('if',code(n.condition),code(n.whenTrue),code(n.whenFalse));
     if(ts.isBinaryExpression(n)){
@@ -153,11 +195,12 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
     if(ts.isForStatement(n)||ts.isWhileStatement(n)){
       const loop=ts.isForStatement(n)?n:undefined;
       return op('for',loop?.initializer?code(loop.initializer):op('none'),ts.isWhileStatement(n)?code(n.expression):n.condition?code(n.condition):op('lit',true),
-        loop?.incrementor?code(loop.incrementor):op('none'),code(n.statement));
+        loop?.incrementor?code(loop.incrementor):op('none'),code(n.statement),
+        !!(loop?.initializer&&ts.isVariableDeclarationList(loop.initializer)&&loop.initializer.flags&ts.NodeFlags.Let));
     }
     if(ts.isTryStatement(n)&&n.catchClause&&!n.finallyBlock)return op('try',code(n.tryBlock),n.catchClause.variableDeclaration?.name.getText(file)??'',code(n.catchClause.block));
     if(ts.isReturnStatement(n))return op('return',n.expression?code(n.expression):op('none'));
-    if(ts.isBreakStatement(n)||ts.isContinueStatement(n))return op(ts.isBreakStatement(n)?'break':'continue');
+    if(ts.isBreakStatement(n)||ts.isContinueStatement(n))return n.label?bad(n):op(ts.isBreakStatement(n)?'break':'continue');
     return bad(n);
   }
   const body=code(file);

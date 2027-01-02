@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import {readType,dependencies} from '../language/versions';
-import {javaTypes,coreTypes} from './scriptApi';
+import {javaTypes,coreTypes} from '../../../application/scriptApi';
 import {moduleAddress} from '../../../vfs/scripts';
 
 export const emittedPath=(path:string)=>path.replace(/\.ts$/,'.js');

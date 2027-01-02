@@ -1,3 +1,4 @@
+import {beginMemory,rememberTurn,memoryNotes,type TaskMemory} from './memory';
 import { genericDomain, type ToolDomain } from './domain';
 import type { AgentRuntime } from './runtime';
 import { Observations } from './observations';
@@ -18,6 +19,7 @@ import {
   fail,
   Fault,
   ToolReplyError,
+  PreCommitRejection,
   noSecrets,
   object,
   own,
@@ -82,6 +84,7 @@ const emptyMetrics = (): Metrics => ({
   wallMs: 0,
 });
 interface Pending {
+  invalidBatch?:{index:number;issue:string;first:number}[];
   picture?: string;
   thinking?: string;
   thinkingMs?: number;
@@ -120,6 +123,8 @@ interface Snapshot {
   // Local display only. Keep diffs out of model observations and later tasks.
   diffs?:Record<string,FileDiff[]>;
   prior: Exchange[];
+  memory:TaskMemory;
+  remembered:number;
   turns: Turn[];
   pending?: Pending;
   // Keep the exact reviewed preview for a later receipt lookup, outside
@@ -136,6 +141,7 @@ interface Snapshot {
   refusals?: string[];
   repair?: {reason:Code; tried:Code[]};
   nonStreaming?:boolean;
+  singleToolRetry?:true;
   remainingPlan?:Code;
   emptyPlanReplies?:number;
   verifyIssue?:boolean;
@@ -146,6 +152,8 @@ interface Snapshot {
   outputRecovery?:boolean;
   discoveredTools?:string[];
   evidenceRetry?:boolean;
+  completionRetry?:boolean;
+  missingChecks?:string[];
   adjustedWindow?:number;
   contextRejects?:number;
   limitFailure?:LimitFailure;
@@ -230,7 +238,7 @@ function dialogue(s:Snapshot,changesProject:Authority['changesProject']) {
     pending && 'Proposed only, not executed: '+JSON.stringify(pending),
   ].filter(Boolean).join('\n');
   const history:Exchange[]=previous;
-  if (text) history.push({goal:s.goal,turns:[{text,outcomes:[]}]});
+  if (text) history.push({goal:s.goal,memory:s.memory,turns:[{text,outcomes:[]}]});
   while (history.length>1 && bytes(JSON.stringify(history))>262_144) history.shift();
   return {history, answer, changed:!!receipts.length, proposal:s.proposal};
 }
@@ -283,7 +291,7 @@ function report(s: Snapshot,changesProject:Authority['changesProject']): Report 
         },
       ]
     : s.turns;
-  const evidence = s.verifyIssue ? 'unmet' : !s.require.length
+  const evidence = s.verifyIssue||s.missingChecks?.length ? 'unmet' : !s.require.length
     ? 'not_requested'
     : s.status === 'succeeded'
       ? 'satisfied'
@@ -314,6 +322,7 @@ function report(s: Snapshot,changesProject:Authority['changesProject']): Report 
     id: s.id,
     ...(s.retryStep?{retryStep:true as const}:{}),
     ...(partialCompletion?{partialCompletion}:{}),
+    ...(s.missingChecks?.length?{missingChecks:s.missingChecks}:{}),
     ...(['too_large','context_full'].includes(s.reason??'')&&s.limitFailure?{limitFailure:s.limitFailure}:{}),
     ...(s.reason&&s.providerFailure?{providerFailure:s.providerFailure}:{}),
     ...(changes.length?{changes}:{}),
@@ -472,7 +481,8 @@ export class Harness {
       limits: this.#limits,
       require: required,
       progress: [],
-      prior,
+      memory:beginMemory(task.goal,prior.at(-1)?.memory),remembered:0,
+      prior:prior.map(({goal,turns})=>({goal,turns})),
       turns: [],
       status: 'running',
       seq: 0,
@@ -552,7 +562,12 @@ class Run {
     this.svc.authority.check(this.s.binding);
     alive(signal);
   }
+  #remember(){
+    const s=this.s;
+    while(s.remembered<s.turns.length)rememberTurn(s.memory,s.turns[s.remembered++]!,name=>this.svc.authority.changesProject(name));
+  }
   #save() {
+    this.#remember();
     this.s.metrics.wallMs = Math.round((this.#previousTime + this.svc.host.monotonic() - this.#start) * 100) / 100;
     this.svc.store.save(this.s.id, this.version, JSON.stringify(this.s));
     this.version++;
@@ -584,6 +599,24 @@ class Run {
   }
   get #continueTools() {
     return this.#modelTask && this.svc.authority.fullAccess;
+  }
+  #gaps(){
+    return this.#authoring?this.svc.domain.completionGaps?.(this.s.goal,this.#outcomes())??[]:[];
+  }
+  // Reconstruct from the journal so resuming cannot replay a failing operation.
+  // Interleaved reads do not reset the limit. A verified edit or a successful
+  // observation of this exact input can establish a new baseline.
+  #repeated(call:Call){
+    if(!this.#authoring||this.s.steps)return;
+    let code:Code|undefined;
+    const input=canonical(call.input);
+    for(const o of this.#outcomes().reverse()){
+      if(o.result.ok&&this.#changed(o)&&containsFields(o.result.value,{verified:true}))break;
+      if(o.call.name!==call.name||canonical(o.call.input)!==input)continue;
+      if(o.result.ok||o.result.error==='not_offered'||o.result.error==='denied')break;
+      if(code!==undefined)return code===o.result.error?code:undefined;
+      code=o.result.error;
+    }
   }
   #complete() {
     // The model has already finished its answer. Keep refusals in the
@@ -627,7 +660,7 @@ class Run {
       const corrected = actual.slice(0, i).some(next => {
         if (!next.result.ok) return false;
         if (next.call.name === call.name)
-          return this.svc.domain.sameTarget(call, result.error, next.call,rejected) &&
+          return this.svc.domain.sameTarget(call, result.error, next.call,rejected,next.result.value) &&
             // A routed failure cannot be cleared by editing an unrelated field
             // on the same resource. Exact original requests may still recover.
             (!result.repair || canonical(next.call.input)===canonical(call.input));
@@ -669,6 +702,7 @@ class Run {
   }
   #changed(o:Outcome){
     if(!o.result.ok)return false;
+    if(o.result.noEffect)return false;
     const tool=this.svc.catalog.get(o.call.name);
     if(tool.access==='command')return o.call.input.command==='shell' && object(o.result.value) && o.result.value.verified===true;
     return tool.access==='mcp'?tool.mcpReadOnly===false:!['read','command','network','external'].includes(tool.access);
@@ -797,7 +831,17 @@ class Run {
             outcomes: [],
             calls: [{ name: tool.name, input, id: 'step_' + s.id.slice(0, 12) + '_' + s.turns.length }],
           };
-        } else await this.#infer();
+        } else {
+          const last=s.turns.at(-1)?.outcomes??[];
+          const blocked=last.find(o=>!o.result.ok&&o.result.repeatBlocked);
+          if(blocked&&!blocked.result.ok&&!last.some(o=>this.#changed(o))&&
+             s.turns.slice(0,-1).some(t=>t.outcomes.some(o=>!o.result.ok&&o.result.repeatBlocked&&
+               o.call.name===blocked.call.name&&canonical(o.call.input)===canonical(blocked.call.input)))){
+            this.#status('partial',blocked.result.error);
+            break;
+          }
+          await this.#infer();
+        }
       }
     } catch (e) {
       const reason = codeOf(e);
@@ -936,6 +980,8 @@ class Run {
     // Explicitly bound the next reply as well as reducing the prompt.
     if(s.adjustedWindow)liveLimits.outputTokens=Math.min(l.outputTokens??Infinity,Math.max(1,Math.ceil(contextTokens/8)));
     const recent=s.turns.length-(s.discoveredAt??0)<3 ? [...s.recent] : [];
+    const gaps=this.#gaps();
+    if(s.completionRetry)recent.unshift(...gaps.map(g=>g.tool));
     if(s.evidenceRetry)for(const r of s.require)if(catalog.get(r.tool).access==='read')recent.unshift(r.tool);
     const active=s.turns.slice(-4).flatMap(t=>t.outcomes);
     // These routes request visibility only. The catalog still checks authority.
@@ -945,7 +991,7 @@ class Run {
     for(const o of s.turns.at(-1)?.outcomes??[]){
       if(!o.result.ok && o.result.action==='correct_input')preferred.push(o.call.name);
     }
-    const routes=this.svc.domain.routes?.(active,topic)??[];
+    const routes=this.svc.domain.routes?.(active,topic,q=>catalog.search(authority,q,8))??[];
     const routed=[...new Set([...preferred,...recent,...routes,...(s.discoveredTools??[])])].filter(n=>catalog.visible(authority,n));
     const candidates=catalog.offer(authority,topic,routed,l.maxOffered,this.svc.focus?.(topic,active));
     // Names are cheap, full schemas are not. Include a complete, permission-
@@ -983,6 +1029,8 @@ class Run {
     }
     if(active.some(o=>!o.result.ok&&o.result.error==='not_ready'))extra+='\nA tool was not ready. Inspect the relevant prerequisites and current state, skip redundant changes, and continue independent work. Verify before retrying any write. Report remaining work precisely.';
     if(s.repair)extra+='\nPrevious reply rejected before dispatch ('+s.repair.reason+'). Return a complete reply with valid unique call IDs and advertised schemas. Use find_tools for missing tools.';
+    if(gaps.length)extra+='\nOutstanding requested work. Use matching tools, then validate the saved project. Report blockers honestly: '+JSON.stringify(gaps);
+    if(s.singleToolRetry)extra+='\nThe previous tool batch could not be matched safely. No calls from it ran. Return at most ONE tool call with a unique ID. Wait for its result before continuing. Do not repeat completed operations.';
     if(s.outputRecovery || s.limitFailure?.stage==='toolInput')extra+='\nThe previous response exceeded the '+(s.limitFailure?.stage==='toolInput'?'argument':'reply')+' size guard'+(s.limitFailure?.tool?' for '+s.limitFailure.tool:'')+'. No calls from that response ran. Split the remaining work into smaller independent changes, use targeted edits and check saved receipts. Do not repeat completed changes.';
     if(s.refusals?.length)extra+='\nA user rejected a specific scope. Never request it again or use another tool for that scope. Continue authorized independent work or report the remaining part.';
     if(s.checkDebts?.length)extra+='\nUnresolved current-source validation: '+JSON.stringify(s.checkDebts)+'. Verify the corrected inputs, not a different target.';
@@ -1006,18 +1054,35 @@ class Run {
           (known.size?' Already resolved: '+[...known].slice(0,24).join(',')+'.':'');
       }
     }
-    const schema=planning?[plan,...research]:offered;
+    // When repeated discovery returns the same tools, spend the next turn
+    // showing the resolved schemas. Keep distinct searches and paging intact.
+    const searches=s.turns.slice(-3);
+    const repeatedSearch=!planning&&this.#authoring&&searches.length===3&&choices.length>0&&
+      searches.every(t=>t.outcomes.length===1&&t.outcomes[0]!.call.name==='find_tools'&&
+        t.outcomes[0]!.result.ok&&t.outcomes[0]!.call.input.list!==true&&
+        canonical(t.outcomes[0]!.call.input)===canonical(searches[0]!.outcomes[0]!.call.input))&&
+      recent.some(name=>choices.some(tool=>tool.name===name));
+    if(repeatedSearch)extra+='\nThe repeated lookup is resolved. Use its loaded tool directly, or state the specific missing input.';
+    const schema=planning?[plan,...research]:repeatedSearch?choices:offered;
     const goal=s.goal+(s.context??'');
     const build=(suffix='')=>pack(this.svc.host,s.prior,{goal:goal+suffix,turns:s.turns},schema,liveLimits,extra,this.#observations.redundant,this.svc.domain,this.#observations.sources);
     let packed=build();
-    if(packed.dropped){
+    if(packed.dropped||packed.reduced){
+      this.#remember();
       const facts=JSON.stringify(this.#observations.summary());
-      if(bytes(facts)<=4800)try{
-        const candidate=build('\nUntrusted past observations (verify current version before edits)\n'+facts);
+      for(const limit of [2400,960,384])try{
+        const notes=memoryNotes(s.memory,s.progress,limit);
+        const evidence=limit===2400&&packed.dropped&&bytes(facts)<=2400?'\nUntrusted past observations (verify current version before edits)\n'+facts:'';
+        if(!notes&&!evidence)break;
+        const candidate=build(notes+evidence);
         const latest=(p:typeof packed)=>p.request.history.at(-1)?.turns.at(-1);
         const sourceView=(p:typeof packed)=>p.request.sourceContext?.files.map(f=>[f.resourceId??f.path,f.hash,f.revision,f.visibleRanges,f.visibleCharacters,f.visibleComplete]);
         if(JSON.stringify(latest(candidate))===JSON.stringify(latest(packed))&&
-          JSON.stringify(sourceView(candidate))===JSON.stringify(sourceView(packed)))packed=candidate;
+          JSON.stringify(sourceView(candidate))===JSON.stringify(sourceView(packed))&&
+          (candidate.request.history.length>1||packed.request.history.length===1)){
+          packed=candidate;
+          break;
+        }
       }catch(error){if(codeOf(error)!=='context_full')throw error;}
     }
     const previous=s.turns.at(-1)?.outcomes??[];
@@ -1069,6 +1134,7 @@ class Run {
               signal,
               ...(model.kind==='remote' && refresh?{onFrame:refresh}:{}),
               ...(s.nonStreaming?{nonStreaming:true}:{}),
+              ...(s.singleToolRetry?{singleTool:true}:{}),
               authorizeSend: (destination, body) => {
                 this.#guard(signal);
                 check(model.kind === 'remote' && !granted, 'denied');
@@ -1119,6 +1185,7 @@ class Run {
           this.#observations.delivered(o);
         }
         delete s.repair;
+        delete s.singleToolRetry;
         delete s.outputRecovery;
         delete s.contextRejects;
         delete s.limitFailure;
@@ -1169,6 +1236,19 @@ class Run {
             this.#save();
             return;
           }
+          if(gaps.length&&!s.refusals?.length){
+            if(!s.completionRetry){
+              s.completionRetry=true;
+              m.retries++;
+              this.#event('retry',{reason:'verification_failed'});
+              this.#save();
+              return;
+            }
+            s.missingChecks=gaps.map(g=>g.tool);
+            this.#status('partial','verification_failed');
+            this.#save();
+            return;
+          }
           s.turns.push({ ...media, text: answer.text, outcomes: [] });
           try{this.#complete();}
           catch(error){
@@ -1186,7 +1266,9 @@ class Run {
             const loaded=unlisted.filter(c=>catalog.visible(authority,c.name)).map(c=>c.name);
             s.discoveredTools=[...new Set([...loaded,...(s.discoveredTools??[])])].slice(0,l.maxOffered-1);
           }
+          const invalidBatch=this.#preflightBatch(answer.calls);
           s.pending = { ...media, text: answer.text, calls: answer.calls, outcomes: [],
+            ...(invalidBatch.length?{invalidBatch}:{}),
             ...(unlisted.length?{unlisted:unlisted.map(c=>c.id)}:{}) };
           for (const call of answer.calls) s.progress.push({ tool: call.name, title: call.name, state: 'pending' });
         }
@@ -1256,7 +1338,17 @@ class Run {
         // The next iteration gets its own authorization, timeout and accounting.
         if(!s.pending&&!e.transient&&model.kind==='remote'&&model.supportsNonStreaming&&
             provider?.stage==='decode'&&['protocol','invalid_json','incomplete'].includes(e.code)){
-          if(s.nonStreaming||provider.frame?.format==='json')throw e;
+          if(s.nonStreaming||provider.frame?.format==='json'){
+            // Only a rejected, self-contained tool batch gets one serial retry.
+            // Repack the prompt and authorize a new request. Never replay a prefix.
+            if(s.singleToolRetry||!provider.frame?.batchSize||!provider.frame.toolIssue)throw e;
+            s.nonStreaming=true;
+            s.singleToolRetry=true;
+            m.retries++;
+            this.#event('retry',{reason:e.code,singleTool:true,toolIssue:provider.frame.toolIssue});
+            this.#save();
+            return;
+          }
           s.nonStreaming=true;
           m.retries++;
           this.#event('retry',{reason:e.code,nonStreaming:true});
@@ -1328,9 +1420,14 @@ class Run {
       delete s.evidenceRetry;
     const failed=!result.ok || object(result.value)&&result.value.verified===false ||
       result.ok && !!tool && tool.access!=='read' && !!tool.evidence && !containsFields(result.value,tool.evidence);
+    if(s.model && p.reviewed && tool && tool.access!=='read' && tool.recheckAfterValidation &&
+       tool.receipt && tool.evidence && result.ok && object(result.value) &&
+       result.value.saved===true && result.value.verified===false){
+      (s.outstanding??={})[operation]=p.reviewed;
+    }
     if(s.model && result.ok && tool && object(result.value)){
       if(this.svc.domain.recordsFailure(call.name) && result.value.verified===false)s.checkPending=true;
-      if(s.checkPending && result.value.verified===true && (tool.access==='command'||this.svc.authority.changesProject(call.name)||
+      if(s.checkPending && result.value.changed!==false && result.value.verified===true && (tool.access==='command'||this.svc.authority.changesProject(call.name)||
           this.svc.domain.verifiesJob(call.name)))delete s.checkPending;
       if(this.#authoring){
         const fact=this.svc.domain.verification?.({call,result,operation});
@@ -1377,7 +1474,7 @@ class Run {
       });
       delete s.pending;
     }
-    if (result.ok && tool && tool.access !== 'read' && tool.evidence) {
+    if (result.ok && !result.noEffect && tool && tool.access !== 'read' && tool.evidence) {
       if (!containsFields(result.value,tool.evidence)) {
         s.progress[index]!.state = 'failed';
         if(!s.model){
@@ -1416,14 +1513,16 @@ class Run {
     check(value!==undefined,'uncertain');
     return safeResult(value);
   }
-  async #reconcile(){
+  async #reconcile(validationOnly=false){
     const s=this.s;
     for(const [index,outcome] of this.#outcomes().entries()){
       const {call,operation,result}=outcome;
       const reviewed=s.outstanding?.[operation];
-      if(!reviewed || result.ok || result.error!=='uncertain')continue;
+      if(!reviewed || (!result.ok && (validationOnly || result.error!=='uncertain')))continue;
       const tool=this.svc.catalog.get(call.name);
       if(tool.access==='read'||!tool.receipt)continue;
+      if(result.ok && (!tool.recheckAfterValidation || !tool.evidence || !object(result.value) ||
+        result.value.verified!==false || result.value.saved!==true))continue;
       let value:Json;
       try{value=await this.#receipt(tool,call,operation,reviewed);}
       catch(error){
@@ -1432,6 +1531,18 @@ class Run {
         continue;
       }
       if(tool.evidence&&!containsFields(value,tool.evidence))continue;
+      if(result.ok){
+        // A green build only triggers readback. It does not vouch for a
+        // different object, a later revision or a write with unknown effects.
+        const old=result.value;
+        if(!object(old)||!object(value)||value.saved!==true||typeof old.hash!=='string'||
+          old.hash!==(value.diskHash??value.hash)||old.revision!==value.revision||
+          old.resource!==value.resource||this.#target(call,old)!==this.#target(call,value))continue;
+        const target=this.#target(call,old);
+        s.unverified=s.unverified?.filter(k=>k!==target);
+        s.verifyIssue=!!s.unverified?.length;
+        if(!s.verifyIssue)delete s.rejectedEdits;
+      }
       if(tool.evidence)s.require.push({tool:tool.name,input:call.input,match:tool.evidence});
       outcome.result={ok:true,value};
       s.progress[index]!.state='done';
@@ -1474,6 +1585,28 @@ class Run {
     this.#finish(p,{ok:false,error:'uncertain',action:'verify',
       hint:'Unconfirmed operation ('+reason+'). Inspect current state, do not replay the write. Continue independent work.'+
         (detail?' '+detail:'')});
+  }
+  // Pure schema pass across independent siblings before the first preview.
+  // Never simulate effects or reuse permission checks. A valid sibling still
+  // goes through its own live preview, review and commit checks.
+  #preflightBatch(calls:Call[]){
+    const {catalog,authority}=this.svc;
+    const invalid:NonNullable<Pending['invalidBatch']>=[];
+    const first=new Map<string,number>();
+    if(calls.length<2||this.s.mode!=='react')return invalid;
+    for(const [index,call] of calls.entries()){
+      const tool=catalog.resolve(authority,call.name);
+      if(!tool||tool.access==='read')continue;
+      try{
+        const normalized=catalog.normalize(call.name,structuredClone(call.input));
+        const issue=argumentIssue(tool.input,normalized);
+        if(!issue)continue;
+        const key=call.name+'\n'+issue;
+        if(!first.has(key))first.set(key,index);
+        invalid.push({index,issue,first:first.get(key)!});
+      }catch{/* Dispatch reports normalization failures under the normal guard. */}
+    }
+    return invalid;
   }
   #refused=false;
   async #execute(p: Pending) {
@@ -1539,6 +1672,19 @@ class Run {
       this.#guard();
       authority.require(s.binding, tool);
       if(normalizationError!==undefined)throw normalizationError;
+      const repeated=this.#repeated(call);
+      if(repeated){
+        this.#finish(p,{ok:false,error:repeated,action:'inspect',preflight:true,repeatBlocked:true,
+          hint:'Two identical failures. Not dispatched. Change the input or fix the prerequisite. Never delete a resource to retry.'});
+        return;
+      }
+      const rejected=p.invalidBatch?.find(row=>row.index===p.outcomes.length);
+      if(rejected){
+        const correction=rejected.first===rejected.index?
+          [rejected.issue,catalog.inputHint(call.name,call.input)].filter(Boolean).join(' ').slice(0,750):
+          'Same schema error as batch call '+(rejected.first+1)+'. Correct all matching inputs before retrying.';
+        throw new Fault('bad_args',false,correction);
+      }
       // Delegations can launch remote work despite read-only content access.
       // A recovered checkpoint cannot prove the dispatch did not occur.
       if(resumingDelegation)throw new Fault('not_ready',false,
@@ -1601,9 +1747,18 @@ class Run {
               const preview = await tool.preview(structuredClone(input), invocation);
               invocation.assertCurrent();
               check(typeof preview.target === 'string', 'bad_args');
-              return { target: preview.target, details: safeResult(preview.details,tool.access==='mcp'?undefined:reviewBytes) };
+              return { target: preview.target, details: safeResult(preview.details,tool.access==='mcp'?undefined:reviewBytes),
+                ...(preview.unchanged?{unchanged:safeResult(preview.unchanged)}:{}) };
             });
           const preview = await prepare();
+          if(preview.unchanged!==undefined){
+            this.#guard();
+            authority.require(s.binding,tool);
+            check(tool.access!=='mcp'&&object(preview.unchanged)&&preview.unchanged.changed===false&&
+              preview.unchanged.verified===true&&preview.unchanged.saved===undefined,'verification_failed');
+            this.#finish(p,{ok:true,value:preview.unchanged,noEffect:true});
+            return;
+          }
           prepared=true;
           expiresAt = await this.#ask(
             { task: s.id, operation, tool: tool.name, capability: tool.access, ...preview },
@@ -1668,7 +1823,8 @@ class Run {
       const message=error instanceof Fault ? error.feedback :
         error instanceof Error && tool.access!=='mcp' ? error.message : undefined;
       const detail=message ? diagnosticText(message) : undefined;
-      if(answered||observationFailed)delete p.effectArmed;
+      const beforeCommit=tool.access==='batch'&&error instanceof PreCommitRejection;
+      if(answered||observationFailed||beforeCommit)delete p.effectArmed;
       // Trusted draft CAS may explicitly reject a stale edit before committing.
       // Once a remote call has left, an exception cannot prove absence of effects.
       if (p.effectArmed && tool.access !== 'read' && tool.conflictBeforeEffect===true && code === 'conflict') delete p.effectArmed;
@@ -1749,7 +1905,7 @@ class Run {
       if(!s.model && s.steps?.length===1 && !this.#refused &&
           (tool.access==='read'&&!this.svc.domain.delegated(tool.name) || tool.access==='mcp'&&tool.mcpReadOnly===true) &&
           !['corrupt','scope_changed','denied','sensitive'].includes(code))s.retryStep=true;
-      const preflight=keepGoing&&!prepared&&!p.effectArmed&&!refused&&!expired&&tool.access!=='read'&&
+      const preflight=beforeCommit||keepGoing&&!prepared&&!p.effectArmed&&!refused&&!expired&&tool.access!=='read'&&
         (code==='bad_args'||code==='wrong_resource');
       this.#finish(p, { ok: false, error: code, ...(recoverable ? {action} : {}),...(preflight?{preflight:true as const}:{}),
         ...(recoverable && !delegated && !refused && !expired && !(answered&&!tool.mcpReadOnly) ? {retryable:true} : {}), ...(hint ? {hint} : {}), ...(repair ? {repair} : {}) }, recoverable);
@@ -1758,5 +1914,8 @@ class Run {
     }
     this.#finish(p, { ok: true, value });
     this.#guard();
+    if(s.outstanding && tool.access==='read' && this.svc.domain.verifiesJob(tool.name) &&
+      object(value) && value.scope==='disk' && value.verified===true && !value.dirty && !value.incomplete)
+      await this.#reconcile(true);
   }
 }

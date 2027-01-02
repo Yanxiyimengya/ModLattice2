@@ -12,7 +12,7 @@ import { projectType } from '../projectTypes';
 import { scan, sourceKind } from '../references/scan';
 import { textureDefaults } from '../../../texture';
 import { ensure, extensionPath, isObject, projectPath, textOf } from '../schema';
-import { encode, rows, type Index } from './codec';
+import { registryOf, encode, rows, type Index } from './codec';
 import { bind } from './graph';
 import { addRecord, fileEdit, removeRecords } from './merge';
 import { texture } from './images';
@@ -192,7 +192,8 @@ export function decode(tree: Tree, info: ProjectInfo, base?: ProjectSnapshot,
   touched?: ReadonlySet<string>, visible?: ReadonlyMap<string, Uint8Array>, common?:readonly string[],creationScope:'common'|'java'='common',
   artwork?:import('../../../artwork/workspace').ArtworkUpdate): ProjectEdit[] {
   const index = base ? rows(base) : undefined;
-  const members = membership(tree, info, index?.layout);
+  const managed=index?.layout.generatedPacks??info.generatedPacks;
+  const members=managed&&index?index.layout.members:membership(tree,info,index?.layout);
   const byPath = index?.files;
   const prior = new Map<string, Row>();
   const docs = new Map<string, Document>();
@@ -251,8 +252,8 @@ export function decode(tree: Tree, info: ProjectInfo, base?: ProjectSnapshot,
   };
   const localization=decodeLocalization(docs,members,projectId,base,index,touched,visible);
   const layout: Layout = {
-    ...index?.layout, layout: 'workspace', version: 1, type: projectType(type) ?? 'native', members,
-    directories: [...tree.directories], files: [], owners: [...docs.values()].map(doc => doc.record.id).sort(),
+    ...index?.layout, ...(managed&&{generatedPacks:true}), layout: 'workspace', version: 1, type: projectType(type) ?? 'native', members:managed?members.filter(m=>!m.root):members,
+    directories: tree.directories.filter(dir=>!managed||!/^([BR]P)(\/|$)/.test(dir)), files: [], owners: [...docs.values()].map(doc => doc.record.id).sort(),
     localization:localization.native,
     defaults: index?.layout.defaults ?? {
       kind: info.kind, type: info.type, ...(info.namespace ? { namespace: true } : {}),
@@ -334,6 +335,14 @@ export function decode(tree: Tree, info: ProjectInfo, base?: ProjectSnapshot,
     }
     for (const row of records) retained.add(row.id);
     if (links.length) doc.file.links = links;
+    const registry=managed?registryOf(doc):undefined;
+    if(registry){
+      record.name=registry.kind;
+      addRecord(edits,base,record,doc.asset,previous);
+      for(const child of doc.children)addRecord(edits,base,child,doc.asset,previous);
+      edits.push({path:extensionPath(record.id),value:{version:1,registry}});
+      continue;
+    }
     const file = encode(doc);
     if (file.codec === 'source' && preserved) file.asset = preserved;
     else if (file.codec === 'source') {

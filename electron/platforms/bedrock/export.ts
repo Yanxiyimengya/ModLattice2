@@ -6,7 +6,8 @@ import { read as readValue } from '../../serialization/values';
 import { isController, isMotion } from './compatibility/resources';
 import { EditorError, failure, diagnostic, msg } from '../../i18n';
 import { projectType } from './projectTypes';
-import { createHash } from 'node:crypto';
+import {generatedUUID,scriptUUID} from './identity';
+export {scriptUUID} from './identity';
 import { zip } from 'fflate';
 import type { ProjectInfo } from '../../api';
 import { iconKey, object, patch, strictJson, documentJson, targetContext, versionNumber } from './bedrock';
@@ -39,17 +40,6 @@ import { addonIcon } from './export/packIcon';
 import {stockFormat,stockIcon,stockItem} from './items/overrides';
 import { digest, projectFile, readBytes, resources, visibleName } from '../../files';
 import { emitImports } from '../../vfs/scripts';
-
-// A generated script module has no source UUID to reuse. Give each pack a
-// stable, namespaced UUID without changing an existing manifest or module.
-export const scriptUUID=(pack:string)=>generatedUUID('script',pack);
-function generatedUUID(kind:string,pack:string) {
-  const b = createHash('sha256').update('modlattice/'+kind+'/' + pack).digest();
-  b[6] = (b[6] & 15) | 0x80;
-  b[8] = (b[8] & 63) | 0x80;
-  const hex = b.subarray(0,16).toString('hex');
-  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
-}
 
 async function compile(source: string, file: string) {
   const ts = await import('typescript');

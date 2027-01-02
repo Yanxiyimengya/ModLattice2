@@ -162,8 +162,14 @@ test('current common project saves typed script and item, exporting all four tar
   }
 })
 test('creating UI scripts pins native dependencies only for native targets and rolls back invalid SDK imports',async t=>{
-  const {api,id}=await fixture(t,'common')
-  const manifest=async()=>JSON.parse((await api.readDocument(id,'BP/manifest.json')).content).dependencies
+  const {api,id,root,folder,snapshot}=await fixture(t,'common')
+  const manifest=async()=>{
+    const store=await openProject(root)
+    const result=await bedrockWorkspace(store,folder).build()
+    return json(result.files.get('BP/manifest.json')).dependencies
+  }
+  assert.equal([...(await snapshot()).content.values()].some(r=>r.kind==='pack'),false)
+  await assert.rejects(api.readDocument(id,'BP/manifest.json'))
   const uiCount=async()=>((await manifest())??[]).filter(d=>d.module_name==='@minecraft/server-ui').length
   const source=`import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";

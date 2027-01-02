@@ -56,6 +56,12 @@ export function properties(row: PropertyInput, projectId: string) {
     }
     return;
   }
+  if(owner.kind==='particle'){
+    const root=['particle_effect','components'];
+    map(owner,[...root,'minecraft:particle_lifetime_expression','max_lifetime'],sharedField('particle','lifetime'));
+    const color=[...root,'minecraft:particle_appearance_tinting','color'];
+    if(typeof read(row.data,color)==='string')map(owner,color,sharedField('particle','color'));
+  }
   if (isObject(row.data)) for (const root of Object.keys(row.data)) {
     // Add-on metadata and other tools can use the same names as component roots.
     if (root !== 'minecraft:' + owner.kind || !['item', 'entity', 'block'].includes(owner.kind)) continue;

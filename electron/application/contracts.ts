@@ -23,6 +23,7 @@ export interface ProjectSettings {
 }
 
 export interface ProjectInfo extends ProjectSettings {
+  generatedPacks?:boolean;
   path: string;
   metadataHash: string | null;
   metadataError?: Text;

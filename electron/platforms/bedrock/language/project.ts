@@ -1,3 +1,5 @@
+import {scriptPreview} from '../workspace/declarations';
+import {contentVersion} from '../compatibility/target';
 import path from 'node:path';
 import previewKnowledge from './mct/knowledge/data/bedrock-knowledge.preview.json';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -58,7 +60,7 @@ export class LanguageProject {
   private fullValidationPending = true;
   private diagnosed = new Map<string, string>();
   constructor(readonly root: string, private config: Config, private publish: Publisher,
-    private warning: (s: string) => void, private readonly view = root) {}
+    private warning: (s: string) => void, private readonly view = root,private readonly generatedPacks=false) {}
   get count() { return this.docs.size; }
   getVersion(file: string) { return this.open.get(file); }
   private identify(input: string) {
@@ -122,7 +124,12 @@ export class LanguageProject {
     await this.rebuild();
   }
   private async rebuild() {
-    await this.index.build([this.root]);
+    const minEngineVersion=contentVersion(this.config.target);
+    const packs=this.generatedPacks?[
+      {root:this.root+'/BP',type:'behavior' as const,minEngineVersion,hasScripts:true},
+      {root:this.root+'/RP',type:'resource' as const,minEngineVersion}
+    ]:undefined;
+    await this.index.build([this.root],{packs});
     this.bedrock = new Bedrock(this.index, this.assets, this.config);
     this.bedrock.mct.documentTextProvider = file => this.docs.get(file)?.getText();
     this.bedrock.mct.isPathWithin = async (_, file) => this.docs.has(file);
@@ -149,7 +156,10 @@ export class LanguageProject {
     let program = this.programs.get(root);
     if (!program) {
       const files = new Map([...this.docs].filter(([f]) => scriptPattern.test(f) && this.pack(f) === root));
-      const types = dependencies(this.docs.get(root + '/manifest.json')?.getText() ?? '{}', this.config,
+      const declarations=this.generatedPacks?scriptPreview({name:'editor',version:this.config.target},
+        new Map([...files].map(([name,doc])=>[name.slice(root.length+1),doc.getText()]))):
+        this.docs.get(root+'/manifest.json')?.getText()??'{}';
+      const types = dependencies(declarations, this.config,
         files.has(root+'/scripts/main.ts') || files.has(root+'/scripts/main.js'));
       program = new Scripts(root, types, files,this.scopes);
       this.programs.set(root, program);

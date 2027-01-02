@@ -92,18 +92,18 @@ const definitions = (entry:Entry) => [entry.id,...entry.nativeIds ?? [],...entry
 export function projectSummary(project:ProjectSession,catalog:LibraryCatalog,creation?:CreationPolicy,packOffset=0) {
   const info=project.project;
   const counts:Dict={};
-  for (const entry of catalog.objects) if (visiblePath(entry.path)) counts[entry.kind]=Number(counts[entry.kind]??0)+1;
+  for (const entry of catalog.objects) if ((!info.generatedPacks||entry.virtualPath)&&visiblePath(entry.path)) counts[entry.kind]=Number(counts[entry.kind]??0)+1;
   const packs=catalog.roots.world?page(catalog.worldPacks??[],packOffset,p=>({id:p.id,role:p.role,
     version:p.version?.slice(0,72)??null,partner:p.partner??null})):undefined;
   return { name:info.name, namespace:info.namespace ?? null,
-    ...platformSummary(info.defaultScope??'bedrock',info,creation,{
+    ...platformSummary(info.defaultScope??'bedrock',info,creation,info.generatedPacks?{}:{
       indexedEngine:catalog.behaviorEngine??null,
       ...(catalog.indexedScript?{indexedScript:{...catalog.indexedScript,...(catalog.indexedScript.entry &&
         !safePath(catalog.indexedScript.entry)?{entry:null}:{})}}:{}),
     }),
-    visibleFiles:catalog.entries ? totals(catalog.entries.filter(e=>!e.folder && visiblePath(e.path)).map(e=>e.path)) : null,
+    visibleFiles:catalog.entries ? totals(catalog.entries.filter(e=>!e.folder && (!info.generatedPacks||!!e.virtualPath) && visiblePath(e.path)).map(e=>e.path)) : null,
     format:'modlattice',virtualFolders:catalog.tree?.folders.length??0,counts,
-    capabilities:{behavior:catalog.roots.bp!==undefined,resources:catalog.roots.rp!==undefined,world:!!catalog.roots.world},
+    capabilities:info.generatedPacks?{automaticRegistration:true} as Dict:{behavior:catalog.roots.bp!==undefined,resources:catalog.roots.rp!==undefined,world:!!catalog.roots.world},
     ...(packs?{worldPacks:packs.items,worldPackCount:packs.count,nextPack:packs.next}:{}) };
 }
 
@@ -136,9 +136,9 @@ export class ProjectFiles {
   ) {}
   private async texts(snapshot: Json | undefined, task?:string) {
     const view = await this.state();
-    const files = [...view.allowed].filter(visiblePath).sort();
-    const paths=files.filter(projectText);
     const addresses=library(view.source);
+    const files=[...view.allowed].filter(p=>visiblePath(p)&&(!this.project.project.generatedPacks||addresses?.address(p))).sort();
+    const paths=files.filter(projectText);
     this.current();
     const {stamp}=view;
     check(snapshot===undefined || snapshot===stamp,'conflict');
@@ -512,7 +512,7 @@ export class ProjectFiles {
     };
     const range = { offset: int(0, textLimit), query: str(128) };
     const paging = {offset:int(0,30000),snapshot:str(24)};
-    const layout={layout:choice('library','native')};
+    const layout={...(!this.project.project.generatedPacks&&{layout:choice('library','native')})};
     return [
       {
         name:'workspace_status', version:'3', access:'read',
@@ -574,6 +574,7 @@ export class ProjectFiles {
           const terms=[...new Set(q.split(/\s+/).filter(Boolean))].slice(0,12);
           const entries=state.entries.flatMap(e=>{
             const row=index?.address(e.path);
+            if (this.project.project.generatedPacks&&!row)return [];
             if (!accept(row?.path??e.path) || kind && kind!==e.kind) return [];
             const fields=[row?.path,row?.resourceId,e.path,e.kind,e.label,e.translation,...e.searchNames??[],e.nativeRoot,e.subpack?.kind,...e.subpack?.ids??[],
               ...definitions(e),...(icons.get(e.path)??[]),...(terrain.get(e.path)??[])].flatMap(s=>s?[s.toLowerCase()]:[]);
@@ -661,7 +662,7 @@ export class ProjectFiles {
       },
       {
         name: 'project_files', access: 'read', version: '2',
-        description: 'Browse project paths such as /textures/blocks/ruby.png. tree lists folders at depth 1. layout=native only for target work.',
+        description: 'Browse project paths such as /textures/blocks/ruby.png. tree lists folders at depth 1.',
         tags: zh['agent.tags.files'].split(' '), input:shape({...listInput,...layout},[]),
         run:async (input,ctx)=>{
           guard(ctx);

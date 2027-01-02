@@ -46,7 +46,7 @@ export class ProjectVfs {
       if(!mount||!source.startsWith(mount.root)||this.#ids.has(location.id))invalid();
       const local=source.slice(mount.root.length);
       const top=local.split('/')[0];
-      if(mount.privateRoots?.includes(top))continue;
+      if(mount.privateRoots?.some(p=>p===top||p===local))continue;
       const name=mount.names&&Object.hasOwn(mount.names,top)?mount.names[top]+local.slice(top.length):local;
       const path='/'+mount.prefix+name;
       check(path);
@@ -118,7 +118,7 @@ export class ProjectVfs {
       const top=name.split('/')[0];
       if(!mapping&&(m.directories&&!m.directories.includes(top)||m.names&&Object.hasOwn(m.names,top)))continue;
       const local=mapping?mapping[0]+name.slice(mapping[1].length):name;
-      if(!m.privateRoots?.includes(local.split('/')[0]))candidates.push(m.root+local);
+      if(!m.privateRoots?.some(p=>p===local.split('/')[0]||p===local))candidates.push(m.root+local);
     }
     if(candidates.length!==1)invalid();
     const target=candidates[0];

@@ -27,6 +27,10 @@ import { sourceRoot, withMoves } from '../../../hosts/application/writes';
 
 type Operations = Pick<Desktop,'catalog'>;
 
+export function catalogAddress(fs:Pick<import('../../../vfs/filesystem').ProjectVfs,'path'>|undefined){
+  return <T extends {path:string}>(row:T)=>({...row,virtualPath:fs?.path(row.path)});
+}
+
 interface AgentContext {
   rememberProject(info:ProjectInfo):Promise<unknown>;
   refreshLanguage():void;
@@ -95,7 +99,10 @@ export function agentOperations(context:EditorContext,agent:AgentContext) {
     return serialized(async()=>{
       const info=await project(id);
       const native=await context.references.catalog(info);
-      const {changes,guard,creation,artwork,shared,scope}=await plan(indexed({...native,entries:context.references.entries,revision:context.epoch}));
+      // Rebuild the same VFS projection used by catalog(), inside the save FIFO.
+      const address=catalogAddress(context.owner?.vfs);
+      const {changes,guard,creation,artwork,shared,scope}=await plan(indexed({...native,
+        objects:native.objects.map(address),entries:context.references.entries.map(address),revision:context.epoch}));
       if (!changes.length || changes.length>32 || native.roots.world) throw conflict();
       await guard();
       if(preview){

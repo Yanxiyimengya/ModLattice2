@@ -73,7 +73,7 @@ function usageOf(input:unknown,output:unknown,cached:unknown):Usage|undefined{
 }
 
 async function* chatCompletions(source:Source,withImages:boolean,state:Continuation,trace:FrameTrace,
-    advertised?:ReadonlySet<string>):Events{
+    advertised?:ReadonlySet<string>,singleTool=false):Events{
   const calls=new ChatCalls(trace,advertised);
   let finish='',done=false,visible=false,usage:Usage|undefined;
   for await(const frame of source){
@@ -137,7 +137,7 @@ async function* chatCompletions(source:Source,withImages:boolean,state:Continuat
       visible||=!!text.trim();
       yield {type:'text',text};
     }
-    if(d.tool_calls!=null)calls.add(d.tool_calls);
+    if(d.tool_calls!=null)calls.add(d.tool_calls,!!frame.complete && payload===c.message,singleTool);
     trace.at='choice.finish_reason';
     if(reason!=null){
       finish=str(reason);
@@ -538,13 +538,13 @@ async function* openai(source: Source, withImages: boolean, state: Continuation,
   yield { type: 'end', usage };
 }
 export async function* decode(vendor:Vendor,frames:Source,withImages=false,state:Continuation={call:''},
-    advertised?:ReadonlySet<string>):Events{
+    advertised?:ReadonlySet<string>,singleTool=false):Events{
   const trace=new FrameTrace();
   const source=trace.observe(frames);
   try{
     if(vendor==='openai')yield* openai(source,withImages,state,trace);
     else if(vendor==='anthropic')yield* anthropic(source,withImages,state,trace);
-    else yield* chatCompletions(source,withImages,state,trace,advertised);
+    else yield* chatCompletions(source,withImages,state,trace,advertised,singleTool);
   }catch(error){
     trace.fault(error);
     throw error;

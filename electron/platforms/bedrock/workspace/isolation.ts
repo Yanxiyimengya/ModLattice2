@@ -1,3 +1,4 @@
+import {needsResources} from '../../../application/scriptResources';
 import {moduleAddress} from '../../../vfs/scripts';
 import ts from 'typescript';
 import {applies,isPortable} from '../../../application/itemTargets';
@@ -52,14 +53,16 @@ export function projectScripts(source:string,path:string,absent:Set<string>){
 // and the independent staging check. No bytes are written to the edit mount.
 export function projection(index:Index,excluded:Set<string>,read:(path:string)=>Uint8Array) {
   const patches=new Map<string,Uint8Array>();
-  if(!excluded.size)return patches;
   const scripts=new Set<string>();
   for(const path of excluded)if(index.files.get(path)?.record.kind==='script')
     scripts.add(path.replace(/\.ts$/,'.js'));
   for(const {path,record,file} of index.files.values()){
     if(excluded.has(path))continue;
-    if(record.kind==='script'&&scripts.size){
-      const source=textOf(read(path)),next=projectScripts(source,path,scripts);
+    if(record.kind==='script'&&(scripts.size||record.properties.scope==='common')){
+      const source=textOf(read(path));
+      let next=projectScripts(source,path,scripts);
+      // Imported helpers may carry their scope only in the VFS, with no runtime imports.
+      if(record.properties.scope==='common'&&!next.includes('@modlattice/core')&&!next.startsWith('// @modlattice ')&&needsResources(next))next='// @modlattice common\n'+next;
       if(source!==next)patches.set(path,Buffer.from(next));
     }else if(file.path==='manifest.json'&&scripts.size){
       const m=documentJson(path,textOf(read(path)));

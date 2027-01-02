@@ -1,9 +1,10 @@
-import type {Loader} from '../../../application/itemTargets';
+import type {Loader} from './itemTargets';
+import {resourceIds,resourceKind} from './scriptResources';
 
 const maxArgs:Record<string,number>={
   registerKeyBinding:1,registerMessage:1,isKeyDown:1,getKeyName:1,showActionBar:1,sendToPlayer:3,sendToServer:2,getButtonState:1,getMovementVector:0,
   registerCommand:2,registerEnum:2,getImpactedBlocks:0,setImpactedBlocks:1,getBlockHit:0,getEntityHit:0,
-  playAnimation:1,spawnItem:2,spawnEntity:2,spawnParticle:2,getPlayers:1,getEntities:1,
+  playAnimation:1,spawnItem:2,spawnEntity:2,spawnParticle:2,getPlayers:1,getComponents:0,getEntities:1,
   getBlockStandingOn:0,getTopmostBlock:2,addEffect:3,applyDamage:2,teleport:2,tryTeleport:2,playSound:3,setOnFire:1,shoot:1,subscribe:1,waitTicks:1,runJob:1,clearJob:1,show:1};
 export function argumentLimit(owner:string,key:string){
   if(owner==='BlockEntities'||owner==='Machine')return 1;
@@ -141,9 +142,13 @@ export const enums:Record<string,string[]>={
 export const uiImports=words('ActionFormData MessageFormData ModalFormData FormCancelationReason');
 export const globals=new Set(['world','system','ItemStack','BlockPermutation',...Object.keys(enums).filter(k=>!uiImports.includes(k))]);
 export const guardTypes=new Set(['Entity','Player']);
+export const coreExports=[...globals,...guardTypes,'blockEntities'];
+export const serverModules=['@modlattice/core','@minecraft/server'];
+export const serverModule=(name:string)=>serverModules.includes(name);
 export const builtins:Record<string,string[]>={
+  Number:['toFixed'],
   String:words('charAt charCodeAt split replace includes indexOf slice startsWith endsWith substring toLowerCase toUpperCase trim'),
-  Array:words('push pop splice includes indexOf filter map some every find forEach reduce slice join isArray'),
+  Array:words('push pop splice sort includes indexOf filter map some every find forEach reduce slice join isArray'),
   Map:words('has get set delete clear keys values entries forEach'),Set:words('has add delete clear keys values entries forEach'),
   JSON:['parse','stringify'],Date:['now'],Object:['keys','values'],
   Math:words('random min max cos sin floor ceil round sqrt abs pow trunc sign atan2'),
@@ -205,6 +210,8 @@ export function eventFields(key:string,phase:'Before'|'After'|'Either'){
 }
 export const coreTypes=`declare module '@modlattice/core' {
   import type { Block } from '@minecraft/server';
+  export { ${[...globals,...guardTypes].join(', ')} } from '@minecraft/server';
+  export type { Block, Dimension, Vector3, World, System, EntityQueryOptions, EntityEffectOptions } from '@minecraft/server';
   export interface BlockEntities {
     /** 获取已加载方块的储物组件。普通方块返回 undefined。 */
     get(block: Block): BlockStorage | undefined;
@@ -347,7 +354,7 @@ export function bridgeMember(owner:string,key:string):'mapped'|'unmapped'|'liter
 }
 export function scriptCapabilities(loader?:Loader){
   return {loader:loader??'all',methods,properties,writable,components,componentIds,uiImports,enums,before,after,events,fields,options,
-    imports:[...globals],guardTypes:[...guardTypes],builtins,extension:{module:'@modlattice/java',export:'java',exports:['java','client'],scope:'java only'},
+    core:{module:'@modlattice/core',imports:coreExports,resources:resourceIds},imports:[...globals],guardTypes:[...guardTypes],builtins,extension:{module:'@modlattice/java',export:'java',exports:['java','client'],scope:'java only'},
     limits:{steps:500000,perTick:1000000,depth:64,timers:512,subscriptionsPerSignal:128,nativeCalls:'Weighted. Spawning and teleportation cost 4096 steps.'},
     semantics:{
       before:'Synchronous cancellation only. Defer gameplay mutations with system.run. Damage amount is read-only.',
@@ -378,10 +385,10 @@ export function lookupCapability(query:string,loader?:Loader,module?:string):Rec
   const uiOwner=(name:string)=>uiImports.includes(name)||name.endsWith('FormResponse');
   const domain=(name:string)=>['BlockEntities','BlockStorage','Machine'].includes(name)?'@modlattice/core':uiOwner(name)?'@minecraft/server-ui':name.startsWith('Java')?'@modlattice/java':'@minecraft/server';
   const owners=[...new Set([...Object.keys(methods),...Object.keys(properties),...Object.keys(events),...Object.keys(enums)])]
-    .filter(name=>!module||module===domain(name));
+    .filter(name=>!module||module===domain(name)||module==='@modlattice/core'&&domain(name)==='@minecraft/server');
   if(!query&&module==='@minecraft/server-ui')return {module,owners,imports:uiImports,semantics:caps.semantics.ui};
   if(!query&&module==='@modlattice/java')return {module,owners,imports:caps.extension.exports,events:{JavaClientEvents:events.JavaClientEvents,JavaServerEvents:events.JavaServerEvents},limits:[caps.semantics.keys,caps.semantics.messages]};
-  if(!query&&module==='@modlattice/core')return {module,owners,imports:['blockEntities']};
+  if(!query&&module==='@modlattice/core')return {module,owners,imports:coreExports,resources:resourceIds};
   if(!query&&module)return {module,owners,imports:caps.imports,events,components,limits:caps.limits};
   if(!query)return {owners,imports:caps.imports,guardTypes:caps.guardTypes,builtins,uiImports,events,components,extension:caps.extension,semantics:caps.semantics,limits:caps.limits};
   const parts=query.trim().split('.');
@@ -402,9 +409,9 @@ export function lookupCapability(query:string,loader?:Loader,module?:string):Rec
   }
   const component=query.replace(/^minecraft:/,'');
   const componentName=Object.keys(componentIds).find(k=>componentIds[k]===component);
-  if(componentName&&(!module||module==='@minecraft/server'))return {query,supported:true,component:'minecraft:'+component,...describe('Entity'+componentName+'Component')};
+  if(componentName&&(!module||serverModule(module)))return {query,supported:true,component:'minecraft:'+component,...describe('Entity'+componentName+'Component')};
   const group=owner(query);
-  if(owners.includes(group))return {query,supported:true,...describe(group),module:domain(group),scope:group.startsWith('Java')?'java':'bridge'};
+  if(owners.includes(group))return {query,supported:true,...describe(group),module:module??domain(group),scope:group.startsWith('Java')?'java':'bridge'};
   const matches=owners.filter(t=>!parts.length||owner(parts.join('.'))===t).filter(t=>{
     const d=describe(t);
     return [...d.methods,...d.properties,...d.events,...d.values].includes(key);
@@ -415,10 +422,11 @@ export function lookupCapability(query:string,loader?:Loader,module?:string):Rec
     (key!=='playSound'||!matches.every(t=>t==='Dimension')||k!=='location')&&
     (key!=='matches'||matches.some(t=>t==='Player'||t==='Entity'))):[];
   const data=key==='messageReceive'&&matches.length===1&&matches[0]==='JavaServerEvents'?properties.JavaServerMessage:matches.length?eventFields(key,beforeOnly?'Before':afterOnly?'After':'Either'):[];
-  return {query,supported:matches.length>0,owners:matches,
+  const kind=resourceKind(key);
+  return {query,supported:matches.length>0,owners:matches,...kind&&matches.length?{ids:resourceIds[kind]}:{},
     options:params,fields:data,
     cancellable:matches.includes('WorldBeforeEvents')&&!['playerLeave','entityRemove'].includes(key),writable:matches.some(t=>describe(t).writable.includes(key)),
-    module:matches.length&&matches.every(t=>domain(t)===domain(matches[0]))?domain(matches[0]):null,
+    module:matches.length&&matches.every(t=>domain(t)===domain(matches[0]))?module??domain(matches[0]):null,
     limits:matches.length&&['keyInput','registerKeyBinding','isKeyDown','getKeyName'].includes(key)?[caps.semantics.keys]:
       matches.length&&['registerMessage','messageReceive','sendToServer','sendToPlayer'].includes(key)?[caps.semantics.messages]:
       matches.length&&key==='playerButtonInput'?[caps.semantics.input]:

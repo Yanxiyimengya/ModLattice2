@@ -3,7 +3,7 @@ import { scopedTemplates,templateScope } from '../../application/itemTargets';
 import { addEntityPart } from './entities/files';
 import { scriptImports,validateScriptEdit,validateScripts } from './compatibility/scripts';
 import { release } from './compatibility/target';
-import { scriptMarker } from './workspace/scriptApi';
+import { scriptMarker } from '../../application/scriptApi';
 import { validateDocument } from './compatibility/write';
 import { isNative } from './native/registry';
 import { canonicalNative } from './native/links';
@@ -157,7 +157,7 @@ export async function contentChanges(project:ProjectInfo,input:CreateInput,catal
     const sdk=release(project.version);
     const scope=input.creationScope??scriptMarker(content.text);
     const imports=await scriptImports(content.text);
-    if(sdk?.ui&&sdk.server&&(imports.includes('@minecraft/server-ui')||imports.includes('@modlattice/core'))){
+    if(!project.generatedPacks&&sdk?.ui&&sdk.server&&(imports.includes('@minecraft/server-ui')||imports.includes('@modlattice/core'))){
       // Create the script and required SDK pins atomically. Java-only files
       // check against a virtual manifest and cannot change native dependencies.
       const name=root+'manifest.json',file=await projectFile(project.path,name);
@@ -203,7 +203,7 @@ export async function contentChanges(project:ProjectInfo,input:CreateInput,catal
     validateDocument('item',documentJson(relative,content.text),project);
     changes.push(...kit.changes);
   }
-  if (particle) {
+  if (particle&&!input.particle?.texture) {
     const png = particleSprite();
     const base = documentJson(content.path,content.text).particle_effect.description.basic_render_parameters.texture;
     // Share the neutral sprite only when its native bytes are identical. A local

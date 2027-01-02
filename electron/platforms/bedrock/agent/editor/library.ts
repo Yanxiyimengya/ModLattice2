@@ -6,7 +6,7 @@ import type { Catalog } from '../../bedrock';
 import { projectPath } from '../content';
 import type { ProjectAccess } from '../ports';
 
-export const virtualFolder=str(256,'Virtual folder. Creates parents. Root ".".');
+export const virtualFolder=str(256,'Relative library folder, e.g. Items/Spells. Creates parents. Omit for root.');
 export type LibraryCatalog=Catalog & {locations?:ReadonlyMap<string,LogicalLocation>};
 
 type Address={resourceId:string;path:string;kind:string};
@@ -77,7 +77,11 @@ function resolveInput(index:Library,catalog:LibraryCatalog,name:string,args:Dict
     else if (Array.isArray(value)) input[field]=value.map(p=>typeof p==='string'?index.resolve(p):p);
   }
   if (itemTools.has(name) && typeof input.resource==='string') {
-    const path=index.resolve(input.resource);
+    let path=index.resolve(input.resource);
+    if(['item_read','item_preview','item_edit'].includes(name)&&path===input.resource&&/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(path)){
+      const items=catalog.objects.filter(e=>e.kind==='item'&&e.id===path);
+      if(items.length===1&&index.address(items[0]!.path))path=items[0]!.path;
+    }
     const side=name==='model_inspect'?'rp':'bp';
     const prefix=catalog.roots[side];
     if (index.address(path) && prefix!==undefined && path.startsWith(prefix))
@@ -186,7 +190,13 @@ export function libraryTools(tools:Tool[],projects:ProjectAccess,id:string,works
     return {...tool,
       async preview(args,ctx) {
         const resolved=await input(args,ctx);
-        return tool.preview(resolved.args,ctx);
+        const plan=await tool.preview(resolved.args,ctx);
+        if(workspace&&plan.unchanged){
+          const observation=present(resolved.index,name,plan.unchanged);
+          check(object(observation),'verification_failed');
+          return {...plan,unchanged:observation};
+        }
+        return plan;
       },
       async run(args,ctx) {
         const resolved=await input(args,ctx);

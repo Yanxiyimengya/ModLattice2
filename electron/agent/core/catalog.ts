@@ -29,7 +29,7 @@ const find: ReadTool = {
   version: '1',
   access: 'read',
   description: 'Load tools via exact names or topics. list:true browses permitted names/access; offset pages.',
-  input: shape({ query: str(80),queries:{type:'array',minItems:1,maxItems:8,items:str(80)},list:{type:'boolean'},offset:int(0,512) },[]),
+  input: shape({ query: str(192),queries:{type:'array',minItems:1,maxItems:8,items:str(192)},list:{type:'boolean'},offset:int(0,512) },[]),
   run() {
     return [];
   }, // Resolved against the current authority by Catalog.
@@ -92,7 +92,7 @@ export class Catalog {
   normalize(name:string,input:Dict):Dict {
     const tool=this.get(name);
     // MCP pins are exact, externally agreed schemas. Do not rewrite their arguments.
-    if(tool.access==='mcp')return input;
+    if(tool.access==='mcp')return tool.normalizeInput?.(input)??input;
     let value=normalizeArgs(tool.input,input);
     if(name==='find_tools'){
       if(typeof value.queries==='string'&&value.queries!=='')value.queries=[value.queries];

@@ -105,7 +105,7 @@ export class LanguageClient {
     return this.initialized = rpc.sendRequest('initialize', {
       processId: process.pid, rootUri: uri, workspaceFolders: [{ uri, name: path.basename(this.root) }],
       capabilities: { workspace: { workspaceFolders: true }, textDocument: { publishDiagnostics: { versionSupport: true } } },
-      initializationOptions: { target: this.session.project.version, viewUri: pathToFileURL(this.view).href, scopes },
+      initializationOptions: { generatedPacks:this.session.project.generatedPacks, target: this.session.project.version, viewUri: pathToFileURL(this.view).href, scopes },
     }).then(async () => {
       await rpc.sendNotification('initialized', {});
       await rpc.sendNotification('modlattice/draftIcons', { icons:this.icons });

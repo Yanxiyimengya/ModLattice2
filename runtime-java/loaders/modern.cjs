@@ -51,7 +51,7 @@ module.exports=function modern(src,loader,v){
    .replace('setSelectedHotbarSlot(i)','selected=i').replace('ClientboundSetHeldSlotPacket','ClientboundSetCarriedItemPacket')
    .replace('AbstractBoat','Boat').replace('Set.of(),yaw,pitch,true','Set.of(),yaw,pitch')
    .replace('hurtServer((ServerLevel)e.level(),source','hurt(source').replace('kill((ServerLevel)e.level())','kill()')
-   .replaceAll('PARTICLE_TYPE.getValue(','PARTICLE_TYPE.get(').replace('sendParticles(p,type,false,false,','sendParticles(p,type,false,')
+   .replaceAll('PARTICLE_TYPE.getValue(','PARTICLE_TYPE.get(').replace('sendParticles(player,type,false,false,','sendParticles(player,type,false,')
    .replaceAll('getMinY()','getMinBuildHeight()').replaceAll('getMaxY()','getMaxBuildHeight()')
    .replace('create(level,EntitySpawnReason.EVENT)','create(level)')
    .replaceAll('MOB_EFFECT.get(id(a[0]))',old?'MOB_EFFECT.getOptional(id(a[0]))':'MOB_EFFECT.getHolder(id(a[0]))')

@@ -6,6 +6,9 @@ import java.util.function.*;
 
 // Only explicit capabilities enter the script heap. No reflection or host class lookup.
 final class ScriptVM {
+    // Java null represents undefined. An explicit JS null must not trigger a parameter default.
+    static final Object JS_NULL=new Object();
+    static boolean nullish(Object x){return x==null||x==JS_NULL;}
     interface Fn { Object call(Object... args); }
     static class Obj extends LinkedHashMap<String,Object> {
         Obj field(String key,Object value){put(key,value);return this;}
@@ -58,6 +61,12 @@ final class ScriptVM {
     static class Scope extends Obj {
         final Scope parent;
         Scope(Scope parent){this.parent=parent;}
+        Scope iteration(){
+            charge(size());
+            var next=new Scope(parent);
+            next.putAll(this);
+            return next;
+        }
         Scope owner(String key){
             for(Scope s=this;s!=null;s=s.parent)if(s.containsKey(key))return s;
             throw new IllegalArgumentException("Unknown name "+key);
@@ -69,17 +78,19 @@ final class ScriptVM {
     }
     static Control limit(){return new Control("script budget exceeded",null);}
     static String str(Object x){
+        if(x==JS_NULL)return "null";
         if(x instanceof Number n&&n.doubleValue()==n.longValue())return Long.toString(n.longValue());
         if(x instanceof Map||x instanceof List)return "[object]";
         return x==null?"undefined":x.toString();
     }
     static double num(Object x){
+        if(x==JS_NULL)return 0;
         if(x instanceof Boolean b)return b?1:0;
         if(x instanceof Number n)return n.doubleValue();
         try{return Double.parseDouble(str(x));}catch(NumberFormatException ex){return Double.NaN;}
     }
     static boolean truth(Object x){
-        return x!=null&&!Boolean.FALSE.equals(x)&&!"".equals(x)&&(!(x instanceof Number n)||n.doubleValue()!=0&&!Double.isNaN(n.doubleValue()));
+        return !nullish(x)&&!Boolean.FALSE.equals(x)&&!"".equals(x)&&(!(x instanceof Number n)||n.doubleValue()!=0&&!Double.isNaN(n.doubleValue()));
     }
     static Object binary(String op,Object a,Object b){
         if(op.equals("===")||op.equals("!==")){
@@ -174,8 +185,34 @@ final class ScriptVM {
         }
         return switch(k){case "map","filter"->out;case "some"->false;case "every"->true;case "reduce"->acc;default->null;};
     }
+    static Arr sort(Arr target,Object[] args){
+        Fn compare=args.length==0?null:(Fn)args[0];
+        charge(target.size());
+        // Snapshot before invoking user callbacks. Commit only after a successful stable sort.
+        Arr sorted=new Arr(target);
+        sorted.sort((a,b)->{
+            charge(1);
+            if(a==null||b==null)return a==b?0:a==null?1:-1;
+            if(compare==null)return str(a).compareTo(str(b));
+            double d=num(compare.call(a,b));
+            return d<0?-1:d>0?1:0;
+        });
+        for(int i=0;i<sorted.size();i++){
+            if(i<target.size())target.set(i,sorted.get(i));else target.add(sorted.get(i));
+        }
+        return target;
+    }
     static Object get(Object value,String k){
         if(value instanceof Obj obj)return obj.read(k);
+        if(value instanceof Number number&&k.equals("toFixed"))return (Fn)a->{
+            double x=number.doubleValue(),requested=a.length==0?0:num(a[0]);
+            int digits=(int)requested;
+            if(digits<0||digits>100)throw new IllegalArgumentException("toFixed digits must be 0..100");
+            if(!Double.isFinite(x))return str(x);
+            if(Math.abs(x)>=1e21)return Double.toString(x).replace(".0E","E").replace("E","e+");
+            charge(16+digits);
+            return (x<0?"-":"")+new java.math.BigDecimal(Math.abs(x)).setScale(digits,java.math.RoundingMode.HALF_UP).toPlainString();
+        };
         if(value instanceof List<?> list){
             if(k.equals("length"))return (double)list.size();
             switch(k){
@@ -186,12 +223,13 @@ final class ScriptVM {
                     StringBuilder s=new StringBuilder();
                     for(int i=0;i<list.size();i++){
                         if(i>0)s.append(a.length==0?",":str(a[0]));
-                        if(list.get(i)!=null)s.append(str(list.get(i)));
+                        if(!nullish(list.get(i)))s.append(str(list.get(i)));
                         if(s.length()>16384)throw limit();
                     }
                     return s.toString();
                 };
             }
+            if(k.equals("sort")&&value instanceof Arr array)return (Fn)a->sort(array,a);
             if(k.equals("splice")&&value instanceof Arr array)return (Fn)a->{
                 int start=a.length==0?0:index(a[0],array.size()),left=array.size()-start;
                 int count=a.length==0?0:a.length==1?left:Math.min(left,Math.max(0,(int)num(a[1])));
@@ -302,8 +340,16 @@ final class ScriptVM {
         return args->{
             if(++depth>64)throw limit();
             var local=new Scope(env);var names=child(n,3);
-            for(int i=0;i<names.length;i++)local.put(s(names,i),i<args.length?args[i]:null);
-            try{if(n.length>5)return async.start(child(n,4),local,s(n,5));run(n,4,local);return null;}
+            try{
+                for(int i=0;i<names.length;i++){
+                    Object value=i<args.length?args[i]:null;
+                    if(names[i] instanceof Object[] param)
+                        local.put(s(param,2),value==null?run(param,3,local):value);
+                    else local.put(s(names,i),value);
+                }
+                if(n.length>5)return async.start(child(n,4),local,s(n,5));
+                run(n,4,local);return null;
+            }
             catch(Control c){if(c.kind.equals("return"))return c.result;throw c;}
             finally{depth--;}
         };
@@ -336,7 +382,20 @@ final class ScriptVM {
         String tag=s(n,0);
         switch(tag){
             case "none":return null;
+            case "null":return JS_NULL;
             case "lit":return n[2];
+            case "testWords":{
+                String text=str(run(n,2,env));
+                if((boolean)n[3])text=text.toLowerCase(Locale.ROOT);
+                for(int i=4;i<n.length;i++){
+                    String word=s(n,i);
+                    charge(1+text.length()/16);
+                    boolean start=word.startsWith("^"),end=word.endsWith("$");
+                    String part=word.substring(start?1:0,word.length()-(end?1:0));
+                    if(start?(end?text.equals(part):text.startsWith(part)):(end?text.endsWith(part):text.contains(part)))return true;
+                }
+                return false;
+            }
             case "is":return run(n,3,env) instanceof Host h&&h.isInstance(s(n,2));
             case "iter":return iterable(run(n,2,env));
             case "export":exported.put(s(n,2),env.owner(s(n,2)).get(s(n,2)));return null;
@@ -359,7 +418,7 @@ final class ScriptVM {
             case "def":env.put(s(n,2),function(n,env));return null;
             case "fn":return function(n,env);
             case "let":env.put(s(n,2),run(n,3,env));return null;
-            case "optional":{var o=run(n,2,env);return o==null?null:get(o,property(n,env));}
+            case "optional":{var o=run(n,2,env);return nullish(o)?null:get(o,property(n,env));}
             case "get":return get(run(n,2,env),property(n,env));
             case "obj":{
                 var obj=new ScriptValues.Record();
@@ -371,11 +430,17 @@ final class ScriptVM {
             }
             case "optionalCall":case "call":{
                 Object fn=run(n,2,env);
-                if(fn==null&&tag.equals("optionalCall"))return null;
+                if(nullish(fn)&&tag.equals("optionalCall"))return null;
                 if(!(fn instanceof Fn f))throw new IllegalArgumentException("Missing function");
                 var args=new Object[n.length-3];for(int i=3;i<n.length;i++)args[i-3]=run(n,i,env);
                 line=integer(n,1);
-                return f.call(args);
+                Object result=f.call(args);
+                // Host query results are snapshots. Mutating JS array operations
+                // must never write into collections owned by the game.
+                if(result instanceof List<?> list&&!(result instanceof Arr)){
+                    charge(list.size());return new Arr(list);
+                }
+                return result;
             }
             case "if":return truth(run(n,2,env))?run(n,3,env):run(n,4,env);
             case "throw":throw new IllegalStateException(str(run(n,2,env)));
@@ -386,7 +451,7 @@ final class ScriptVM {
                 if(assignments.contains(op))return assign(child(n,3),env,op,()->run(n,4,env),false);
                 var a=run(n,3,env);
                 if(op.equals("&&"))return truth(a)?run(n,4,env):a;
-                if(op.equals("??"))return a!=null?a:run(n,4,env);
+                if(op.equals("??"))return !nullish(a)?a:run(n,4,env);
                 if(op.equals("||"))return truth(a)?a:run(n,4,env);
                 return binary(op,a,run(n,4,env));
             }
@@ -400,6 +465,19 @@ final class ScriptVM {
                     case "void"->null;case "!"->!truth(a);case "-"->-num(a);default->num(a);
                 };
             }
+            case "switch":{
+                Object key=run(n,2,env);
+                Scope scope=new Scope(env);
+                int start=n.length;
+                for(int i=3;i<n.length;i++){
+                    Object[] arm=child(n,i);
+                    if(s(arm,0).equals("default"))start=i;
+                    else if(truth(binary("===",key,run(arm,2,scope)))){start=i;break;}
+                }
+                try{for(int i=start;i<n.length;i++)run(child(n,i),3,scope);}
+                catch(Control c){if(!c.kind.equals("break"))throw c;}
+                return null;
+            }
             case "each":{
                 var list=(List<?>)run(n,3,env);
                 for(int i=0;i<list.size();i++){var scope=new Scope(env);scope.put(s(n,2),list.get(i));if(!loop(n,4,scope))break;}
@@ -407,7 +485,14 @@ final class ScriptVM {
             }
             case "for":{
                 var scope=new Scope(env);
-                for(run(n,2,scope);truth(run(n,3,scope));run(n,4,scope))if(!loop(n,5,scope))break;
+                run(n,2,scope);
+                // The initializer and each increment have their own let bindings.
+                boolean lexical=(boolean)n[6];
+                if(lexical)scope=scope.iteration();
+                while(truth(run(n,3,scope))&&loop(n,5,scope)){
+                    if(lexical)scope=scope.iteration();
+                    run(n,4,scope);
+                }
                 return null;
             }
             case "try":{

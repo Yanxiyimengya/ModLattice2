@@ -29,7 +29,7 @@ export function networkPlan(file:ts.SourceFile,report:Report){
     for(const b of names.elements){
       if(b.isTypeOnly)continue;
       if(spec==='@modlattice/java'&&(b.propertyName??b.name).text==='client')client=true;
-      else if(spec.startsWith('@minecraft/')||spec==='@modlattice/java')server=b;
+      else if(spec.startsWith('@minecraft/')||spec==='@modlattice/java'||spec==='@modlattice/core')server=b;
     }
   }
   if(client&&server)report(server,'Keep client and server imports in separate scripts. Use import type for declarations.');

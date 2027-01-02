@@ -196,7 +196,7 @@ export function remoteModel(options: RemoteOptions): Model {
         let thinkingTail = '';
         const state: Continuation = { call: '' };
         for await (const event of decode(vendor, sse(stream, ctx.signal, ctx.onFrame), withImages, state,
-          new Set(payload.tools.map(t=>t.name)))) {
+          new Set(payload.tools.map(t=>t.name)),ctx.singleTool)) {
           // Consume only after the provider completes the request. Retain the
           // original inputs, plus the pending frames on retries and recovery.
           if(event.type==='end'&&options.visual&&selected.some(f=>f.operation)){

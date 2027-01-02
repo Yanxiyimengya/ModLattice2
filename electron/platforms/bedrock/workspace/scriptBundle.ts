@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import {emittedPath as output,parseScript,resolveScript} from './scriptSource';
-import type {Loader,PortableAction} from '../../../application/itemTargets';
+import type {JavaVersion,Loader,PortableAction} from '../../../application/itemTargets';
 import {compileActions} from './actions';
 import type {ScriptResources,ScriptRule} from './scriptFunctions';
 import {scriptProgram} from './scriptProgram';
@@ -8,7 +8,7 @@ import {scriptProgram} from './scriptProgram';
 type Item={food?:unknown;actions?:PortableAction[]};
 export type Subscription={text:string;priority:number;scope?:string};
 export function compileBundle(sources:Map<string,Subscription>,items:ReadonlyMap<string,Item>,
-  resources:ScriptResources,loader:Loader,fail:(path:string,why:string)=>never,classic?:string){
+  resources:ScriptResources,loader:Loader,fail:(path:string,why:string)=>never,mc?:JavaVersion){
   const rules:ScriptRule[]=[],scripts:ReturnType<typeof scriptProgram>[]=[];
   const byPath=new Map<string,ScriptRule[]>();
   const exports=new Map<string,ReadonlySet<string>>();
@@ -44,7 +44,7 @@ export function compileBundle(sources:Map<string,Subscription>,items:ReadonlyMap
       exports.set(name,new Set());
     }catch(error){
       if(error!==fallback)throw error;
-      const compiled=scriptProgram(parsed,path,why=>fail(path,why),loader,exports,sources.get(path)!.scope,classic);
+      const compiled=scriptProgram(parsed,path,why=>fail(path,why),loader,exports,sources.get(path)!.scope,mc,resources.particles);
       if(compiled.client)clients.add(name);
       for(const dep of deps)if(clients.has(dep)!==clients.has(name))fail(path,'client/server module boundary: '+dep);
       for(const key of compiled.keys??[]){

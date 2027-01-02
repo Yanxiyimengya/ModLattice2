@@ -1,5 +1,6 @@
+import {generatedUUID} from '../identity';
 import { parseTree, type Node } from 'jsonc-parser';
-import { documentJson } from '../bedrock';
+import { documentJson,pretty } from '../bedrock';
 import { digest } from '../../../hosts/node';
 import { texture } from './images';
 import { artwork } from './artwork';
@@ -9,7 +10,7 @@ import { KeyReference, requireSource } from './conflict';
 import { stackParts } from '../compatibility/stackEvidence';
 import { properties } from './properties';
 import { readShared, readSharedPath, type ResourceRecord, type ProjectSnapshot } from '../../../kernel';
-import { ensure, isUuid, type Path } from '../schema';
+import { ensure, isObject, isUuid, type Path } from '../schema';
 import { checkFile, checkLayout, pointKey, read, type Document, type File,
   type JsonFile, type Point, type Row, type Slot } from './schema';
 import { extensionPath, projectPath } from '../schema';
@@ -59,6 +60,38 @@ export function encode(doc: Document): File {
   return file;
 }
 
+// Managed registries are maps, never editable source documents. Recreate an
+// internal view for graph queries and the same derived file for publication.
+export const registryPaths={icons:'textures/item_texture.json',terrain:'textures/terrain_texture.json',locales:'texts/languages.json'};
+export function registryOf(doc:Document){
+  const entry=Object.entries(registryPaths).find(([,name])=>name===doc.file.path);
+  if(!entry)return;
+  const [kind]=entry,{path,...identity}=doc.file;
+  const data=doc.data;
+  if(kind==='locales'){
+    ensure(Array.isArray(data)&&data.every(v=>typeof v==='string'),'registry',path);
+    return {kind,...identity,entries:data,points:doc.points};
+  }
+  ensure(isObject(data)&&isObject(data.texture_data),'registry',path);
+  const {texture_data,texture_name,resource_pack_name,...options}=data;
+  ensure(texture_name==='atlas.'+(kind==='icons'?'items':'terrain'),'registry',path);
+  return {kind,...identity,name:resource_pack_name,options,entries:Object.entries(texture_data),points:doc.points};
+}
+
+function registryFile(input:unknown):JsonFile{
+  ensure(isObject(input)&&typeof input.kind==='string'&&Object.hasOwn(registryPaths,input.kind)&&
+    Array.isArray(input.entries)&&Array.isArray(input.points),'registry');
+  const {kind,name,options,entries,points,...identity}=input;
+  const path=registryPaths[kind as keyof typeof registryPaths];
+  ensure(kind==='locales'?entries.every(v=>typeof v==='string'):entries.every(v=>Array.isArray(v)&&v.length===2&&typeof v[0]==='string'),'registry');
+  ensure(points.every(p=>isObject(p)&&Array.isArray(p.at)&&isObject(p.binding)),'registry');
+  const data=kind==='locales'?entries:{resource_pack_name:name,texture_name:kind==='icons'?'atlas.items':'atlas.terrain',
+    ...isObject(options)?options:{},texture_data:Object.fromEntries(entries as [string,unknown][])};
+  const file={...identity,path,codec:'json',parts:[],slots:[]} as unknown as JsonFile;
+  split(file,pretty(data),points as unknown as Point[]);
+  return file;
+}
+
 function checkSlots(row: Row, file: JsonFile, projectId: string) {
   const points: Point[] = [];
   let original = file.parts[0];
@@ -102,8 +135,13 @@ function checkSlots(row: Row, file: JsonFile, projectId: string) {
 }
 
 export function rows(snapshot: ProjectSnapshot) {
-  const layout = snapshot.extensions.get(projectPath);
-  checkLayout(layout);
+  const saved = snapshot.extensions.get(projectPath);
+  checkLayout(saved);
+  // Only the adapter knows where to stage logical content. No pack roots in the project.
+  const layout=saved.generatedPacks?{...saved,members:[...saved.members,
+    ...(['behavior','resource'] as const).filter(role=>saved.type==='addon'||role===saved.type)
+      .map(role=>({id:generatedUUID(role,snapshot.manifest.id),role,root:role==='behavior'?'BP/':'RP/'} as import('./schema').Member))
+  ]}:saved;
   const localization=validateLocalization(snapshot,layout);
   const ids = new Set([snapshot.manifest.id, ...snapshot.content.keys(), ...snapshot.assets.keys()]);
   const claim = (id: string) => {
@@ -124,8 +162,9 @@ export function rows(snapshot: ProjectSnapshot) {
   for (const [id, record] of records) {
     const ext = snapshot.extensions.get(extensionPath(id));
     if (!ext) continue;
-    ensure(ext.version === 1 && Array.isArray(ext.files) && ext.files.length === 1, 'extension', id);
-    const file = ext.files[0];
+    const registry=layout.generatedPacks&&ext.registry;
+    ensure(ext.version===1&&(registry||Array.isArray(ext.files)&&ext.files.length===1),'extension',id);
+    const file:unknown=registry?registryFile(registry):(ext.files as unknown[])[0];
     checkFile(file);
     claim(file.id);
     const member = members.get(file.member);

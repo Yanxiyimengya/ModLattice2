@@ -1,3 +1,4 @@
+import {itemFields} from '../../../../agent/resourceFields';
 import type { ProjectAccess, ProjectSession } from '../ports';
 import { createContent, iconKey, iconPath, menuCategories, patch, resourceJson, type CreateInput } from '../../bedrock';
 import { atlasPath } from '../../catalog';
@@ -45,7 +46,7 @@ const properties = { category:choice(...menuCategories), name:str(128,'Literal. 
   icon:str(260,'Texture resourceId, path, unique filename or atlas key.'), changes };
 const editing={...properties,save:{type:'boolean' as const,description:'Save edit and icon.'}};
 const edit = shape(editing,[]);
-const creationFields = {id:str(128,'New namespaced game identifier.'), virtualFolder,preset:choice(...itemPresets),
+const creationFields = {item:itemFields,id:str(128,'New namespaced game identifier.'), virtualFolder,preset:choice(...itemPresets),
   sourceUpload:{...int(1,4),description:'Import attached item JSON, preserving its ID. Vanilla requires overrideItem:true.'},
   overrideItem:{type:'boolean',description:'Explicitly override a vanilla item identifier from compatibility_check kind=itemOverride. Uses a pinned local Bedrock Sample, no preset or generated icon.'},
   piece:choice(...armorPieces), ...properties } as const;
@@ -179,6 +180,17 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
   const saveInput = port.projectItems ? shape({resource:resourceField},required) : shape();
   async function prepare(action:Action,input:Dict,ctx:Invocation) {
     const state=await files.overlay(undefined,ctx);
+    if(action==='create'&&object(input.item)){
+      check(!input.sourceUpload&&!input.overrideItem&&!input.changes,'bad_args');
+      const {maxStackSize,nutrition,saturationModifier}=input.item;
+      const food=nutrition!==undefined||saturationModifier!==undefined;
+      if(food)check(!input.preset||input.preset==='food','bad_args');
+      input={...input,...(food&&{preset:'food'}),changes:[
+        ...(maxStackSize===undefined?[]:[{component:'minecraft:max_stack_size',valueJson:String(maxStackSize)}]),
+        ...(nutrition===undefined?[]:[{component:'minecraft:food',field:'nutrition',valueJson:String(nutrition)}]),
+        ...(saturationModifier===undefined?[]:[{component:'minecraft:food',field:'saturation_modifier',valueJson:String(saturationModifier)}])
+      ]};
+    }
     const requested=action==='create'?port.creation.resolve(input.platform,'item',
       !!state.source.platforms&&!input.sourceUpload&&!input.overrideItem&&sharedPreset(input.preset??'plain')):undefined;
     const creationScope=requested==='bedrock'?undefined:requested;
@@ -248,7 +260,8 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
     const before=readItem({resource,text:raw,revision,dirty},project).summary;
     check(!state.entries.some(e=>e.kind==='item' && e.path!==path && e.id===before.id),'conflict');
     const binding = input.icon ? await iconBinding(state,String(input.icon)) : null;
-    const transformed=transform(binding ? {...input,icon:binding.key} : input,raw,state,project);
+    const source=combined?port.nativeText(path,raw):raw;
+    const transformed=transform(binding ? {...input,icon:binding.key} : input,source,state,project);
     const {updates}=transformed;
     const text=(combined && prior.startsWith('\ufeff') && !raw.startsWith('\ufeff')?'\ufeff':'')+transformed.text;
     checkedText(text);
@@ -294,22 +307,29 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
   async function confirm(result:Dict,ctx:Invocation):Promise<Dict> {
     const review=ctx.reviewed;
     const info=review?.details;
-    let diagnostics:Dict|null=null;
+    let diagnostics:Dict|null=null,bufferHash:string|undefined;
+    let stage='receipt';
     try {
       check(review && object(info) && info.nextHash===result.hash && review.target===result.resource,'verification_failed');
       const resource=review.target;
       if (result.saved) {
+        stage='disk';
         const disk=await port.persisted(ctx.identity,resource);
         check(disk.hash===result.hash && digest(disk.text)===result.hash,'verification_failed');
         const item=readItem({resource,text:disk.text,revision:0,dirty:false},project);
         check(item.summary.id===info.identifier && item.summary.stack===info.stack,'verification_failed');
       }
       if (!result.created) {
+        stage='buffer';
         const doc=await port.read(ctx.identity,resource);
-        check((!info.save || result.saved) && doc.revision===result.revision && (result.saved ? !doc.dirty && digest(doc.text)===(info.bufferHash ?? info.hash) :
-          digest(doc.text)===result.hash && (!result.changed || doc.dirty)),'verification_failed');
+        bufferHash=digest(doc.text);
+        const nativeHash=info.save?digest(port.nativeText(String(info.path),doc.text)):bufferHash;
+        check((!info.save || result.saved) && doc.revision===result.revision && (result.saved ? !doc.dirty &&
+          nativeHash===(info.bufferHash ?? info.hash) : bufferHash===result.hash && (!result.changed || doc.dirty)),'verification_failed');
+        stage='diagnostics';
         diagnostics=await port.diagnostics(ctx,doc.revision,resource);
       }
+      stage='binding';
       const binding=info.binding;
       const atlas=Array.isArray(info.companions) && object(binding) ?
         info.companions.find(f=>object(f) && f.path===binding.atlas) : undefined;
@@ -320,6 +340,7 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
         const actual=await resources.icon(id,resolved.path,resolved.atlasHash,resolved.key);
         check(object(binding) && actual.textureHash===binding.textureHash && actual.pending===resolved.pending,'verification_failed');
       }
+      stage='references';
       const links=await files.itemLinks(String(info.path),ctx,resolved ? {...resolved,draft:!result.saved} : undefined);
       if(result.created && port.creation.portable)
         check(links.catalog.platforms?.find(r=>r.path===info.path)?.scope===info.platform,'verification_failed');
@@ -328,7 +349,7 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
       if (object(binding)) check(links.dependencies.some(d=>d.use.type==='icon' && d.use.id===binding.key &&
         d.definitions.length===1),'verification_failed');
       ctx.assertCurrent();
-      return {...result,...(info.save ? {hash:info.bufferHash!,diskHash:result.hash!} : {}),
+      return {...result,...(info.save ? {hash:bufferHash!,diskHash:result.hash!} : {}),
         path:info.path!,identifier:info.identifier!,stack:info.stack!,changes:info.changes!,diagnostics,
         ...(result.created?{platform:info.platform!}:{}),
         verified:(!diagnostics || diagnostics.errors===0) && !links.incomplete,
@@ -337,15 +358,18 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
         companions:info.companions!};
     } catch (err) {
       ctx.assertCurrent();
-      return {...result,verified:false,diagnostics,issue:codeOf(err)};
+      return {...result,verified:false,diagnostics,issue:codeOf(err),stage};
     }
   }
   function effect(action:Action, name:string, description:string):EffectTool {
     return {
-      name, access:action, version:'1', evidence:{verified:true},description,
+      name, access:action, version:'1', evidence:{verified:true},description,recheckAfterValidation:action==='draft',
       input:action==='create' ? creation : action==='save' ? saveInput : editInput,
       async preview(input,ctx) {
-        const {target,details}=await prepare(action,input,ctx);
+        const {target,details,save}=await prepare(action,input,ctx);
+        if(!details.changed&&action==='draft'&&!details.dirty&&!save.files.length&&!save.icon?.pending)
+          return {target,details,unchanged:{resource:target,identifier:details.identifier!,revision:details.revision!,
+            hash:details.hash!,dirty:false,changed:false,verified:true}};
         check(details.changed,'not_ready');
         return {target,details};
       },

@@ -55,12 +55,14 @@ export interface Profile extends ModelEntry {
   visionOverride?:boolean;
   id: string;
   provider: string;
+  providerEnabled?: boolean;
   vendor: Vendor;
   endpoint: string;
   keyed: boolean;
 }
 /** A configured compatible endpoint can legitimately run without credentials. */
-export const profileAvailable = (profile: Profile) => profile.vendor === 'compatible' || profile.keyed;
+export const profileAvailable = (profile: Profile) =>
+  profile.providerEnabled !== false && (profile.vendor === 'compatible' || profile.keyed);
 export interface ProviderDraft {
   id?: string;
   vendor: Vendor;
@@ -206,6 +208,7 @@ export type Request =
   | { type:'refreshCatalog' }
   | { type:'probeModel';id:string;effort:Effort }
   | { type: 'selectModel'; id: string }
+  | { type: 'setProviderEnabled'; id: string; enabled: boolean }
   | { type: 'configure'; provider: ProviderDraft; models: ModelEntry[] }
   | { type: 'discover'; provider: ProviderDraft }
   | { type: 'remove'; id: string }

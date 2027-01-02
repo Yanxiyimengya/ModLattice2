@@ -32,6 +32,18 @@ test('documented script compiles on both generations, SDK completion and browser
     }
   }finally{editor.dispose()}
 })
+test('shared script SDK and completion use the public resource identifiers',()=>{
+  const path='/pack/scripts/demo.ts'
+  const source='import {world} from "@modlattice/core"; world.afterEvents.itemUse.subscribe(e=>e.source.dimension.spawnParticle("minecraft:flame",e.source.location))'
+  const doc=TextDocument.create(path,'typescript',1,source)
+  const editor=new Scripts('/pack',dependencies(manifest,{target},true),new Map([[path,doc]]))
+  try{
+    assert.deepEqual(editor.diagnostics(path),[])
+    const ids=editor.complete(path,doc.positionAt(source.indexOf('flame')))
+    assert.ok(ids.some(i=>i.label==='minecraft:flame'))
+    assert.ok(!ids.some(i=>i.label==='minecraft:basic_flame_particle'))
+  }finally{editor.dispose()}
+})
 test('projection stays opt-in, validates bounds and preserves native fields and existing entry',async()=>{
   for(const rows of [0,-1,7,1.2,'2'])assert.equal(storageProblem({[storageKey]:{rows,open:true}}),storageKey+'.rows')
   assert.equal(storageProblem({[storageKey]:{...spec,unknown:true}}),storageKey+'.unknown')
@@ -131,7 +143,7 @@ test('machine contract protects role slots, recipe inputs, capacity and native p
   assert.throws(()=>projectStorage(new Map(),def,JSON.stringify(def),'press.json'))
 })
 test('machine tutorial, editor completion, API browser and script_api agree',()=>{
-  const {lookupCapability}=require('../../dist-electron/platforms/bedrock/workspace/scriptApi')
+  const {lookupCapability}=require('../../dist-electron/application/scriptApi')
   const sample=fs.readFileSync('docs/machines.md','utf8').split('```ts')[1].split('```')[0].trim()
   for(const classic of ['1.12.2','1.13.2',undefined])
     scriptProgram(sample,'scripts/main.ts',why=>assert.fail(why),'forge',undefined,'common',classic)

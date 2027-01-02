@@ -14,7 +14,7 @@ import { moveAssets, planMove } from '../references/move';
 import type { ResourceSave, TextureBinding } from '../references/textures';
 import { documentOperations, savedScriptScopes } from './documents';
 import type { EditorContext } from './editorContext';
-import { agentOperations } from './agentOperations';
+import { agentOperations, catalogAddress } from './agentOperations';
 import { LanguageClient } from '../language/client';
 import { lootResources } from '../loot/resources';
 import {stockPreview} from '../items/overrideSource';
@@ -204,8 +204,7 @@ export function createWorkbench(current:WorkspaceSession) {
               row.kind==='item' && row.properties.scope==='common' && row.key ? [row.key] : [])
           : undefined;
         const snapshot=commonItems&&current.native?.store.snapshot;
-        const fs=current.native?.vfs;
-        const address=<T extends {path:string}>(row:T)=>({...row,virtualPath:fs?.path(row.path)});
+        const address=catalogAddress(current.native?.vfs);
         const catalog = { ...native, objects:native.objects.map(address), commonItems,platforms:snapshot&&platformEntries(snapshot),platformRevision:snapshot?.revision,
           blockedJavaProfiles:snapshot&&targetProfiles(snapshot).blocked,entries: references.entries.map(address), revision: generation };
         if(language&&catalog.platforms&&current.session?.id===id&&generation===current.epoch)

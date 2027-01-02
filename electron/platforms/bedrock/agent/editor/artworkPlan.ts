@@ -260,21 +260,27 @@ export async function planArtwork(ctx:ArtContext,index:Index,d:Delivery,action:A
     await put(target.path,updated,needsLink);
   }
   const baselines=new Map([...watched].map(([path,hash])=>[path.toLowerCase(),hash]));
+  const writes=new Set(files.map(f=>String(f.path).toLowerCase()));
   const stamp=(open:DocumentList)=>{
     expect(!open.pending?.inspector&&!open.pending?.settings,'pending_edits');
     for(const doc of open.documents)if(baselines.has(doc.path.toLowerCase())){
-      expect(!doc.dirty&&!doc.locked&&!doc.external&&!doc.saving&&doc.disk===baselines.get(doc.path.toLowerCase()),'unsaved_changes');
+      const key=doc.path.toLowerCase();
+      expect(!doc.saving,'save_in_progress');
+      expect(!doc.dirty,'unsaved_changes');
+      expect(!doc.external&&doc.disk===baselines.get(key),'target_changed');
+      // Clean binary viewers are read-only. Never use a lock exemption for a write.
+      expect(!doc.locked||(!writes.has(key)&&key.endsWith('.png')),'document_locked');
     }
     ctx.current();
   };
   stamp(await ctx.documents());
   const details:Dict={asset,revision,folder,fingerprint,scope,action,files,playback,links:{...links},changed:!!changes.length,
-    ...(placement?{placement}:{}),...(target?{bind:target.id!,targetPath:target.path}:{}),baseline:digest(canonical([previous,[...watched],targetScope??null,target?platform(target.path)?.links??{}:{},target?platform(target.path)?.motionConfig??null:null]))};
+    ...(placement?{placement}:{}),...(target?{bind:target.id!,bindKind:target.kind,targetPath:target.path}:{}),baseline:digest(canonical([previous,[...watched],targetScope??null,target?platform(target.path)?.links??{}:{},target?platform(target.path)?.motionConfig??null:null]))};
   return {image:preview?.image,controller,playback,changes,artwork,overwrites,shared,scope:scope==='bedrock'?undefined:scope as 'java'|'common',details,
     async guard(){
       const latest=direct?await projectAnimation(ctx,index,args):await readDelivery(root,folder);
       expect(latest.fingerprint===fingerprint,'delivery_changed');
-      if(direct||controller)for(const [path,hash] of watched){
+      for(const [path,hash] of watched){
         const bytes=await optional(await projectFile(project.path,path,'plan'));
         expect((bytes&&digest(bytes))===hash,'target_changed');
       }

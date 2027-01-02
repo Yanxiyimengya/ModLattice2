@@ -65,12 +65,13 @@ export class ProjectPort implements DraftPort {
     private rpc: DocumentRPC,
     private current: () => void,
     selected?: LiveDocument,
-    peer = false,
+    private readonly peer = false,
     private receipts = new Map<string, Dict>(),
-    private validate?: () => Promise<unknown>,
+    private validate?: () => Promise<Catalog>,
     private labels?: (query:string) => Promise<Set<string>>,
     readonly projectItems = false,
-    goal='',direct=false
+    goal='',direct=false,
+    private readonly currentVfs?:()=>import('../../../../vfs/filesystem').ProjectVfs
   ) {
     this.creation=new CreationPolicy(project.project.defaultScope??'bedrock',goal,!!catalog.platforms,direct);
     this.target = project.project.version;
@@ -119,7 +120,10 @@ export class ProjectPort implements DraftPort {
   }
   async read(actor: Identity, resource: string) {
     this.guard(actor);
-    const entry = this.entries.get(resource);
+    // Models can be imported during this run. Never widen a linked item grant.
+    const entry = !this.peer && this.validate && resourceKind(resource)==='model'
+      ? indexResources(await this.validate()).get(resource) : this.entries.get(resource);
+    this.guard(actor);
     check(entry, 'not_found');
     const disk = await this.disk(entry.path);
     const live = await this.rpc(entry.path);
@@ -136,6 +140,12 @@ export class ProjectPort implements DraftPort {
       return { resource, revision:this.last.revision, dirty:this.last.dirty, text:this.last.text };
     }
     return { resource, revision: live?.revision ?? 0, dirty: live?.dirty ?? false, text: live?.text ?? disk.content };
+  }
+  // The editor displays virtual references. Only the live VFS may reverse a
+  // known link to the exact native token. Unrelated text must stay byte-exact.
+  nativeText(path:string,text:string) {
+    const fs=this.currentVfs?.(),address=fs?.path(path);
+    return fs&&address?fs.text(address,text,'write'):text;
   }
   async persisted(actor: Identity, resource:string) {
     this.guard(actor);

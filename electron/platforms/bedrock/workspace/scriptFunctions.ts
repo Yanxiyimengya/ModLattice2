@@ -5,6 +5,7 @@ export type ScriptRule = {event:'interval';ticks:number;commands:string[]} |
 export interface ScriptResources {
   blocks:Set<string>;
   entities:Set<string>;
+  particles?:Set<string>;
   items:Set<string>;
 }
 export function command(text:string,resources:ScriptResources,bad:()=>never):string{
@@ -18,7 +19,7 @@ export function command(text:string,resources:ScriptResources,bad:()=>never):str
     return n;
   }
   function resource(kind:keyof ScriptResources,id=take()){
-    if(!/^[a-z0-9_]+:[a-z0-9_.-]+$/.test(id)||(!id.startsWith('minecraft:')&&!resources[kind].has(id)))return bad();
+    if(!/^[a-z0-9_]+:[a-z0-9_.-]+$/.test(id)||(!id.startsWith('minecraft:')&&!resources[kind]?.has(id)))return bad();
     return id;
   }
   function selector(){

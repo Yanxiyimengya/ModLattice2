@@ -108,6 +108,7 @@ final class ScriptAsync {
                 try{
                     switch(s(node,0)){
                         case "enter":env=new Scope(env);depth++;break;
+                        case "iteration":env=env.iteration();break;
                         case "leave":unwind(depth-1);break;
                         case "jump":{
                             pc=integer(node,2)+2;unwind(integer(node,3));
@@ -116,7 +117,7 @@ final class ScriptAsync {
                         }
                         case "branch":{
                             var v=vm.run(node,3,env);
-                            boolean run=switch(s(node,4)){case "??"->v==null;case "||"->!truth(v);default->truth(v);};
+                            boolean run=switch(s(node,4)){case "??"->nullish(v);case "||"->!truth(v);default->truth(v);};
                             if(!run)pc=integer(node,2)+2;
                             break;
                         }

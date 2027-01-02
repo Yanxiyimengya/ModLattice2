@@ -23,8 +23,7 @@
 
 ```ts
 // @modlattice common
-import { world, system } from "@minecraft/server";
-import { blockEntities } from "@modlattice/core";
+import { world, system, blockEntities } from "@modlattice/core";
 
 system.runInterval(() => {
     for (const player of world.getAllPlayers()) {

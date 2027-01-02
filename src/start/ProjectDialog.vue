@@ -65,7 +65,7 @@ const sections = computed<SettingSection[]>(() => [
     ...(defaultScope.value==='bedrock'?[{ id: 'type', label: t('project.type'), keywords: typeLabel(initial.value.type) }]:[]),
     ...(selectedType.value === 'world' ? [] : [{ id: 'namespace', label: t('project.namespace'), keywords: initial.value.namespace }]),
     ...(activeEdit.value ? [{id:'tools',label:[
-      t('project.manifests'),t('project.manifestTerms'),
+      ...(draft.value.generatedPacks?[]:[t('project.manifests'),t('project.manifestTerms')]),
       ...(selectedType.value==='world'?[]:[t('commands.localize'),t('runtime.title'),'Minecraft Preview']),
     ].join(' ')}] : []),
   ] },
@@ -225,7 +225,7 @@ async function confirm() {
                        @click="opened=false; emit('localize')">{{ t('commands.localize') }}</LButton>
               <LButton v-if="selectedType!=='world'" variant="subtle" icon="arrowUpRight" :disabled="busy||changed"
                        @click="opened=false; emit('runtime')">{{ t('runtime.title') }}</LButton>
-              <LButton variant="subtle" icon="layers" :disabled="busy||changed"
+              <LButton v-if="!draft.generatedPacks" variant="subtle" icon="layers" :disabled="busy||changed"
                        @click="opened=false; emit('manifests')">{{ t('project.manifests') }}</LButton>
               <span v-if="changed" class="metadata-note">{{ t('project.saveFirst') }}</span>
             </div>

@@ -33,7 +33,7 @@ import net.minecraft.entity.EntityType; // @13..
 import net.minecraftforge.registries.ForgeRegistries; // @13..
 import net.minecraftforge.eventbus.api.SubscribeEvent; // @13..
 
-@Mod(modid="ml_project_anchor",name="ml_project_anchor",version="1.6.4",acceptedMinecraftVersions="[1.12.2]") // @..12
+@Mod(modid="ml_project_anchor",name="ml_project_anchor",version="1.6.5",acceptedMinecraftVersions="[1.12.2]") // @..12
 @Mod("ml_project_anchor") // @13..
 public final class ForgeContent {
     static final String MOD="ml_project_anchor";

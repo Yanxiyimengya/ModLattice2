@@ -1,6 +1,6 @@
 import type { ProjectSnapshot, ResourceRecord } from '../../../kernel';
 import vanillaItems from '../../java/vanilla-items-1.21.4.json';
-import { applies, itemCapabilities, validModId, type Loader, type PortableContent,
+import { applies, itemCapabilities, validModId, type JavaVersion,type Loader, type PortableContent,
   type PortableFood, type PortableItem, type PortableRecipe } from '../../../application/itemTargets';
 import { failure } from '../../../i18n';
 import { documentJson } from '../bedrock';
@@ -21,7 +21,7 @@ function range(record:ResourceRecord,field:string,value:unknown,min:number,max:n
 
 // Only the native adapter reads lexical slots. Downstream targets receive
 // resolved UUIDs, canonical values and bytes, never a path in a mounted pack.
-export function portableContent(snapshot:ProjectSnapshot,loader:Loader,classic?:string):PortableContent {
+export function portableContent(snapshot:ProjectSnapshot,loader:Loader,mc?:JavaVersion):PortableContent {
   const {namespace}=snapshot.manifest;
   if(!validModId(namespace))throw failure('studio.sharedNamespace');
   const index=rows(snapshot),render=renderer(snapshot,index);
@@ -67,8 +67,7 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader,classic?:
     if(!row&&(icon||component['minecraft:icon']!==undefined))invalid(record,'icon');
     if(row&&(row.record.kind!=='texture'||!row.file.path.endsWith('.png')||
       (row.record.properties.scope!==undefined&&!applies(row.record,loader))))invalid(record,'icon');
-    // Native plain items may have no icon yet. Reuse the editor's default
-    // sprite in the Java projection only. A broken explicit binding still fails.
+    // Share the generated sprite with Bedrock. A broken explicit binding still fails.
     const png=row?render(row):sprite(record.key??record.id);
     const dimensions=checkPng(png,row?.path??record.name);
     if(dimensions.width!==dimensions.height)invalid(record,'icon (1:1 PNG)');
@@ -102,7 +101,7 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader,classic?:
   // resolved against this loader's actual resource set.
   const allowed=new Set(vanillaItems.map(id=>'minecraft:'+id));
   for(const row of resources)if(row.kind==='block'&&row.key)allowed.add(row.key);
-  const extra=families(namespace,index,render,resources,byKey,loader,allowed,classic);
+  const extra=families(namespace,index,render,resources,byKey,loader,allowed,mc);
   for(const block of resources){
     if(block.kind!=='block'||!block.key)continue;
     const translation=translations.get(block.id),key='block.'+block.key.replace(':','.');

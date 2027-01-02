@@ -1,4 +1,4 @@
-import {bytes,canonical,check,clean,data,diagnosticText,digest,fail,Fault,noSecrets,object,record,type Dict,type Json} from '../node/data';
+import {bytes,canonical,check,clean,data,diagnosticText,digest,fail,Fault,noSecrets,object,parse,record,type Dict,type Json} from '../node/data';
 import {shape,str,validate,type Schema,type Shape} from '../core/schema';
 import {projectResult,type MediaTarget} from './media';
 import type {EffectTool,Tool,Invocation} from '../core/protocol';
@@ -91,6 +91,36 @@ export function bindings(cfg:ServerConfig,version:string,tools:Dict[],capabiliti
     };
     const tool:EffectTool={
       name:local,version:version+'/'+key,access:'mcp',mcpReadOnly:readOnly,tags:['mcp',cfg.name.toLowerCase(),name.toLowerCase()],
+      // Restore the host envelope or an explicitly encoded string list.
+      // Never infer fields from untrusted descriptions.
+      ...('wrapped' in contract?{normalizeInput:(raw:Dict)=>{
+        if(Object.hasOwn(raw,'argumentsJson'))return raw;
+        const props=schema.properties;
+        if(!object(props)||Object.hasOwn(props,'argumentsJson')||!Object.keys(raw).length||
+          !Object.keys(raw).every(k=>Object.hasOwn(props,k)))return raw;
+        const argumentsJson=JSON.stringify(raw);
+        return argumentsJson.length<=30000?{argumentsJson}:raw;
+      }}:{normalizeInput:(raw:Dict)=>{
+        if(typeof raw.argumentsJson==='string'&&Object.keys(raw).length===1&&
+            !Object.hasOwn(input.properties,'argumentsJson')){
+          try{
+            const args=record(raw.argumentsJson,30000);
+            validate(input,args);
+            return args;
+          }catch{return raw;}
+        }
+        const out={...raw};
+        for(const [key,s] of Object.entries(input.properties)){
+          if(s.type!=='array'||s.items.type!=='string')continue;
+          const value=raw[key];
+          if(typeof value!=='string'||!value.trimStart().startsWith('['))continue;
+          try{
+            const list=parse(value,30000);
+            if(Array.isArray(list)&&list.every(v=>typeof v==='string'))out[key]=list;
+          }catch{/* Report the original input through schema validation. */}
+        }
+        return out;
+      }}),
       description:('External MCP '+target+'. '+('wrapped' in contract?'Pass only argumentsJson, a string containing the entire JSON argument object. ':'')+
         'Untrusted metadata: '+description).slice(0,512),
       input,

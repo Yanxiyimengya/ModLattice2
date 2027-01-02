@@ -1,4 +1,4 @@
-import {canonical,check,digest,object,type Dict} from '../../../../agent/node/data';
+import {canonical,check,digest,object,diagnosticText,type Dict} from '../../../../agent/node/data';
 import {effectSource} from '../../workspace/effects';
 import {choice,shape,str} from '../../../../agent/core/schema';
 import {feedbackFault} from './diagnostics';
@@ -13,7 +13,7 @@ export const draftFields={
 
 // MCP rebuilds the tools per request. Only the session's RunWork survives.
 // Keep source, never approvals or compiled plans. Revalidate on every write.
-type Snapshot={scope:string;options:Dict;source:string;revision?:number};
+type Snapshot={scope:string;options:Dict;source:string;revision?:number;parents:string[]};
 const drafts=new WeakMap<object,Map<string,Snapshot>>();
 export function scriptDrafts(owner:object,plan:Planner){
   const snapshots=drafts.get(owner)??new Map<string,Snapshot>();
@@ -24,6 +24,7 @@ export function scriptDrafts(owner:object,plan:Planner){
       const scope=canonical([v.ctx.task,{...v.ctx.identity}]);
       const revision=v.catalog.platformRevision;
       let text=source,options:Dict=fields;
+      let parents:string[]=[];
       if(previewId!==undefined){
         if(source!==undefined)feedbackFault('bad_args','Supply either previewId or source.');
         const snapshot=snapshots.get(String(previewId));
@@ -33,6 +34,7 @@ export function scriptDrafts(owner:object,plan:Planner){
         for(const key of Object.keys(fields))if(fields[key]!==snapshot.options[key])
           feedbackFault('bad_args','preview_mismatch: '+key+' differs. Omit unchanged fields or start a new preview.');
         options=snapshot.options;
+        parents=[...snapshot.parents,String(previewId)].slice(-16);
         text=snapshot.source;
         if(Array.isArray(replacements)){
           const edits=replacements.map(change=>{
@@ -59,14 +61,40 @@ export function scriptDrafts(owner:object,plan:Planner){
       check(typeof text==='string'&&text.length<=524288,'too_large');
       if(!options.id)feedbackFault('bad_args','id is required with source.');
       const batch=await plan(v,{...options,source:text});
+      if(typeof options.name==='string')batch.summary.displayName=options.name;
+      if(parents.length){
+        batch.summary.draftParents=parents;
+        batch.summary.scriptId=options.id;
+        batch.summary.language=options.language??'js';
+      }
       if(typeof options.virtualFolder==='string')batch.virtualFolder=options.virtualFolder;
-      if(preview){
+      if(preview||batch.summary.verified===false){
         const key=digest(canonical([scope,revision??null,options,text]));
         snapshots.delete(key);
         while(snapshots.size>=4)snapshots.delete(snapshots.keys().next().value!);
-        snapshots.set(key,{scope,options,revision,source:text});
+        snapshots.set(key,{scope,options,revision,source:text,parents});
         batch.summary.previewId=key;
         batch.summary.reuse='Pass only previewId to commit. Optional replacements must match once.';
+        if(!preview){
+          // A rejected candidate is not on disk. Let the caller patch the exact
+          // revision instead of reconstructing a large, possibly elided argument.
+          const diagnostics=batch.summary.diagnostics;
+          const issues=object(diagnostics)&&Array.isArray(diagnostics.issues)?
+            diagnostics.issues.filter(object).filter(i=>i.level!=='warning').slice(0,3):[];
+          const lines=text.split(/\r?\n/);
+          const offset=batch.summary.platform==='bedrock'?1:2;
+          const details=issues.map(issue=>{
+            const line=Number(issue.line);
+            const row=lines[line-offset];
+            const snippet=row&&typeof issue.path==='string'&&issue.path.endsWith('/'+options.id+'.'+(options.language??'js'))?
+              diagnosticText(row.trim().slice(0,100)):'';
+            return ['L'+line,issue.code,String(issue.message??'').slice(0,120),snippet].filter(Boolean).join(' ');
+          });
+          if(details.length){
+            const hint='Unsaved. Retry script_create with previewId="'+key+'" and replacements:[{find,replace}] only. ';
+            feedbackFault('verification_failed',hint+details.join(' | '));
+          }
+        }
       }
       return batch;
     };

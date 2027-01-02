@@ -30,7 +30,7 @@ import { probeModel } from './providers/probe';
 import {visualContext} from './providers/image';
 import { offeredChange, replyChoice, wantsReview } from './conversation';
 import type { Locale } from '../i18n';
-import type { Commit, DocumentList, Event, Info, LiveDocument, Reply, Request } from './protocol';
+import { profileAvailable, type Commit, type DocumentList, type Event, type Info, type LiveDocument, type Reply, type Request } from './protocol';
 
 type Start = Extract<Request, { type: 'start' | 'resume' }>;
 type PeerRequest = Extract<Request, { type: 'peer' }>;
@@ -328,7 +328,7 @@ export class AgentHost<P extends EditorId> {
       const direct = input ? input.goal.trim().startsWith('/') : !resume?.profile;
       const profileId = direct ? '' : (resume?.profile ?? input!.profile);
       const profile = this.prefs.profiles.find((p) => p.id === profileId);
-      check(direct || profile, 'not_ready');
+      check(direct || (profile && profileAvailable(profile)), 'not_ready');
       const effort = resume?.effort ?? input?.effort;
       check(effort === undefined || (profile && effortLevels(profile).includes(effort)), 'effort_rejected');
       const identity: Identity = { project: key, session: thread, actor: 'editor' };
@@ -588,7 +588,7 @@ export class AgentHost<P extends EditorId> {
   async handle(req: Request, locale: Locale = 'zh-CN'): Promise<Reply> {
     try {
       if(req.type==='integration')return {error:'unsupported'};
-      if(this.liveKey&&(['start','resume','peer','referenceFolder','configure','remove','selectModel','discover'].includes(req.type)||
+      if(this.liveKey&&(['start','resume','peer','referenceFolder','configure','remove','setProviderEnabled','selectModel','discover'].includes(req.type)||
         req.type==='mcp'&&!['list','edit','disconnect'].includes(req.action)))throw new Fault('concurrent');
       if (req.type === 'info') return { info: this.info() };
       if(req.type==='probeModel'||req.type==='refreshCatalog'){
@@ -601,7 +601,7 @@ export class AgentHost<P extends EditorId> {
             return {info:this.info()};
           }
           const profile=this.prefs.profiles.find(p=>p.id===req.id);
-          check(profile,'not_found');
+          check(profile && profileAvailable(profile),'not_found');
           return {text:await probeModel(profile,req.effort,async()=>this.prefs.credential(profile))};
         }finally{this.editingProvider=false;}
       }
@@ -623,7 +623,7 @@ export class AgentHost<P extends EditorId> {
         await this.ports.speech.handle(req);
         return {};
       }
-      if (req.type === 'configure' || req.type === 'remove' || req.type === 'discover') {
+      if (req.type === 'configure' || req.type === 'remove' || req.type === 'discover' || req.type === 'setProviderEnabled') {
         check(!this.running && !this.editingProvider, 'concurrent');
         this.editingProvider = true;
         try {

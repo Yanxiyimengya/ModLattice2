@@ -32,8 +32,7 @@
 
 ```ts
 // @modlattice common
-import { world } from "@minecraft/server";
-import { blockEntities } from "@modlattice/core";
+import { world, blockEntities } from "@modlattice/core";
 
 world.afterEvents.playerSpawn.subscribe(event => {
     const player = event.player;

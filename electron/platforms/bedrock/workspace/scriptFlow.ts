@@ -7,6 +7,7 @@ export function lowerFlow(root:Instruction,fail:(why:string)=>never){
   let serial=0,depth=0;
   type Loop={exit:Instruction[];next:Instruction[];depth:number};
   let loop:Loop|undefined;
+  let breakTarget:Pick<Loop,'exit'|'depth'>|undefined;
   const op=(n:Instruction,k:string,...args:Instruction)=>instruction(n[1] as number,k,...args);
   const emit=(n:Instruction)=>{ops.push(n);return n;};
   const temp=()=>"#resume"+serial++;
@@ -66,22 +67,47 @@ export function lowerFlow(root:Instruction,fail:(why:string)=>never){
         const no=emit(op(n,'branch',0,part(2),'&&'));stmt(3);
         const end=skip(n);mark([no]);stmt(4);mark([end]);return;
       }
-      case 'break':case 'continue':
-        if(!loop)return fail('portable script L'+n[1]+': invalid jump');
-        (n[0]==='break'?loop.exit:loop.next).push(emit(op(n,'jump',0,loop.depth)));return;
+      case 'switch':{
+        // Dispatch before emitting bodies so later arms can fall through across a suspension.
+        const parent=breakTarget,key=temp(),tests=new Map<number,Instruction>();
+        emit(op(n,'let',key,part(2)));enter(n);
+        breakTarget={exit:[],depth};
+        let fallback=-1;
+        for(let i=3;i<n.length;i++){
+          const arm=child(n,i);
+          if(arm[0]==='default'){fallback=i;continue;}
+          const match=op(arm,'binary','===',op(n,'id',key),expr(child(arm,2)));
+          tests.set(i,emit(op(arm,'branch',0,match,'||')));
+        }
+        const miss=skip(n);
+        if(fallback<0)breakTarget.exit.push(miss);else tests.set(fallback,miss);
+        for(let i=3;i<n.length;i++){
+          mark([tests.get(i)!]);statement(child(child(n,i),3));
+        }
+        mark(breakTarget.exit);breakTarget=parent;leave(n);return;
+      }
+      case 'break':
+        if(!breakTarget)return fail('portable script L'+n[1]+': invalid break');
+        breakTarget.exit.push(emit(op(n,'jump',0,breakTarget.depth)));return;
+      case 'continue':
+        if(!loop)return fail('portable script L'+n[1]+': invalid continue');
+        loop.next.push(emit(op(n,'jump',0,loop.depth)));return;
       case 'each':case 'for':{
+        const outerBreak=breakTarget;
         const parent=loop;enter(n);loop={next:[],exit:[],depth};
+        breakTarget=loop;
         const each=n[0]==='each',array=temp(),index=temp(),arr=op(n,'id',array),idx=op(n,'id',index);
         if(each){emit(op(n,'let',array,part(3)));emit(op(n,'let',index,op(n,'lit',0)));}
-        else stmt(2);
+        else {stmt(2);if(n[6])emit(op(n,'iteration'));}
         const top=ops.length;
         const condition=each?op(n,'binary','<',idx,op(n,'get',arr,'length')):part(3);
         loop.exit.push(emit(op(n,'branch',0,condition,'&&')));
         if(each){enter(n);emit(op(n,'let',n[2],op(n,'get',arr,idx)));stmt(4);leave(n);}
         else stmt(5);
         mark(loop.next);
-        if(each)emit(op(n,'unary','++',idx,false));else stmt(4);
-        emit(op(n,'jump',top,depth));mark(loop.exit);loop=parent;leave(n);return;
+        if(each)emit(op(n,'unary','++',idx,false));
+        else {if(n[6])emit(op(n,'iteration'));stmt(4);}
+        emit(op(n,'jump',top,depth));mark(loop.exit);loop=parent;breakTarget=outerBreak;leave(n);return;
       }
       case 'try':{
         const guard=emit(op(n,'guard',0,n[3],depth));stmt(2);emit(op(n,'release'));

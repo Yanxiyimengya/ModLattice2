@@ -9,7 +9,7 @@
  * define its own addTag or ItemStack. This is a small, conservative data-flow pass over the code view from
  * scanScript() (comments and literal text blanked), without a TypeScript program:
  *
- * - Roots are bindings imported from "@minecraft/server" (named, aliased, type, or namespace imports).
+ * - Roots are bindings imported from a public or native server module (named, aliased, type, or namespace imports).
  * - Every binding site of a name is collected: imports, const/let/var (including destructuring and
  *   for-of), reassignments and destructuring assignments (a compound one, or a default in a parameter list or
  *   destructuring pattern, is never proven), function, method, arrow, and catch parameters, class, function,
@@ -44,7 +44,7 @@
 
 import { IScriptScan } from "./ScriptCodeScan";
 
-export const SCRIPT_API_MODULE = "@minecraft/server";
+import { serverModules } from "../../../../../../application/scriptApi";
 
 export interface IScriptApiScope {
   /** Whether the member call whose "." (or "?.") is at offset has a receiver proven to be an API value. */
@@ -155,9 +155,9 @@ function isPreservingCall(method: string): boolean {
   return PRESERVING_CALLS.has(method) || (/^get[A-Z]/.test(method) && method !== "getComponent");
 }
 
-/** The scope of a script, or undefined when it doesn't import @minecraft/server. */
+/** The scope of a script, or undefined when it doesn't import a server module. */
 export function analyzeScriptApi(text: string, scan: IScriptScan): IScriptApiScope | undefined {
-  if (!text.includes(SCRIPT_API_MODULE)) return undefined;
+  if (!serverModules.some(name => text.includes(name))) return undefined;
   const code = scan.code;
   const sites = new Map<string, IBindingSite[]>();
   const addSite = (name: string, site: IBindingSite) => {
@@ -183,7 +183,7 @@ export function analyzeScriptApi(text: string, scan: IScriptScan): IScriptApiSco
     }
     const open = m.index + m[0].length;
     const end = scan.literalEnds.get(open);
-    const fromApi = end !== undefined && text.substring(open + 1, end) === SCRIPT_API_MODULE;
+    const fromApi = end !== undefined && serverModules.includes(text.substring(open + 1, end));
     // `type` followed by a comma is a default binding named type, not the type-only modifier.
     const clause = m[1].replace(/^type\s+(?![\s,])/, "");
     const add = (raw: string, exported?: string) => {

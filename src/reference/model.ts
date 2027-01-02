@@ -143,7 +143,7 @@ export function usage(api:ApiEntry){
   if(api.name==='messageReceive')return api.id+'.subscribe(e => console.log(e.id + " " + e.version));';
   if(api.name==='playerButtonInput')return api.id+'.subscribe(e => console.log(e.button), { buttons: [InputButton.Jump], state: ButtonState.Pressed });';
   if(['system.beforeEvents.startup','StartupEvent.customCommandRegistry','CustomCommandRegistry.registerCommand'].includes(api.id))
-    return `import { system, CommandPermissionLevel, CustomCommandStatus } from "@minecraft/server";
+    return `import { system, CommandPermissionLevel, CustomCommandStatus } from "@modlattice/core";
 system.beforeEvents.startup.subscribe(event => {
   event.customCommandRegistry.registerCommand({
     name: "camp:ping", description: "Ping",

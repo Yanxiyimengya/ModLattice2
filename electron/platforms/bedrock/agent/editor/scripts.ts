@@ -1,6 +1,7 @@
+import {scriptPreview} from '../../workspace/declarations';
 import ts from 'typescript';
 import {compileBundle,type Subscription} from '../../workspace/scriptBundle';
-import {scriptCapabilities,scriptMarker,lookupCapability,argumentLimit,javaTypes,coreTypes} from '../../workspace/scriptApi';
+import {scriptCapabilities,scriptMarker,lookupCapability,argumentLimit,javaTypes,coreTypes} from '../../../../application/scriptApi';
 import {projectScripts} from '../../workspace/isolation';
 import {zh} from '../../../../i18n/agent';
 import {posix} from 'node:path';
@@ -35,7 +36,8 @@ const tags=zh['agent.scriptTags'].split(' ');
 const versions={apiVersion:str(32,'@minecraft/server pin.'),
   uiVersion:str(32,'@minecraft/server-ui pin.')};
 const create={id:str(96,'Lowercase script stem without extension, e.g. main.'),
-  language:choice('js','ts'),source:str(524288,'Full JS/TS. Use .js imports.'),...versions};
+  name:str(120,'Optional display label for review and receipt only. The script path uses id.'),
+  language:choice('js','ts'),source:str(524288,'Full JS/TS. Use .js imports.')};
 const entry=str(220,'Script resourceId, virtual path or emitted .js path.');
 
 export async function loadScripts(v:View, replacement?:{path:string;text:string},diskOnly=false) {
@@ -54,8 +56,6 @@ export async function loadScripts(v:View, replacement?:{path:string;text:string}
     return raw;
   };
   const manifestPath=bp+'manifest.json';
-  check(v.catalog.entries.some(e=>!e.folder && e.path===manifestPath),'not_ready');
-  const manifest=await read(manifestPath);
   const sources=new Map<string,string>(), emitted=new Map<string,string>();
   const paths=v.catalog.entries.filter(e=>!e.folder && e.path.startsWith(bp) && scriptFile(e.path.slice(bp.length)));
   check(paths.length<=128,'too_large');
@@ -65,6 +65,7 @@ export async function loadScripts(v:View, replacement?:{path:string;text:string}
     emitted.set(output(name).toLowerCase(),name);
     sources.set(name,await read(row.path));
   }
+  const manifest=v.project.generatedPacks?scriptPreview(v.project,sources):await read(manifestPath);
   return {bp,reads,manifestPath,manifest,sources,emitted,dirty};
 }
 
@@ -157,7 +158,7 @@ async function diagnose(v:View,manifest:string,sources:Map<string,string>,probe?
   // Reuse the export compiler, including actual resource IDs and per-loader
   // module isolation. A native Bedrock script is never lowered to the Java VM.
   const java:Dict={};
-  const records=(v.catalog.platforms??[]).filter(r=>['script','item','block','entity'].includes(r.kind));
+  const records=(v.catalog.platforms??[]).filter(r=>['script','item','block','entity','particle'].includes(r.kind));
   const bp=v.catalog.roots.bp??'';
   const resources=new Map(records.map(r=>[r.path,r]));
   // Only loader masks and source annotations vary within a single audit.
@@ -186,7 +187,7 @@ async function diagnose(v:View,manifest:string,sources:Map<string,string>,probe?
       const keys=(kind:string)=>new Set(active.flatMap(r=>r.kind===kind&&r.key?[r.key]:[]));
       const items=new Map(active.flatMap(r=>r.kind==='item'&&r.key?[[r.key,{food:r.food||undefined}] as const]:[]));
       const blocks=keys('block');
-      const bundle=compileBundle(selected,items,{blocks,entities:keys('entity'),items:new Set([...items.keys(),...blocks])},
+      const bundle=compileBundle(selected,items,{blocks,particles:keys('particle'),entities:keys('entity'),items:new Set([...items.keys(),...blocks])},
         loader,(path,why)=>{current=path;throw new Error(why);});
       result={files:selected.size,programs:bundle.scripts.length,rules:bundle.rules.length,verified:true};
     }catch(error){
@@ -266,6 +267,11 @@ async function planScript(v:View,input:Dict,creating:boolean):Promise<Batch> {
     sources.set(filename,created.text);
     emitted.set(output(filename).toLowerCase(),filename);
     await add(bp+filename,created.text);
+  }
+  if(project.generatedPacks){
+    check(creating&&input.entry===undefined&&input.apiVersion===undefined&&input.uiVersion===undefined,'bad_args');
+    const summary={...await compile(v,scriptPreview(project,sources),sources),surface:'candidate',platform};
+    return {changes,reads,summary,path:bp+filename,resource:'BP/'+filename};
   }
   let requested=input.entry;
   if (typeof requested==='string') {
@@ -431,16 +437,16 @@ export function scriptTools(s:Session):Tool[] {
           example:item?portableExample.replace('example:berry',item.key!):null};
       }
     },
-    ...batchToolsFor(s,'script_create',shape({...create,...draftFields,platform:s.port.creation.field(true)},[]),
+    ...batchToolsFor(s,'script_create',shape({...create,...(!s.session.project.generatedPacks&&versions),...draftFields,platform:s.port.creation.field(true)},[]),
       'Create JS/TS with {id,source} or commit {previewId}. Checks SDK and Java before saving. staticStructure gives top-level array counts, distinct literal ID counts and subscription lines. Omit platform for defaultScope. For API lookup use script_api, never an empty write.',
       tags,drafts.create,'script_preview',drafts.preview),
-    ...batchToolsFor(s,'script_configure',shape({entry,...versions},[]),
+    ...(s.session.project.generatedPacks?[]:batchToolsFor(s,'script_configure',shape({entry,...versions},[]),
       'Change an existing entry or API pins only. Supply entry or a version. For inspection use script_check({}).',
-      tags,(v,args)=>planScript(v,args,false)),
+      tags,(v,args)=>planScript(v,args,false))),
     {
       name:'script_check',access:'read',version:'2',tags,
       description:'Check scripts against SDK and applicable Java compilers. staticStructure lists top-level arrays, literal ID counts and subscriptions by line. Entry or pins simulate configuration.',
-      input:shape({entry,...versions},[]),
+      input:s.session.project.generatedPacks?shape():shape({entry,...versions},[]),
       async run(args,ctx) {
         const v=await view(s,ctx);
         const {manifest,sources,emitted,dirty}=await loadScripts(v);
@@ -461,7 +467,11 @@ export function scriptTools(s:Session):Tool[] {
         const target=String(args.target??s.port.creation.defaultScope);
         const terms=Array.isArray(args.queries)?[...new Set(args.queries.map(q=>String(q).trim()))]:[String(args.query??'')];
         const loader=loaders.find(l=>l===target);
-        const bridge=target==='bedrock'?[]:terms.map(q=>lookupCapability(q,loader,args.module as string|undefined));
+        const bridge=target==='bedrock'?[]:terms.map(q=>{
+          const result=lookupCapability(q,loader,args.module as string|undefined);
+          if(target==='common'&&!args.module&&!args.apiVersion&&result.module===server)result.module=core;
+          return result;
+        });
         const batch=Array.isArray(args.queries);
         check(batch!==(typeof args.query==='string') && (!batch || args.offset===undefined),'bad_args');
         const modules=terms.map((_,i)=>String(args.module??bridge[i]?.module??server));
@@ -470,14 +480,19 @@ export function scriptTools(s:Session):Tool[] {
           feedbackFault('bad_args','For mixed modules use the project pins or query each module separately.');
         const profile=release(s.port.target),root=s.roots.bp;
         check(root!==undefined,'unsupported');
-        const pins:unknown=args.apiVersion===undefined?strictJson((await s.files.source(root+'manifest.json',ctx,true)).text)?.dependencies:[];
+        const pins:unknown=!s.session.project.generatedPacks&&args.apiVersion===undefined?strictJson((await s.files.source(root+'manifest.json',ctx,true)).text)?.dependencies:[];
         check(pins===undefined||Array.isArray(pins),'invalid_resource');
         const {dependencies,readType}=await import('../../language/versions');
         const selected=new Map<string,Declarations&{version:string}>();
         for(const module of needed){
           if(module===extension||module===core){
             check((module===core||target!=='bedrock')&&(args.apiVersion===undefined||args.apiVersion===runtimeVersion),'unsupported');
-            const source=(module===core?coreTypes:javaTypes).replace(/^  /gm,'');
+            let source=module===core?coreTypes:javaTypes;
+            if(module===core&&profile?.server){
+              const spec=dependencies(JSON.stringify({dependencies:[{module_name:server,version:profile.server}]}),{target:s.port.target}).selected.get(server);
+              if(spec)source+='\n'+readType(spec);
+            }
+            source=source.replace(/^  /gm,'');
             selected.set(module,{lookup:declarationIndex(source),sdk:digest(source),version:runtimeVersion});
             continue;
           }

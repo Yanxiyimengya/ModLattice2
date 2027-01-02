@@ -1,3 +1,4 @@
+import {scriptMediaIds} from './scriptIds';
 import { zipSync } from 'fflate';
 import { compatible, gameVersion, itemProfile, runtimeVersion, javaTarget, isJavaVersion, type JavaVersion,
   type PortableContent, type Loader } from '../../application/itemTargets';
@@ -117,6 +118,7 @@ function assemble(loader:Loader,content:PortableContent,mc:JavaVersion) {
   for(const [locale,rows] of Object.entries(families.translations??{}))
     locales.set(locale,{...locales.get(locale),...rows});
   files['modlattice/items-v1.json']=json({modId:ns,blocks,entities,particles,trades,poses:families.poses,scripts:families.scripts,
+    ...(families.scripts?.length?{scriptIds:scriptMediaIds(mc)}:{}),
     items:items.map(({name,stack,food,tab,actions})=>({name,stack,food,tab,actions}))});
   for(const {name,png,labels} of items) {
     const model=ns+':item/'+name;

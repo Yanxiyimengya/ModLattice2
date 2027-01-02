@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import { scriptSpecifier } from '../../../vfs/scripts';
-import {bridgeMember,javaTypes,coreTypes,scriptMarker} from '../workspace/scriptApi';
+import {bridgeMember,javaTypes,coreTypes,scriptMarker} from '../../../application/scriptApi';
+import {resourceIds,resourceKind} from '../../../application/scriptResources';
 import {validateBridge} from '../workspace/scriptValidation';
 import {enumNames} from '../workspace/scriptCommands';
 import {networkNames} from '../workspace/scriptNetwork';
@@ -164,7 +165,7 @@ export class Scripts {
         if (offset<node.pos || offset>=node.end) return false;
         if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
           const spec=node.moduleSpecifier;
-          return !!spec && ts.isStringLiteral(spec) && spec.text.startsWith('@minecraft/');
+          return !!spec && ts.isStringLiteral(spec) && (spec.text.startsWith('@minecraft/')||spec.text==='@modlattice/core');
         }
         if (ts.isPropertyAccessExpression(node) && node.name.getStart(source)===offset && fromSdk(node.expression)) return true;
         return !!ts.forEachChild(node,n=>direct(n) || undefined);
@@ -187,7 +188,7 @@ export class Scripts {
       validateBridge(source,(node,reason)=>{
         result.push({range:range(doc,{start:node.getStart(source),length:node.getWidth(source)}),
           message:reason,source:'ModLattice Java',code:'java-script-api',severity:1});
-      },this.service.getProgram()!.getTypeChecker(),true);
+      },this.service.getProgram()!.getTypeChecker(),true,undefined,scope);
     }
     for (const node of source?.statements ?? []) {
       if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) continue;
@@ -228,6 +229,22 @@ export class Scripts {
     const doc = this.files.get(file)!;
     const offset = doc.offsetAt(pos);
     const program=this.service.getProgram(),source=program?.getSourceFile(file);
+    if(source&&(source.text.includes('@modlattice/core')||(this.scopes.get(file)??scriptMarker(source.text))==='common')){
+      function ids(node:ts.Node):CompletionItem[]|undefined{
+        if(offset<node.pos||offset>node.end)return;
+        if(ts.isCallExpression(node)&&ts.isPropertyAccessExpression(node.expression)){
+          const kind=resourceKind(node.expression.name.text),arg=node.arguments[0];
+          if(kind&&arg&&ts.isStringLiteralLike(arg)&&offset>arg.getStart()&&offset<arg.end){
+            const span=range(doc,{start:arg.getStart()+1,length:arg.getWidth()-2});
+            return resourceIds[kind].map(id=>({label:id,kind:Kind.Value,insertText:id,
+              textEdit:{range:span,newText:id},data:{resourceId:true}}));
+          }
+        }
+        return ts.forEachChild(node,ids);
+      }
+      const choices=ids(source);
+      if(choices)return choices;
+    }
     if(program&&source?.text.includes('@modlattice/java')){
       const names=networkNames(source,offset,program,f=>this.scopes.get(f.fileName)??scriptMarker(f.text));
       if(names?.choices.size)return [...names.choices].map(([id,detail])=>({
@@ -260,7 +277,7 @@ export class Scripts {
     });
   }
   resolve(file: string, item: CompletionItem): CompletionItem {
-    if(item.data?.commandEnum||item.data?.networkId)return item;
+    if(item.data?.commandEnum||item.data?.networkId||item.data?.resourceId)return item;
     const { offset, source, data } = item.data;
     const detail = this.service.getCompletionEntryDetails(file, offset, item.label, format, source, preferences, data);
     if (!detail) return item;

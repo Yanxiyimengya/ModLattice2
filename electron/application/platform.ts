@@ -3,7 +3,7 @@ import type { ArtworkUpdate, ProjectInfo, ProjectSettings } from './contracts';
 import type { ArchiveListing, ArchiveSelection, PackageSource, PublicationReport, OutputRequest } from './artifacts';
 import { failure } from '../i18n';
 import type { BuildProfile, BuildResult, ProjectSnapshot, ProjectStore, ProjectEdit } from '../kernel';
-import type { Loader, PlatformChange, PortableContent } from './itemTargets';
+import type { JavaVersion, Loader, PlatformChange, PortableContent } from './itemTargets';
 
 export interface LogicalChange {
   path:string;
@@ -50,7 +50,7 @@ interface Published {
 
 export interface ProjectPlatform {
   readonly shared?:{
-    read(snapshot:ProjectSnapshot,loader:Loader,classic?:string):PortableContent;
+    read(snapshot:ProjectSnapshot,loader:Loader,mc?:JavaVersion):PortableContent;
     edit(snapshot:ProjectSnapshot,request:PlatformChange):{edits:ProjectEdit[];affected:string[]};
   };
   readonly id:string;

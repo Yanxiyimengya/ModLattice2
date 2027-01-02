@@ -1,6 +1,6 @@
 # ModLattice 平台无关开发架构调研与迁移方案
 
-本文是设计提案。已落地的路径、引用及工程格式见 [工作区虚拟文件系统](vfs.md)。文中的公共 API 和诊断码用于说明后续目标。调研依据为工作区源码、项目已有验证记录和平台官方资料。
+本文是设计提案。已落地的路径、引用及工程格式见 [工作区虚拟文件系统](vfs.md)。公共脚本的当前用法见第四节，其余提案按实现进度更新。调研依据为工作区源码、项目已有验证记录和平台官方资料。
 
 ## 一、核心决策
 
@@ -16,7 +16,7 @@
 | [composition.ts](../electron/composition.ts)、[nativeProject.ts](../electron/application/nativeProject.ts)、[platform.ts](../electron/application/platform.ts) | 默认构建配置决定工作区驱动，当前只注册 Bedrock。工作区同时负责挂载、编辑、构建和打包 | 拆出工作区服务、导入器、构建目标注册表。只增加一个 Java 工作区仍然会让目标决定编辑格式 |
 | [portable.ts](../electron/platforms/bedrock/workspace/portable.ts)、[families.ts](../electron/platforms/bedrock/workspace/families.ts) | Java 从 Bedrock 文件索引和渲染结果提取数据，部分 Java 文件已在这里生成 | 将原生解码、共享语义和 Java 文件生成分开。现有 `PortableContent` 含 Java 输出细节，只作过渡 |
 | [itemTargets.ts](../electron/application/itemTargets.ts)、[java/items.ts](../electron/platforms/java/items.ts) | 已有范围、加载器、默认配置和按运行版本临时构造的配置 | 抽出唯一的目标解析器，保留运行和导出各自的选项及版本锁 |
-| [scriptApi.ts](../electron/platforms/bedrock/workspace/scriptApi.ts)、[storage.ts](../electron/platforms/bedrock/storage.ts)、[scriptProgram.ts](../electron/platforms/bedrock/workspace/scriptProgram.ts) | 已有从 `@modlattice/core` 导入的 `blockEntities`，但类型引用了 Bedrock 的 Block，基岩端将整个 core 模块重写到储物实现，Java 端仅识别这一项 core 值导入 | 以储物为回归样例，按导出符号绑定，逐步移除公共声明对平台类型的依赖 |
+| [scriptApi.ts](../electron/application/scriptApi.ts)、[scriptResources.ts](../electron/application/scriptResources.ts) | 公共模块、调用限制和资源 ID 共用一份定义 | 按目标校验，按需生成平台绑定 |
 | [scriptBundle.ts](../electron/platforms/bedrock/workspace/scriptBundle.ts)、[scriptValidation.ts](../electron/platforms/bedrock/workspace/scriptValidation.ts) | 简单规则可先走动作编译，其余脚本进入指令编译，经典版成员检查位于后一条路径 | 在选择优化路径前采集需求，区分可由规则实现和必须由运行时实现的能力 |
 
 ## 二、目标架构与依赖方向
@@ -87,26 +87,26 @@ interface TargetAdapter {
 | 模块 | 可引用的范围 | 示例 |
 | --- | --- | --- |
 | `@modlattice/core` | 公共及平台脚本，具体成员按能力检查 | 事件、玩家、方块、世界、调度、现有 `blockEntities` |
-| `@modlattice/bedrock` | 仅基岩版 | 平台专属表单、动态属性等封装。原生脚本可直接使用匹配版本的 `@minecraft/*` |
+| `@minecraft/*` | 基岩版原生模块 | 按目标 SDK 提供平台功能。公共脚本使用 `@modlattice/core` |
 | `@modlattice/java` | 仅 Java 版，区分客户端和服务端 | 复用现有按键、消息通道等绑定，按需新增加载器专属子模块 |
 | 工程内相对模块 | 导入方所选目标均能解析 | 业务规则、纯函数、共享类型 |
 
-公共 API 由 ModLattice 自己定义类型与语义，独立发布契约版本。可沿用熟悉的命名，避免把平台对象直接暴露到公共声明中。第一批只包含有双端实现或明确目标限制的成员。下面是新接口提案。
+使用公共模块和带命名空间的资源 ID。编辑器保留源码，导出时按平台绑定命名导入。只有使用储物能力时才会安装储物运行库。
 
 ```js
-// scripts/main.js
-import { events } from "@modlattice/core"
+import { world } from "@modlattice/core"
 
-events.blockPlaced.subscribe(({ player, block }) => {
-  if (block.typeId === "demo:lamp") {
-    player.sendMessage("灯已放置")
-  }
+world.afterEvents.itemUse.subscribe(({ source }) => {
+  source.dimension.spawnParticle("minecraft:flame", source.location)
+  source.playSound("minecraft:entity.player.levelup")
+  source.addEffect("minecraft:fire_resistance", 100)
 })
 ```
 
-为 `events.blockPlaced` 定义可测试的契约。只在逻辑服务端通知玩家成功放置，失败或取消时不通知。同一次操作按主放置位置通知一次，方块类型、维度和位置取成功时的快照。事件只读，无法取消。若适配器需要延迟确认，明确最大延迟、玩家离开或方块被替换时的行为。未能满足约定的目标须标记限制或不支持。事件携带的快照与 `blockEntities.get` 所需的实时方块句柄应使用不同类型。
+可用的原版 ID 见 [资源表](../electron/application/scriptResources.ts)。自定义粒子使用工程注册的 ID，如 `camp:spark`。构建时检查可解析的常量、调用参数和目标版本。动态粒子或声音缺失时记录警告并继续执行。效果和伤害仍按正常错误处理。视觉映射只保证选用相应的原生效果，外观由游戏决定。
 
-### 编译和运行
+### 编译和运行（设计目标）
+
 
 1. 共用 TypeScript 语法树、模块解析、符号绑定、来源映射和受支持的 JS 子集。提取能力需求时记录符号、参数约束、使用端和原始行列。公共脚本依赖的纯 JS 辅助模块也纳入检查。无法静态确认的动态 API 访问在可移植模式下给出明确诊断。
 2. 用同一份契约生成公共声明、补全、文档索引、编译器校验和适配器必须实现的绑定列表。每个成员含稳定能力 ID、参数与返回类型、调用阶段、执行端、版本和行为测试。保留公共类型与平台类型之间的显式转换。

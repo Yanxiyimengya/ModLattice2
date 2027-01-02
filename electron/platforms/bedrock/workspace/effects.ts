@@ -9,7 +9,7 @@ export const effectGuide={
   limits:'Java uses player model transforms. Bedrock follows body yaw and estimated socket offsets. Match the entity lifetime to the longest call. Main camera head attachment hidden on Java.',
   trace:'runtime_inspect reads captured events. Java client rendering trace requires ML_TRACE=1 on the host.'
 };
-export const effectSource=`import { system } from "@minecraft/server";
+export const effectSource=`import { system } from "@modlattice/core";
 
 function point(player, socket) {
   const pos = player.location;

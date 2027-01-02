@@ -151,7 +151,7 @@ export async function projectResult(method:string,value:Dict,ctx:Invocation,targ
   const field=method==='tools/call'?'content':method==='resources/read'?'contents':'messages';
   // Some services return the entire schema twice, as JSON and serialized
   // text. Preserve distinct prose and the untouched relay representation.
-  if(documentation&&structured){
+  if(structured){
     const encoded=JSON.stringify(structured);
     for(let i=blocks.length-1;i>=0;i--)if(blocks[i]===encoded)blocks.splice(i,1);
   }

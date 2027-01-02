@@ -53,6 +53,9 @@ export function automatic(grants:Grants,req:ApprovalRequest) {
     check(object(d) && target===d.command && (target==='node'||target==='tsc'||full&&target==='shell') && Array.isArray(d.args),'denied');
     if(!full && d.script && d.isolation!=='quickjs')return false;
   }
+  // Deleting a resource may cascade into its model, texture and animations.
+  // A failed edit never grants permission to destroy and rebuild the original.
+  if(capability==='delete')return false;
   if(full)return true;
   if(grants.permission!=='autoReview')return false;
   return capability!=='mcp'||!object(d)||!commandReview(String(d.name??req.tool),d.arguments??{});

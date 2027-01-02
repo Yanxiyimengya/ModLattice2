@@ -1,6 +1,6 @@
 import {EditorError} from '../../../../i18n';
 import {ArtworkError,listDeliveries,readDelivery} from '../../../../artwork/workspace';
-import {canonical,check,digest,object,codeOf,type Dict} from '../../../../agent/node/data';
+import {canonical,check,digest,object,codeOf,PreCommitRejection,type Dict} from '../../../../agent/node/data';
 import {choice,shape,str,int} from '../../../../agent/core/schema';
 import type {Invocation,Tool} from '../../../../agent/core/protocol';
 import type {ArtView,Request} from '../../../../agent/protocol';
@@ -25,6 +25,15 @@ function resources(index:Index,asset:string){
   }));
 }
 const signature=(d:Dict)=>digest(canonical(d));
+function rejectPlan(error:unknown):never{
+  if(error instanceof ArtworkError){
+    const reason=error.message;
+    const conflict=['target_changed','delivery_changed','local_change_or_collision'].includes(reason);
+    const pending=['save_in_progress','unsaved_changes','pending_edits','document_locked'].includes(reason);
+    throw new PreCommitRejection(conflict?'conflict':pending?'not_ready':'invalid_resource',false,reason);
+  }
+  throw error;
+}
 async function preflight(ctx:ArtContext,plan:Awaited<ReturnType<typeof planArtwork>>){
   if(plan.changes.length)await ctx.service.agentCommit(ctx.session.id,async()=>plan,true);
   ctx.current();
@@ -39,11 +48,11 @@ async function execute(ctx:ArtContext,action:ArtAction,args:Dict,review:string){
   const {service,session}=ctx;
   let result:Dict|undefined;
   await service.agentCommit(session.id,async index=>{
-    const d=projectBinding(action,args)?await projectAnimation(ctx,index,args):await readDelivery(source(index),String(args.folder));
-    const plan=await planArtwork(ctx,index,d,action,args);
-    check(signature(plan.details)===review&&plan.changes.length,'conflict');
+    const d=await (projectBinding(action,args)?projectAnimation(ctx,index,args):readDelivery(source(index),String(args.folder))).catch(rejectPlan);
+    const plan=await planArtwork(ctx,index,d,action,args).catch(rejectPlan);
+    if(signature(plan.details)!==review||!plan.changes.length)throw new PreCommitRejection('conflict',false,'target_changed');
     result=plan.details;
-    return plan;
+    return {...plan,guard:()=>plan.guard().catch(rejectPlan)};
   });
   check(result,'verification_failed');
   return result;
@@ -144,10 +153,13 @@ export function artworkTools(s:Session):Tool[]{
     return {name:'artwork_'+action,description,version:'2',tags,access:'batch',evidence:{verified:true},
       input:action==='animate'?shape(animationFields,['target','animation']):action==='bind'?shape({folder,...animationFields},['target']):shape(fields,['folder']),
       async preview(args,ctx){
-        const plan=await prepare(ctx,args,action);
-        await preflight(context(ctx),plan);
+        const plan=await prepare(ctx,args,action).catch(rejectPlan);
+        await preflight(context(ctx),plan).catch(rejectPlan);
         const {details,changes}=plan;
-        check(changes.length,'not_ready');
+        if(!changes.length){
+          await plan.guard().catch(rejectPlan);
+          return {target:'artwork',details,unchanged:{...details,verified:true}};
+        }
         return {target:'artwork',details};
       },
       async run(args,ctx){
@@ -195,10 +207,23 @@ export function artworkTools(s:Session):Tool[]{
             ...(texture&&preview?previewReceipt(s.visual,preview,texture.hash,s.images):{})};
         }catch(e){ctx.assertCurrent();return {verified:false,issue:problem(e)};}
       }},
-    {name:'artwork_validate',description:'Dry-run import or sync, optionally bind to an existing target. Returns conflicts or changed files. Skip writes if changed=false.',
-      version:'1',tags,access:'read',input:shape(fields,['folder']),async run(args,ctx):Promise<Dict>{
+    {name:'artwork_validate',description:'Use resourceId alone to verify an imported file against its saved delivery checksum. Or use folder for a dry run of import or sync with optional target. Skip writes if changed=false.',
+      version:'2',tags,access:'read',input:shape({...fields,resourceId:str(64,'Imported artwork UUID.')},[]),async run(args,ctx):Promise<Dict>{
         const index=await catalog(ctx);
         try{
+          if(args.resourceId!==undefined){
+            if(Object.keys(args).length!==1)return {verified:false,issue:'use_resourceId_alone'};
+            const rows=[...index.origins].filter(([p])=>index.locations?.get(p)?.owner===args.resourceId);
+            if(rows.length!==1)return {verified:false,issue:'unknown_or_ambiguous_artwork'};
+            const [path,origin]=rows[0]!;
+            const bytes=await optional(await projectFile(s.session.project.path,path));
+            ctx.assertCurrent();
+            const hash=bytes?digest(bytes):null;
+            const verified=hash===origin.hash;
+            return {resourceId:args.resourceId,asset:origin.asset,revision:origin.revision,slot:origin.slot,
+              surface:'disk',hash,verified,...(verified?{}:{issue:bytes?'checksum_mismatch':'missing_file'})};
+          }
+          if(!args.folder)return {verified:false,issue:'provide_folder_or_resourceId'};
           const d=await readDelivery(source(index),String(args.folder));
           const plan=await planArtwork(context(ctx),index,d,resources(index,d.asset).length?'sync':'import',args);
           await preflight(context(ctx),plan);

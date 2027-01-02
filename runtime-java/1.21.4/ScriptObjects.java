@@ -30,9 +30,12 @@ class ScriptObjects {
     final MinecraftServer server;
     final ScriptVM vm;
     final ScriptState state;
+    final JsonObject scriptIds;
+    boolean warnedMedia;
     final Map<ServerLevel,Dim> dimensions=new IdentityHashMap<>();
     ScriptObjects(MinecraftServer s,String ns,String path){
-        server=s;vm=new ScriptVM(ns+"/"+path);state=ScriptState.open(s,ns);
+        server=s;vm=new ScriptVM(ns+path);state=ScriptState.open(s,ns);
+        scriptIds=Items.sources.get(ns).getAsJsonObject("scriptIds");
     }
     static Component text(Object value){
         if(!(value instanceof String s))throw new IllegalArgumentException("Expected plain text");
@@ -440,12 +443,7 @@ class ScriptObjects {
                 .fn("getGameMode",a->mode(p)).fn("setGameMode",a->{String k=str(a[0]).toLowerCase(Locale.ROOT);
                     var mode=GameType.byName(k);if(!mode.getName().equals(k))throw new IllegalArgumentException("Unknown game mode");
                     p.setGameMode(mode);return null;})
-                .fn("spawnParticle",a->{
-                    var v=vector(a[1]);String key=str(a[0]);
-                    if(!(BuiltInRegistries.PARTICLE_TYPE.getValue(id(particles.getOrDefault(key,key))) instanceof SimpleParticleType type))
-                        throw new IllegalArgumentException("Unsupported particle "+key);
-                    p.serverLevel().sendParticles(p,type,false,false,v.x,v.y,v.z,1,0,0,0,0);return null;
-                })
+                .fn("spawnParticle",a->particle(p.serverLevel(),p,a))
                 .fn("playSound",a->sound(p.serverLevel(),p,a))
                 .field("onScreenDisplay",new Host().fn("setActionBar",a->{p.displayClientMessage(text(a[0]),true);return null;})
                     .fn("updateSubtitle",a->{p.connection.send(new ClientboundSetSubtitleTextPacket(text(a[0])));return null;})
@@ -508,16 +506,32 @@ class ScriptObjects {
         }
         return result;
     }
-    static final Map<String,String> sounds=Map.of("dig.grass","block.grass.break","random.orb","entity.experience_orb.pickup",
-        "random.bow","entity.arrow.shoot","random.explode","entity.generic.explode");
-    static final Map<String,String> particles=Map.of("minecraft:villager_happy","minecraft:happy_villager",
-        "minecraft:snowflake_particle","minecraft:snowflake","minecraft:basic_crit_particle","minecraft:crit",
-        "minecraft:huge_explosion_emitter","minecraft:explosion_emitter");
-    static Object sound(ServerLevel l,ServerPlayer p,Object[] a){
+    ResourceLocation mediaId(String kind,Object key){
+        var ids=scriptIds.getAsJsonObject(kind);
+        String name=str(key);
+        if(ids.has(name))name=ids.get(name).getAsString();
+        try{return id(name);}catch(RuntimeException invalid){return null;}
+    }
+    Object missing(String kind,Object name){
+        if(!warnedMedia)System.err.println("[ModLattice] "+vm.path+" L"+vm.line+" unsupported "+kind+" "+str(name));
+        warnedMedia=true;
+        return null;
+    }
+    Object particle(ServerLevel level,ServerPlayer player,Object[] a){
+        var key=mediaId("particle",a[0]);
+        if(key==null||!(BuiltInRegistries.PARTICLE_TYPE.getValue(key) instanceof SimpleParticleType type))
+            return missing("particle",a[0]);
+        var v=vector(a[1]);
+        if(player==null)level.sendParticles(type,v.x,v.y,v.z,1,0,0,0,0);
+        else level.sendParticles(player,type,false,false,v.x,v.y,v.z,1,0,0,0,0);
+        return null;
+    }
+    Object sound(ServerLevel l,ServerPlayer p,Object[] a){
         var opt=options(a,p==null?2:1);
         if(p==null)check(opt,"pitch","volume");else check(opt,"pitch","volume","location");
-        String name=str(a[0]);
-        var sound=BuiltInRegistries.SOUND_EVENT.getOptional(id(sounds.getOrDefault(name,name))).orElseThrow();
+        var key=mediaId("sound",a[0]);
+        var sound=key==null?null:BuiltInRegistries.SOUND_EVENT.getOptional(key).orElse(null);
+        if(sound==null)return missing("sound",a[0]);
         float volume=finite(opt.getOrDefault("volume",1)),pitch=finite(opt.getOrDefault("pitch",1));
         if(p==null){var v=vector(a[1]);l.playSound(null,v.x,v.y,v.z,sound,SoundSource.NEUTRAL,volume,pitch);}
         else if(opt.containsKey("location")){
@@ -589,13 +603,8 @@ class ScriptObjects {
             }).fn("spawnItem",a->{
                 var v=vector(a[1]);var drop=new ItemEntity(level,v.x,v.y,v.z,((Stack)a[0]).copy());
                 drop.setDefaultPickUpDelay();level.addFreshEntity(drop);return entity(drop);
-            }).fn("spawnParticle",a->{
-                var v=vector(a[1]);String name=str(a[0]);
-                if(BuiltInRegistries.PARTICLE_TYPE.getValue(id(particles.getOrDefault(name,name))) instanceof SimpleParticleType p)
-                    level.sendParticles(p,v.x,v.y,v.z,1,0,0,0,0);
-                else throw new IllegalArgumentException("Unsupported particle "+name);
-                return null;
-            }).fn("playSound",a->sound(level,null,a));
+            }).fn("spawnParticle",a->particle(level,null,a))
+            .fn("playSound",a->sound(level,null,a));
         return dim;
     }
 }

@@ -21,13 +21,15 @@ export async function projectAnimation(ctx:ArtContext,index:Index,args:Dict){
   const lib=library(index),rp=index.roots.rp;
   expect(lib&&rp!==undefined&&index.platforms,'project_required');
   const parts:Part[]=[];
-  const target=index.platforms.find(r=>r.kind==='entity'&&(r.id===args.target||r.key===args.target));
-  expect(target,'unknown_or_ambiguous_target');
+  const targetPath=lib.resolve(String(args.target));
+  const targets=index.platforms.filter(r=>r.kind==='entity'&&(r.key===args.target||r.path===targetPath));
+  expect(targets.length===1,'unknown_or_ambiguous_target');
+  const target=targets[0];
   for(const slot of ['model','texture','animation'] as const){
     if(slot==='animation'&&args.animation===undefined&&args.controller===undefined&&args.aliases===undefined)continue;
     const ref=args[slot]??target.links?.[slot];
     expect(typeof ref==='string',slot+'_required');
-    const path=lib.resolve(ref);
+    const path=lib.physical(lib.resolve(ref));
     const row=index.platforms.find(r=>r.path===path&&r.kind===slot);
     expect(row&&path.startsWith(rp)&&row.path.endsWith(slot==='texture'?'.png':'.json'),'unknown_'+slot);
     expect(row.scope==='common'||row.scope===target.scope,'scope_mismatch');

@@ -1,7 +1,11 @@
+import {gameVersion,javaTarget,type JavaVersion} from '../../../application/itemTargets';
+import {resourceKind} from '../../../application/scriptResources';
+import {resourceIssue} from '../../java/scriptIds';
+import {scriptBindings} from './scriptBindings';
 import ts from 'typescript';
 import {validateRegistration} from './scriptCommands';
 import {networkPlan} from './scriptNetwork';
-import {argumentLimit,methods,properties,writable,components,events,options,eventFields,before,enums,guardTypes,builtins} from './scriptApi';
+import {serverModule,argumentLimit,methods,properties,writable,components,events,options,eventFields,before,enums,guardTypes,builtins} from '../../../application/scriptApi';
 
 const name=(n:ts.Expression)=>ts.isPropertyAccessExpression(n)?n.name.text:
   ts.isElementAccessExpression(n)&&ts.isStringLiteralLike(n.argumentExpression)?n.argumentExpression.text:'';
@@ -21,7 +25,10 @@ const classicMembers:Record<string,string>={
   CommandPermissionLevel:'Any GameDirectors',JavaServer:'loader getOnlinePlayer getDimensions currentTick afterEvents registerMessage sendToPlayer',
   ItemStack:'',BlockPermutation:'',CustomCommandParamType:''
 };
-export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=>void,check:ts.TypeChecker,allowCommands=false,classic?:string){
+export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=>void,check:ts.TypeChecker,allowCommands=false,
+  mc:JavaVersion=gameVersion,scope='common',particles?:ReadonlySet<string>){
+  const classic=javaTarget(mc).classic?mc:undefined;
+  const {owner,trace,gameObject}=scriptBindings(file,check);
   const guards=new Map<number,string>();
   const classes=new Map<string,ts.ImportSpecifier>();
   let errors=0;
@@ -29,7 +36,7 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
   for(const s of file.statements){
     if(classic&&ts.isImportDeclaration(s)&&ts.isStringLiteral(s.moduleSpecifier)&&s.moduleSpecifier.text==='@minecraft/server-ui'&&!s.importClause?.isTypeOnly)
       report(s,classic+' · @minecraft/server-ui');
-    if(!ts.isImportDeclaration(s)||!ts.isStringLiteral(s.moduleSpecifier)||s.moduleSpecifier.text!=='@minecraft/server'||s.importClause?.isTypeOnly)continue;
+    if(!ts.isImportDeclaration(s)||!ts.isStringLiteral(s.moduleSpecifier)||!serverModule(s.moduleSpecifier.text)||s.importClause?.isTypeOnly)continue;
     const names=s.importClause?.namedBindings;
     if(names&&ts.isNamedImports(names))for(const b of names.elements){
       const type=(b.propertyName??b.name).text;
@@ -40,7 +47,6 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
   function report(n:ts.Node,reason:string){
     if(++errors<=10)bad(n,reason);
   }
-  const owner=(e:ts.Expression)=>check.getNonNullableType(check.getTypeAtLocation(e)).getSymbol()?.name??'';
   function visit(n:ts.Node){
     if(errors>=10||ts.isTypeNode(n)||ts.isInterfaceDeclaration(n)||ts.isImportDeclaration(n))return;
     if(network.client&&ts.isFunctionLike(n)&&('asteriskToken' in n&&n.asteriskToken||
@@ -97,6 +103,17 @@ export function validateBridge(file:ts.SourceFile,bad:(n:ts.Node,reason:string)=
       if((key==='getComponent'||key==='hasComponent')&&n.arguments[0]&&ts.isStringLiteralLike(n.arguments[0])&&
         !components.includes(n.arguments[0].text.replace(/^minecraft:/,'')))report(n,'component '+n.arguments[0].text);
       const receiver=ts.isPropertyAccessExpression(callee)||ts.isElementAccessExpression(callee)?owner(callee.expression):'';
+      const kind=resourceKind(key);
+      if(kind&&(ts.isPropertyAccessExpression(callee)||ts.isElementAccessExpression(callee))&&gameObject(callee.expression)){
+        if(classic)report(n,mc+' · '+key);
+        const arg=n.arguments[0];
+        if(!arg)report(n,key+' requires an ID');
+        else trace(arg,x=>{
+          if(!ts.isStringLiteralLike(x))return;
+          const issue=resourceIssue(kind,x.text,mc,scope==='common',particles);
+          if(issue)report(x,issue);
+        });
+      }
       if(classic&&(receiver==='World'||receiver==='Dimension')&&key==='getPlayers'&&n.arguments.length)report(n,classic+' · getPlayers(filters)');
       if(classic&&receiver==='CustomCommandRegistry'&&key==='registerCommand'&&n.arguments[0]){
         const spec=check.getTypeAtLocation(n.arguments[0]);

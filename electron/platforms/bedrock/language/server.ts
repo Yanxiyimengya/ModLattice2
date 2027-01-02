@@ -18,7 +18,7 @@ connection.onInitialize(params => {
   const view = params.initializationOptions?.viewUri;
   project = new LanguageProject(root, { target: params.initializationOptions?.target ?? '' },
     (uri, diagnostics, version) => void connection.sendDiagnostics({ uri, diagnostics, version }), warn,
-    typeof view === 'string' ? toFile(view) : root);
+    typeof view === 'string' ? toFile(view) : root,params.initializationOptions?.generatedPacks===true);
   project.setScopes(params.initializationOptions?.scopes??[]);
   const result: InitializeResult = { capabilities: {
     textDocumentSync: { openClose: true, change: TextDocumentSyncKind.Incremental },

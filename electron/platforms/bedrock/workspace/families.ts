@@ -1,8 +1,8 @@
 import {dimensionInfo,dimensionTerrain,validateTerrain} from '../native/dimension';
 import {terrainRefs} from '../../../worldgen/terrain';
 import {javaTerrain,knownBiome} from '../../java/worldgen';
-import type {JsonObject,ResourceRecord} from '../../../kernel';
-import {applies,platformKind,creativeTab,tabs,type Families,type Loader,type PortableItem} from '../../../application/itemTargets';
+import {readShared,type JsonObject,type ResourceRecord} from '../../../kernel';
+import {applies,platformKind,creativeTab,tabs,type Families,type JavaVersion,type Loader,type PortableItem} from '../../../application/itemTargets';
 import {storageOf} from '../../../application/blockComponents';
 import {documentJson} from '../bedrock';
 import {checkPng,isObject,textOf} from '../schema';
@@ -30,7 +30,7 @@ export function category(record:ResourceRecord,body:JsonObject,food=false){
 }
 
 export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Array,resources:ResourceRecord[],
-  byKey:Map<string,PortableItem>,loader:Loader,allowed:Set<string>,classic?:string):Families {
+  byKey:Map<string,PortableItem>,loader:Loader,allowed:Set<string>,mc?:JavaVersion):Families {
   const result:Families={blocks:[],entities:[],particles:[],trades:[],files:{},labels:{}};
   const data='data/'+namespace+'/',assets='assets/'+namespace+'/';
   const put=(file:string,value:unknown)=>{
@@ -202,8 +202,8 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
         result.labels['item.'+namespace+'.'+spawnEgg]=name.replaceAll('_',' ')+' Spawn Egg';
       }
       result.entities.push({name,spawnEgg,width:number(size.width??0.9,0.01,32,'width'),height:number(size.height??0.9,0.01,32,'height'),
-        health:number((isObject(health)?health.max??health.value:health)??10,1,1024,'health'),
-        speed:number(value(c['minecraft:movement'])??(melee||c['minecraft:navigation.walk']||c['minecraft:behavior.random_stroll']?0.25:0),0,4,'movement'),melee,rig});
+        health:number(readShared(record,'entity','maxHealth')??(isObject(health)?health.max??health.value:health)??10,1,1024,'health'),
+        speed:number(readShared(record,'entity','movementSpeed')??value(c['minecraft:movement'])??(melee||c['minecraft:navigation.walk']||c['minecraft:behavior.random_stroll']?0.25:0),0,4,'movement'),melee,rig});
       result.labels['entity.'+namespace+'.'+name]=name;
       const loot=link('loot');
       if(loot&&stem(loot)!=='entities/'+name)put(data+'loot_table/entities/'+name+'.json',{type:'minecraft:entity',pools:[{rolls:1,
@@ -214,10 +214,10 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
       if(!texture)return fail(particleTextureIssue);
       result.files[assets+'textures/particle/'+name+'.png']=bitmap(texture);
       put(assets+'particles/'+name+'.json',{textures:[id]});
-      const tint=obj(c['minecraft:particle_appearance_tinting']??{}).color??[1,1,1];
+      const tint=readShared(record,'particle','color')??obj(c['minecraft:particle_appearance_tinting']??{}).color??[1,1,1];
       const color=typeof tint==='string'&&/^#[0-9a-f]{6}$/i.test(tint)?parseInt(tint.slice(1),16):
         [0,1,2].reduce((v,k)=>v*256+Math.round(number(array(tint,'color')[k],0,1,'color')*255),0);
-      const age=obj(c['minecraft:particle_lifetime_expression']??{}).max_lifetime;
+      const age=readShared(record,'particle','lifetime')??obj(c['minecraft:particle_lifetime_expression']??{}).max_lifetime;
       result.particles.push({name,life:Math.round(number(age??1,0.05,120,'lifetime')*20),color});
     }else if(kind==='biome'){
       const climate=obj(c['minecraft:climate']??{});
@@ -248,8 +248,8 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
   }
   const keys=(kind:string)=>new Set(resources.flatMap(r=>platformKind(r.kind)===kind&&r.key?[r.key]:[]));
   const blocks=keys('block'),entities=keys('entity'),items=new Set([...byKey.keys(),...blocks]);
-  const {rules,scripts:programs}=compileBundle(subscriptions,byKey,{blocks,entities,items},loader,
-    (path,field)=>{throw failure('studio.sharedInvalid',{id:path,field});},classic);
+  const {rules,scripts:programs}=compileBundle(subscriptions,byKey,{blocks,particles:keys('particle'),entities,items},loader,
+    (path,field)=>{throw failure('studio.sharedInvalid',{id:path,field});},mc);
   if(programs.length)result.scripts=programs;
   for(const program of programs)for(const key of program.keys??[])
     result.labels['key.modlattice.'+namespace+'.'+key.id.replace(':','/')]=key.label;

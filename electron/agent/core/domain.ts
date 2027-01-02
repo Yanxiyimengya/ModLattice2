@@ -1,4 +1,4 @@
-import type { Code, Dict } from './data';
+import type { Code, Dict, Json } from './data';
 import type { Call, Outcome, Result, ToolSpec } from './protocol';
 import type { SourceFragment } from './sourceEvidence';
 
@@ -41,13 +41,15 @@ export interface ToolDomain {
     conflict: string;
   }>;
   guidance(tools: readonly ToolSpec[]): string;
+  /** Evaluate the user's goal against this run's host receipts, oldest first. */
+  completionGaps?(goal:string,outcomes:readonly Outcome[]):{tool:string;need:string}[];
   families(hot: ReadonlySet<string>): Families;
   // Exact previous shapes are used only to authenticate paused checkpoints
   // after the native authoring size upgrade.
   previousInput?(tool:ToolSpec):void;
   largePreview?(name:string):boolean;
   // Observed typed resources may request already-authorized companion schemas.
-  routes?(outcomes: readonly Outcome[],goal:string): readonly string[];
+  routes?(outcomes: readonly Outcome[],goal:string,search?:(query:string)=>string[]): readonly string[];
   // Exact domain-defined aliases only. The catalog retains strict validation.
   normalizeInput?(name:string,input:Dict):Dict;
   // Machine-visible guidance for valid-schema but mutually exclusive inputs.
@@ -65,7 +67,7 @@ export interface ToolDomain {
   verification?(outcome:Outcome): VerificationFact|undefined;
   // Identifies writable creative sessions for real current-source verification.
   authoringTools?(): readonly string[];
-  sameTarget(call: Call, code: Code, repair: Call, rejectedSchema?:ToolSpec['input']): boolean;
+  sameTarget(call: Call, code: Code, repair: Call, rejectedSchema?:ToolSpec['input'], receipt?:Json): boolean;
   preflightInputError(name: string): boolean;
   recordsFailure(name: string): boolean;
   verifiesJob(name: string): boolean;

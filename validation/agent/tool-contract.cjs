@@ -15,7 +15,7 @@ const ref={folder:'fixture',root:path.resolve(__dirname,'contract-material-fixtu
 const rows=[];
 function add(tools){rows.push(...tools)}
 add(be('editor/workspace').ProjectPort.prototype.observations.call(port));
-add(be('editor/files').ProjectFiles.prototype.tools.call({},[],catalog,[]));
+add(be('editor/files').ProjectFiles.prototype.tools.call({project:session},[],catalog,[]));
 for(const mode of ['steps','command'])add(be('editor/tools').editorTools(port,mode));
 for(const roots of [{bp:'BP/',rp:'RP/'},{bp:'BP/'},{rp:'RP/'},{world:true},{ }])add(be('editor/native').nativeTools({...s,roots},host,'zh'));
 add(be('editor/items').itemTools(port,{},session,{}));

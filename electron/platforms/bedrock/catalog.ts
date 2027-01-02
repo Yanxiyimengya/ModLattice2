@@ -67,6 +67,8 @@ export async function readImports(root: string) {
 
 export async function detectRoots(project: ProjectInfo, files: Resource[], signal?: AbortSignal): Promise<Roots> {
   if (projectType(project.type) === 'world') return { world: true };
+  if(project.generatedPacks)return {bp:projectType(project.type)==='resource'?undefined:'BP/',
+    rp:projectType(project.type)==='behavior'?undefined:'RP/'};
   const dirs = new Set(files.filter(f => f.folder).map(f => f.path));
   const names = new Set(files.filter(f => !f.folder).map(f => f.path));
   if (projectType(project.type) === 'native' && (names.has('level.dat') || names.has('world_behavior_packs.json'))) return { world: true };

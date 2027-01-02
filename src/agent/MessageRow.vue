@@ -202,6 +202,9 @@ function copy(text: string) {
     <div v-if="summary" class="step-note">
       {{ summary }}
     </div>
+    <small v-if="m?.report.missingChecks?.length" class="step-note">
+      {{ t('agent.missingChecks',{tools:m.report.missingChecks.map(name=>toolName(name)).join(' · ')}) }}
+    </small>
     <small v-if="m?.report.partialCompletion" class="step-note" data-partial-completion>
       {{ !m.report.partialCompletion.saved && !m.report.partialCompletion.drafts && m.report.partialCompletion.denied===m.report.partialCompletion.failedAttempts
         ? t('agent.skippedCalls',m.report.partialCompletion) : t('agent.partialCompletion',m.report.partialCompletion) }}
@@ -325,7 +328,8 @@ function copy(text: string) {
         </small>
         <small v-if="m.report.providerFailure" class="provider-detail" data-provider-failure
           :title="[t('agent.providerCall',{request:m.report.providerFailure.request,attempt:m.report.providerFailure.attempt}),
-            label('providerStage.'+m.report.providerFailure.stage),m.report.providerFailure.signal??m.report.reason].join('\n')">
+            label('providerStage.'+m.report.providerFailure.stage),m.report.providerFailure.signal??m.report.reason,
+            m.report.providerFailure.frame?.at,m.report.providerFailure.frame?.toolIssue].filter(Boolean).join('\n')">
           <code v-if="m.report.providerFailure.httpStatus">HTTP {{ m.report.providerFailure.httpStatus }}</code>
           <template v-else>{{ label('providerStage.'+m.report.providerFailure.stage) }}</template>
           <template v-if="m.report.providerFailure.detailCode"> {{ t('agent.providerCode',{code:m.report.providerFailure.detailCode}) }}</template>

@@ -173,28 +173,12 @@ export async function createProject(parent: string, settings: ProjectSettings, s
   const written: string[] = [];
   try {
     created.add(await sourceFolder(root, true));
-    const packs = archive ? [] : projectType(settings.type) === 'addon' ? ['BP', 'RP']
-      : projectType(settings.type) === 'behavior' ? ['BP'] : projectType(settings.type) === 'resource' ? ['RP'] : [];
-    const rpId = randomUUID();
     const engine = contentVersion(settings).split('.').map(Number);
     const packVersion = [1, 0, 0];
     async function initialize(relative: string, data: string) {
       const file = await projectFile(root, relative);
       await writeFile(file, data, { flag: 'wx' });
       written.push(file);
-    }
-    for (const pack of packs) {
-      const folder = path.join(root, pack);
-      await mkdir(folder);
-      created.add(folder);
-      const bp = pack === 'BP';
-      await initialize(pack + '/manifest.json', pretty({
-        format_version: formats.manifest,
-        header: { name: settings.name + ' ' + pack, description: settings.name, uuid: bp ? randomUUID() : rpId,
-          version: packVersion, min_engine_version: engine },
-        modules: [{ type: bp ? 'data' : 'resources', uuid: randomUUID(), version: packVersion }],
-        ...(bp && packs.length === 2 ? { dependencies: [{ uuid: rpId, version: packVersion }] } : {}),
-      }));
     }
     if (!archive && projectType(settings.type) === 'world') {
       await initialize('manifest.json', pretty({
@@ -220,7 +204,9 @@ export async function createProject(parent: string, settings: ProjectSettings, s
       const saved=await readFile(await projectFile(root,relative));
       if (!saved.equals(bytes)) throw failure('native.archiveChanged');
     }
-    return await editProject(root, null, settings);
+    const info=await editProject(root,null,settings);
+    if(!archive&&['addon','resource','behavior'].includes(projectType(settings.type)??''))info.generatedPacks=true;
+    return info;
   } catch (error) {
     // Only remove empty directories from this creation attempt.
     for (const file of written) await unlink(file).catch(() => {});

@@ -1,3 +1,4 @@
+import {bedrockScript} from './scriptAdapter';
 import {posix} from 'node:path';
 import {createHash} from 'node:crypto';
 import {storageKey,machineKey,storageMinimum,storageOf,type StorageConfig} from '../../application/blockComponents';
@@ -51,23 +52,15 @@ const relative=(name:string)=>{
   return path.startsWith('.')?path:'./'+path;
 };
 export async function installStorage(pack:StoragePack,files:Files,entry:string,version:string,manifest:string){
-  const imports=new Map<string,string>();
+  let imported=false;
   for(const [name,bytes] of Object.entries(files)){
     if(!/^scripts\/.*\.js$/i.test(name))continue;
-    const text=Buffer.from(bytes).toString();
-    if(!text.includes('@modlattice/core'))continue;
-    const ts=await import('typescript');
-    const file=ts.createSourceFile(name,text,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
-    let output=text;
-    for(const stmt of [...file.statements].reverse()){
-      if(!ts.isImportDeclaration(stmt)&&!ts.isExportDeclaration(stmt))continue;
-      const ref=stmt.moduleSpecifier;
-      if(!ref||!ts.isStringLiteralLike(ref)||ref.text!=='@modlattice/core')continue;
-      output=output.slice(0,ref.getStart(file))+JSON.stringify(relative(name))+output.slice(ref.end);
-    }
-    if(output!==text)imports.set(name,output);
+    const adapted=bedrockScript(name,Buffer.from(bytes).toString(),relative(name),version);
+    if(!adapted)continue;
+    imported||=adapted.storage;
+    files[name]=Buffer.from(adapted.text);
   }
-  if(!pack.size&&!imports.size)return;
+  if(!pack.size&&!imported)return;
   const sdk=release(version);
   const m=strictJson(manifest);
   const unsupported=()=>error('manifest.json',t('components.storageLimit'));
@@ -90,7 +83,6 @@ export async function installStorage(pack:StoragePack,files:Files,entry:string,v
     types[rows]=type;
     add('entities/__ml_box_'+rows+'.json',JSON.stringify(entity(type,rows)));
   }
-  for(const [name,source] of imports)files[name]=Buffer.from(source);
   add(runtimePath,storageRuntime(Object.fromEntries(pack),types,ui));
   if(entry===runtimePath||!entry.startsWith('scripts/')||!entry.endsWith('.js'))return error(entry,storageKey);
   if(!files[entry]&&m.modules.some((item:{type:string})=>item.type==='script'))return error(entry,storageKey);

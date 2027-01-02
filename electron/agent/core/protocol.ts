@@ -19,10 +19,11 @@ export interface Call {
   name: string;
   input: Dict;
 }
-export type Result = { ok: true; value: Json } | {
+export type Result = { ok: true; value: Json; noEffect?:true } | {
   ok: false; error: Code; retryable?: boolean; hint?: string;
   // Rejected by schema or preview before review and dispatch.
   preflight?:true;
+  repeatBlocked?:true;
   repair?: {tool:string; input?:Dict};
   action?: 'correct_input'|'refresh'|'inspect'|'continue_independent'|'discover'|'retry'|'reduce'|'verify';
 };
@@ -39,6 +40,8 @@ export interface Turn {
   outcomes: Outcome[];
 }
 export interface Exchange {
+  /** Checkpoint only. pack() projects goal and turns onto the wire. */
+  memory?:import('./memory').TaskMemory;
   goal: string;
   turns: Turn[];
 }
@@ -86,6 +89,7 @@ export type ModelEvent =
 export interface ModelContext {
   signal: AbortSignal;
   nonStreaming?:boolean;
+  singleTool?:boolean;
   onFrame?(): void;
   // The trusted transport must use exactly the authorized body and destination.
   authorizeSend(destination: string, body: string): void | Promise<void>;
@@ -157,6 +161,8 @@ export interface ReadTool extends BaseTool {
   run(input: Dict, ctx: Invocation): Promise<Json> | Json;
 }
 export interface EffectTool extends BaseTool {
+  // A read-only receipt can revalidate the exact approved write against live state.
+  recheckAfterValidation?:boolean;
   access: Exclude<Access,'read'>;
   // MCP observation hint. Never used to grant access.
   mcpReadOnly?:boolean|null;
@@ -169,7 +175,7 @@ export interface EffectTool extends BaseTool {
   preview(
     input: Dict,
     ctx: Invocation
-  ): Promise<{ target: string; details: Json }> | { target: string; details: Json };
+  ): Promise<EffectPreview> | EffectPreview;
   run(input: Dict, ctx: Invocation): Promise<Json> | Json;
   // Lookup only. Absence of evidence never authorizes a retry.
   receipt?(
@@ -178,6 +184,12 @@ export interface EffectTool extends BaseTool {
     input: Dict,
     context: Invocation
   ): Promise<Json | undefined> | Json | undefined;
+}
+export interface EffectPreview {
+  target:string;
+  details:Json;
+  /** Trusted preflight observation only. No dispatch, save or approval receipt. */
+  unchanged?:Dict;
 }
 export type Tool = ReadTool | EffectTool;
 
@@ -274,6 +286,7 @@ export type LimitStage='context'|'request'|'toolInput'|'reply'|'stream';
 export interface LimitFailure { stage:LimitStage; amount?:number; maximum?:number; tool?:string; request?:number }
 export interface Report {
   id: string;
+  missingChecks?:string[];
   retryStep?:true;
   limitFailure?:LimitFailure;
   providerFailure?: ProviderDiagnostic & {

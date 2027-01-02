@@ -93,7 +93,8 @@ export function bedrockEditor(projects:ProjectAccess, host:AgentPorts): EditorSe
         receipts,
         () => projects.agentIndex(project.id),
         query => files.labels(catalog,query),
-        projectItems,goal,direct||!!request.liveWorkspace
+        projectItems,goal,direct||!!request.liveWorkspace,
+        catalog.locations?()=>projects.vfs(project.id):undefined
       );
       const summary=()=>projectSummary(project,catalog,port.creation);
       const attachments = input ? prepare(input.goal, input.attachments,

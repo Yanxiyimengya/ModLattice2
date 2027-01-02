@@ -26,7 +26,7 @@ final class ScriptValues {
             case BEGIN_ARRAY->{var a=new Arr();r.beginArray();while(r.hasNext())a.add(read(r,depth+1));r.endArray();yield a;}
             case BEGIN_OBJECT->{var o=new Record();r.beginObject();while(r.hasNext())o.put(r.nextName(),read(r,depth+1));r.endObject();yield o;}
             case STRING->r.nextString();case NUMBER->r.nextDouble();case BOOLEAN->r.nextBoolean();
-            case NULL->{r.nextNull();yield null;}
+            case NULL->{r.nextNull();yield JS_NULL;}
             default->throw new IllegalArgumentException("Invalid JSON");
         };
     }
@@ -40,7 +40,7 @@ final class ScriptValues {
     }
     private static void write(JsonWriter w,Object v,StringBuffer out,IdentityHashMap<Object,Boolean> stack)throws IOException{
         if(stack.size()>64||out.length()>MAX)throw limit();
-        if(v==null)w.nullValue();
+        if(nullish(v))w.nullValue();
         else if(v instanceof String s){if(s.length()>MAX)throw limit();w.value(s);}
         else if(v instanceof Boolean b)w.value(b);
         else if(v instanceof Number n){

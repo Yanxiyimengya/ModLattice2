@@ -1,3 +1,4 @@
+import {scriptPreview} from '../workspace/declarations';
 import { failure } from '../../../i18n';
 import { projectFile, readDisk } from '../../../files';
 import { targetContext, type Target } from './target';
@@ -22,7 +23,7 @@ export async function scriptImports(source:string){
 const entry = /^scripts\/main\.(?:js|ts)$/;
 export async function validateScripts(target:Target, manifest:string, sources:Map<string,string>, hasMain=false,
   report?:(path:string,issue:{line:number;message:string})=>void,scopes?:ReadonlyMap<string,string>) {
-  if (!targetContext(target).known || ![...sources.values()].some(s=>s.includes('@minecraft/'))) return;
+  if (!targetContext(target).known || ![...sources.values()].some(s=>s.includes('@minecraft/')||s.includes('@modlattice/core'))) return;
   // Lazy-load the same offline compiler host as the language server. No npm or project plugins.
   const { Scripts } = await import('../language/scripts');
   const { dependencies } = await import('../language/versions');
@@ -42,7 +43,11 @@ export async function validateScripts(target:Target, manifest:string, sources:Ma
   } finally { program.dispose(); }
 }
 export async function validateScriptEdit(project:ProjectInfo, bp:string, relative:string, source:string,scopes?:ReadonlyMap<string,string>) {
-  if (!source.includes('@minecraft/')) return;
+  if (!source.includes('@minecraft/')&&!source.includes('@modlattice/core')) return;
+  if(project.generatedPacks){
+    const sources=new Map([[relative,source]]);
+    return validateScripts(project,scriptPreview(project,sources),sources,true,undefined,scopes);
+  }
   const manifest=await readDisk(await projectFile(project.path,bp+'manifest.json'));
   const main = async (name:string) => {
     try { await readDisk(await projectFile(project.path,bp+'scripts/'+name)); return true; }

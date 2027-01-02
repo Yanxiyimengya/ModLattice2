@@ -8,7 +8,7 @@ import { modelId, modelLimit, type Vendor } from '../../electron/agent/providers
 import { effortLevels, manualLevels, switchOverride, type Effort } from '../../electron/agent/providers/effort';
 import { label } from './labels';
 
-const props = defineProps<{ vendor: Vendor; endpoint:string; saved:Profile[]; disabled: boolean; file: boolean; fetching: boolean }>();
+const props = defineProps<{ vendor: Vendor; endpoint:string; saved:Profile[]; disabled: boolean; enabled: boolean; file: boolean; fetching: boolean }>();
 const limits=(row:ModelEntry)=>budgetDetails({...row,vendor:props.vendor,endpoint:props.endpoint});
 const sourceName=(source:'manual'|'provider'|'catalog'|'fallback')=>t(({manual:'agent.capacityManual',provider:'agent.capacityProvider',catalog:'agent.capacityCatalog',fallback:'agent.capacityFallback'} as const)[source]);
 const emit = defineEmits<{ fetch: [] }>();
@@ -110,7 +110,7 @@ defineExpose({ focus });
   <section ref="container" class="directory" :aria-label="t('agent.directory')">
     <div class="directory-bar">
       <strong>{{ t('agent.directory') }} <small v-if="models.length">{{ models.length }}</small></strong>
-      <LButton v-if="!file" data-agent-fetch variant="subtle" icon="reset" :disabled="disabled" @click="emit('fetch')">
+      <LButton v-if="enabled && !file" data-agent-fetch variant="subtle" icon="reset" :disabled="disabled" @click="emit('fetch')">
         {{ t(fetching ? 'agent.fetching' : 'agent.fetchModels') }}
       </LButton>
     </div>
@@ -122,7 +122,7 @@ defineExpose({ focus });
         <LButton icon="chevronRight" icon-only variant="subtle" :label="t('agent.nextPage')" :disabled="page + 1 >= pages" @click="page++" />
       </template>
     </div>
-    <small v-if="!models.length">{{ t('agent.autoModels') }}</small>
+    <small v-if="!models.length">{{ t(enabled ? 'agent.autoModels' : 'agent.providerManual') }}</small>
     <small v-else-if="!rows.length">{{ t('library.noResults') }}</small>
     <div v-for="{ row, index } in rows" :key="index" class="model" :data-model-row="index"
          @dragover="moving >= 0 && $event.preventDefault()" @drop.prevent="move(moving, index)">

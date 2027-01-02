@@ -66,6 +66,20 @@ test('every invokable Desktop operation has an argument validator and accepts it
   assert.equal(closeResponse([42,'released',true]),false)
 })
 
+test('provider switch only accepts boolean state and excludes disabled models from selection',()=>{
+  const {profileAvailable}=require(path.join(compiled,'agent/protocol'))
+  const toggle=enabled=>validate('agent',[{type:'setProviderEnabled',id,enabled}])
+  toggle(false)
+  toggle(true)
+  for(const value of [undefined,null,'false',0])assert.throws(()=>toggle(value))
+  for(const profile of [{vendor:'compatible',keyed:false},{vendor:'deepseek',keyed:true}]){
+    assert.equal(profileAvailable(profile),true)
+    assert.equal(profileAvailable({...profile,providerEnabled:false}),false)
+    assert.equal(profileAvailable({...profile,providerEnabled:true}),true)
+  }
+  assert.equal(profileAvailable({vendor:'deepseek',keyed:false,providerEnabled:true}),false)
+})
+
 test('IPC refuses unknown variants, authority claims, malformed data, accessors and out-of-range arrays before dispatch',()=>{
   const offer=samples.importAssets[1][0]
   const changed=patch=>({...offer,input:{...offer.input,...patch}})

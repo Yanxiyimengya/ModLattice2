@@ -34,6 +34,7 @@ export interface NativeLocaleBinding {row:string;member:string;subpack?:string;k
 export interface NativeLocalization {version:1;table:string;bindings:NativeLocaleBinding[]}
 export type File = JsonFile | LangFile | (FileIdentity & { codec: 'source'; asset: string });
 export interface Layout {
+  generatedPacks?:boolean;
   version: 1; type: string; layout: 'workspace'; members: Member[]; directories: string[];
   owners: string[];
   files: File[];

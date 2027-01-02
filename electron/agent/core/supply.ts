@@ -26,7 +26,7 @@ export function supply(tools:ToolSpec[],limits:Limits,turns:Turn[],loaded:string
     change(t.name)||cost<=512&&companion(t.name)).reduce((n,x)=>n+x.cost,0);
   // A large context window is not a reason to resend every inactive schema.
   // Explicit lookups and recent errors rank ahead of ambient companions.
-  const active=Math.min(turns.length<5?total:Math.max(4800,related),turns.length<2?7800:6200);
+  const active=Math.min(turns.length<5?total:Math.max(3400,related),turns.length<2?6500:4200);
   const target=Math.max(0,Math.min(budget-reserve,Math.floor(budget*.42),active));
   if(total<=target && (!latest||turns.length<5))return tools;
   const rank=(t:ToolSpec)=>{

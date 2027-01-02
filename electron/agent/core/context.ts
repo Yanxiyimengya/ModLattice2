@@ -89,7 +89,7 @@ function shrink(host: DigestHost, r: Result, cap: number): Result {
   if (cap >= 400) value.excerpt = truncate(raw, Math.floor(cap / 4));
   return { ok: true, value };
 }
-function bounded(host: DigestHost, domain: ToolDomain, turn: Turn, cap: number, older=false, original=false, references=false) {
+function bounded(host: DigestHost, domain: ToolDomain, turn: Turn, cap: number, older=false, original=false, references=false, recent=false) {
   const text = turn.text.length > cap ? truncate(turn.text, cap) + '…' : turn.text;
   let reduced = text !== turn.text;
   const outcomes = turn.outcomes.map((o) => {
@@ -104,7 +104,9 @@ function bounded(host: DigestHost, domain: ToolDomain, turn: Turn, cap: number, 
     if(!original){
       const raw=JSON.stringify(o.call.input);
       const size=bytes(raw);
-      if(size>Math.max(1024,cap*2)){
+      const rejected=recent&&cap>=1200&&!result.ok&&result.error==='verification_failed'&&
+        (typeof o.call.input.source==='string'||Array.isArray(o.call.input.edits));
+      if(size>Math.max(rejected?16384:1024,cap*2)){
         const summary:Record<string,Json>={omittedInputBytes:size,inputDigest:host.digest(raw).slice(0,16)};
         for(const key of ['id','kind','path','resource','pack','hash','save']){
           const v=o.call.input[key];
@@ -178,7 +180,11 @@ export function pack(host: DigestHost, prior: Exchange[], current: Exchange, too
   // keep recent complete exchanges plus the version ledger instead of filling
   // every free token with old calls. The checkpoint keeps the full originals.
   const pressure=Math.min(1,(redundant?.size??0)/Math.max(1,current.turns.length));
-  let historyBudget=budget-(budget-used)*pressure*.78;
+  // Growing the provider window must not grow routine replay indefinitely.
+  // The latest three exchanges and exact source evidence have first claim.
+  const replayLimit=used+12_000*6;
+  const historyLimit=()=>Math.min(replayLimit,budget-(budget-used)*pressure*.78);
+  let historyBudget=historyLimit();
   let sourceAllowance=0;
   let sourceAnchor:string|undefined;
   const chooseSources=()=>{
@@ -194,7 +200,7 @@ export function pack(host: DigestHost, prior: Exchange[], current: Exchange, too
     if(context){
       request.sourceContext=context;
       used+=sourceContextCharge(context);
-      historyBudget=budget-(budget-used)*pressure*.78;
+      historyBudget=historyLimit();
     }
   };
   // A repeated help lookup keeps its original call ID, but only the most
@@ -222,6 +228,8 @@ export function pack(host: DigestHost, prior: Exchange[], current: Exchange, too
     const turn:Turn=documents.size||old?{...source,outcomes:source.outcomes.map((o):Turn['outcomes'][number]=>{
       const key=documentKey(o),same=key&&documents.get(key);
       if(same)return {...o,result:{ok:true as const,value:{sameDocumentationAs:same}}};
+      if(old&&!o.result.ok&&o.result.hint&&o.result.hint.length>200&&o.result.preflight)
+        return {...o,result:{...o.result,hint:excerpt(o.result.hint,180)}};
       if(old&&o.result.ok&&o.call.name==='find_tools'&&object(o.result.value)){
         const v=o.result.value;
         if(Array.isArray(v.loaded)&&v.loaded.length)
@@ -245,18 +253,18 @@ export function pack(host: DigestHost, prior: Exchange[], current: Exchange, too
     // handled by the existing observation ledger above.
     const exactSource=!!sources&&turn.outcomes.length>0&&turn.outcomes.every(o=>
       !redundant?.has(o.operation)&&(domain.sourceFragments?.(o).length??0)>0);
-    const contract=turn.outcomes.some(o=>o.result.ok&&object(o.result.value)&&o.result.value.mcpDocumentation===true);
+    const contract=!old&&turn.outcomes.some(o=>o.result.ok&&object(o.result.value)&&o.result.value.mcpDocumentation===true);
     // Keep recent structured reference material in its own tool result when
     // affordable. Never increase the allowance for sibling arguments or source.
     const recent=i>=current.turns.length-5&&turn.outcomes.some(o=>(domain.referenceBytes?.(o)??0)>1200);
-    const limits=i===current.turns.length-1?[Infinity,max,4096,2048,1024,512,192]:
+    const limits=i<current.turns.length-12?[480,192]:i===current.turns.length-1?[Infinity,max,4096,2048,1024,512,192]:
       [...(exactSource||contract?[Infinity]:[]),...(recent?['reference' as const]:[]),1200,192];
     for(const limit of limits){
       const cap=limit==='reference'?1200:limit;
-      const candidate = bounded(host, domain,turn,cap,i!==current.turns.length-1&&cap!==Infinity,cap===Infinity,limit==='reference');
+      const candidate = bounded(host, domain,turn,cap,i!==current.turns.length-1&&cap!==Infinity,cap===Infinity,limit==='reference',!old);
       const charge =
         units(JSON.stringify(candidate.turn)) + turnFrame(candidate.turn) * 6 + (dest.turns.length ? 2 : 0);
-      if (used + charge <= budget) {
+      if (used + charge <= (old?historyBudget:budget)) {
         dest.turns.push(candidate.turn);
         if(!candidate.reduced)for(const key of discoveryKeys)discoveries.add(key);
         for(const o of candidate.turn.outcomes){
@@ -307,7 +315,7 @@ export function pack(host: DigestHost, prior: Exchange[], current: Exchange, too
     const turns = ex.turns.map((t) => bounded(host, domain, t, 800));
     const candidate = { goal: ex.goal, turns: turns.map((t) => t.turn) };
     const charge = units(JSON.stringify(candidate)) + exchangeFrame(candidate) * 6 + 2;
-    if (used + charge > budget) {
+    if (used + charge > historyBudget) {
       dropped += prior.slice(0, i + 1).reduce((n, h) => n + h.turns.length, 0);
       break;
     }

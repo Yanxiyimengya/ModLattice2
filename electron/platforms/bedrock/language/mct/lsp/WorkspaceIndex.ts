@@ -107,6 +107,8 @@ export interface IWorkspaceIndexOptions {
 export type WorkspaceOverlay = (path: string) => string | undefined;
 
 export interface IWorkspaceBuildOptions {
+  /** Logical roots supplied by the editor when declarations are build outputs. */
+  packs?: readonly IPackInfo[];
   /** Unsaved editor text that takes precedence over the file system, including for config files. */
   overlay?: WorkspaceOverlay;
   /** Paths of open documents, indexed even when the file system does not list them yet. */
@@ -335,6 +337,7 @@ export class WorkspaceIndex implements IWorkspaceIndexProvider {
   public async build(roots: string[], options: IWorkspaceBuildOptions = {}): Promise<void> {
     this.clear();
     this.roots = roots.map(normalizePath);
+    if (options.packs) this.packs.push(...options.packs);
     this.overlay = options.overlay;
     this.nestedRoots = (options.nestedRoots ?? []).map(normalizePath);
 

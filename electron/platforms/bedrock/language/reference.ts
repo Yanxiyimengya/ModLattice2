@@ -1,10 +1,10 @@
 import ts from 'typescript';
-import {coreTypes} from '../workspace/scriptApi';
+import {coreTypes} from '../../../application/scriptApi';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import type { ApiEntry, ReferenceTarget, ScriptReference } from '../../../application/scriptHelp';
 import { compatibleUI, dependencies, readType } from './versions';
 import { release } from '../compatibility/target';
-import { argumentLimit, bridgeMember, componentIds, enums, events, javaTypes, lookupCapability, methods, properties, writable } from '../workspace/scriptApi';
+import { argumentLimit, bridgeMember, componentIds, enums, events, javaTypes, lookupCapability, methods, properties, writable } from '../../../application/scriptApi';
 
 const aliases=new Map(Object.entries({
   BlockEntities:'blockEntities',World:'world',System:'system',JavaServer:'java',JavaClient:'client',

@@ -1,5 +1,5 @@
 import {ProjectVfs,type Mount,type Location,type FileLink} from '../../../vfs/filesystem';
-import type { rows } from './codec';
+import {registryPaths,type rows} from './codec';
 import type { Member } from './schema';
 
 // Existing files are indexed by their actual pack membership. Only *new*
@@ -10,7 +10,7 @@ const directories={
   resource:['textures','sounds','models','animations','animation_controllers','particles','entity','attachables',
     'render_controllers','texts','ui','fogs','materials','font','shaders','sounds.json','blocks.json','terrain_texture.json'],
 };
-export function authoringMounts(members:readonly Member[]):Mount[]{
+export function authoringMounts(members:readonly Member[],managed=false):Mount[]{
   const split=members.some(m=>m.role==='behavior'||m.role==='resource');
   return members.map(({id,role,root}):Mount=>{
     const privateRoots=root?[]:['lattice','Sources'];
@@ -18,6 +18,10 @@ export function authoringMounts(members:readonly Member[]):Mount[]{
     const many=members.some(m=>m.id!==id&&m.role===role);
     const prefix=many?'packs/'+id+'/':'';
     const names:Record<string,string>={'manifest.json':'packs/'+role+'/manifest.json','pack_icon.png':'packs/'+role+'/icon.png'};
+    if(managed){
+      delete names['manifest.json'];
+      privateRoots.push('manifest.json',...Object.values(registryPaths));
+    }
     if(role==='behavior')Object.assign(names,{animations:'logic/animations',animation_controllers:'logic/animation_controllers',
       texts:'logic/locales'});
     else names.texts='locales';
@@ -40,5 +44,5 @@ export function authoringFiles(index:ReturnType<typeof rows>){
     }
     if(fields.length)links.set(file.id,fields);
   }
-  return new ProjectVfs(locations,authoringMounts(index.layout.members),links);
+  return new ProjectVfs(locations,authoringMounts(index.layout.members,index.layout.generatedPacks),links);
 }

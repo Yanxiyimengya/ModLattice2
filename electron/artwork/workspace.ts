@@ -1,5 +1,5 @@
 import {join} from 'node:path';
-import {readdir} from 'node:fs/promises';
+import {lstat,readdir} from 'node:fs/promises';
 import {entry,exists,makeFolder,readBytes} from '../hosts/node/files';
 import {createHash} from 'node:crypto';
 import {artworkSlots as slots,type ArtworkSlot as Slot,type ArtworkOrigin as Origin} from '../application/contracts';
@@ -35,18 +35,29 @@ export async function listDeliveries(source:string) {
 export type Part={slot:Slot;name:string;hash:string;data:Buffer};
 export async function readDelivery(source:string,folder:string) {
   requireArt(validPart(folder),'invalid_folder');
-  const dir=join((await artworkPaths(source)).deliveries,folder);
+  let dir=join((await artworkPaths(source)).deliveries,folder);
   await entry(dir,true);
-  const names=await readdir(dir);
+  let names=await readdir(dir);
+  const loose=/^(.+)-v(\d+)$/.exec(folder);
+  // Older exporters treated an image destination as a directory. Accept
+  // only the exact single wrapper and a pinned, checksummed delivery inside.
+  const wrapped=loose&&names.length===1&&names[0]===loose[1]+'.png'&&
+    (await lstat(join(dir,names[0]))).isDirectory();
+  if(wrapped){
+    dir=join(dir,names[0]!);
+    await entry(dir,true);
+    names=await readdir(dir);
+    requireArt(names.includes('delivery.json'),'invalid_manifest');
+  }
   requireArt(names.length<=80&&names.every(validPart)&&new Set(names.map(n=>n.toLowerCase())).size===names.length,'invalid_files');
   const manifest=join(dir,'delivery.json');
-  const loose=/^(.+)-v(\d+)$/.exec(folder);
   let asset=loose?.[1],revision=Number(loose?.[2]),format='folder';
   const expected=new Map<string,{bytes:number;sha256:string}>();
   const meta=await exists(manifest)?await readBytes(manifest,256*1024):undefined;
   if(meta){
     const m=JSON.parse(meta.toString('utf8'));
     requireArt(m&&['modlattice-artwork/1','modellattice-delivery/1'].includes(m.format)&&Array.isArray(m.files),'invalid_manifest');
+    if(wrapped)requireArt(m.format==='modellattice-delivery/1'&&m.id===asset&&m.rev===revision,'delivery_revision_mismatch');
     asset=m.id;revision=m.rev;format=m.format;
     for(const f of m.files){
       requireArt(f&&typeof f.path==='string'&&names.includes(f.path)&&f.path!=='delivery.json'&&!expected.has(f.path)

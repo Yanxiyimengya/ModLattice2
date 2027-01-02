@@ -23,7 +23,7 @@
 
 ```js
 import { label } from "/scripts/lib/labels.js"
-import { world } from "@minecraft/server"
+import { world } from "@modlattice/core"
 
 world.afterEvents.playerSpawn.subscribe(event => {
   event.player.sendMessage(label())

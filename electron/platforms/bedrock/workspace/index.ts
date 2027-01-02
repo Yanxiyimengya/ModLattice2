@@ -2,6 +2,7 @@ import { mkdtemp, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ProjectInfo } from '../../../api';
 import {parseMetadata} from '../project';
+import {declarations} from './declarations';
 import { exclusions,projection } from './isolation';
 import type { PackageRequest } from '../compatibility/report';
 import { buildPackage, preparePacks } from '../export';
@@ -56,7 +57,9 @@ function stage(snapshot: ProjectSnapshot, profile: BuildProfile, engineOnly: boo
   const atlases = all.filter(row => /^textures\/(?:item|terrain)_texture\.json$/i.test(row.file.path));
   const excluded=exclusions(index);
   const patches=projection(index,excluded,path=>render(index.files.get(path)!));
-  return all.filter(row => !excluded.has(row.path) && (!engineOnly || engineMember(row.path))).map(row => {
+  const generated=declarations(index,{name:snapshot.manifest.name,version:target??profile.version},excluded,
+    path=>patches.get(path)??render(index.files.get(path)!));
+  const units:BuildUnit[]=all.filter(row => !generated.has(row.path)&&!excluded.has(row.path) && (!engineOnly || engineMember(row.path))).map(row => {
     const inputs = new Set([projectPath, 'modlattice.json', row.owner]);
     for (const def of row.file.definitions ?? []) inputs.add(def.id);
     if(patches.has(row.path))for(const path of excluded)inputs.add(index.files.get(path)!.owner);
@@ -71,9 +74,15 @@ function stage(snapshot: ProjectSnapshot, profile: BuildProfile, engineOnly: boo
     return { key: row.file.id, inputs: [...inputs],
       build: () => [{ path: row.path, bytes: patches.get(row.path) ?? overrides.get(row.path)?.() ?? render(row) }] };
   });
+  if(index.layout.generatedPacks){
+    const inputs=all.filter(r=>generated.has(r.path)||excluded.has(r.path)||['script','item'].includes(r.record.kind)).map(r=>r.owner);
+    units.push({key:'declarations',inputs:[projectPath,'modlattice.json',...inputs],
+      build:()=>[...generated].map(([path,bytes])=>({path,bytes}))});
+  }
+  return units;
 }
 const makeAdapter = (engineOnly: boolean, target?: string): BuildAdapter => Object.freeze({
-  id: 'bedrock', version: 'workspace.9' + (target ? '/' + target : ''),
+  id: 'bedrock', version: 'workspace.12' + (target ? '/' + target : ''),
   plan: (snapshot: ProjectSnapshot, profile: BuildProfile) => stage(snapshot, profile, engineOnly, target)
 });
 export const bedrockAdapter = makeAdapter(false);
@@ -90,8 +99,8 @@ export function materialize(base: ProjectSnapshot, profileId: string): Tree {
 
 function describe(snapshot: ProjectSnapshot, root: string, profile: BuildProfile): ProjectInfo {
   const { name, namespace } = snapshot.manifest;
-  const common = { name, path: root, version: profile.version };
   const index = rows(snapshot);
+  const common = { name, path:root, version:profile.version,...(index.layout.generatedPacks&&{generatedPacks:true}) };
   const settings = index.layout.defaults;
   const info: ProjectInfo = {
     ...common, kind: settings.kind, type: settings.type, metadataHash: null,
@@ -235,6 +244,7 @@ export function bedrockWorkspace(store: ProjectStore, userData: string) {
     const variants=textureOutputs(base,index,profile);
     const excluded=exclusions(index);
     for(const [path,bytes] of projection(index,excluded,path=>expected.get(path)!))expected.set(path,bytes);
+    for(const [path,data] of declarations(index,{name:base.manifest.name,version:target??profile.version},excluded,path=>expected.get(path)!))expected.set(path,data);
     const verified = new Map<string, string>();
     for (const [path, render] of variants) {
       const bytes = render();
@@ -249,13 +259,13 @@ export function bedrockWorkspace(store: ProjectStore, userData: string) {
       for (const name of expected.keys()) if (!engineMember(name)) expected.delete(name);
       checkBudget(expected);
     }
-    compare(engineOnly ? checkTree(expected) : { ...editView, files: expected }, view);
+    compare(checkTree(expected,engineOnly?[]:editView.directories),view);
     await entry(userData, true);
     ensure(!await exists(path.join(userData, 'modlattice.json')), 'staging');
     // The desktop can offer an editor mount to the read-only package writer.
     // Runtime, variants, fresh exports and callers without a registered mount
     // keep their independent staging tree. An unexpected member is a conflict.
-    if(readOnlyMount!==undefined&&!engineOnly&&!variants.size&&!fresh&&!excluded.size){
+    if(!index.layout.generatedPacks&&readOnlyMount!==undefined&&!engineOnly&&!variants.size&&!fresh&&!excluded.size){
       const root=path.resolve(readOnlyMount);
       ensure(mounted.has(root),'mountIdentity');
       await checkRoot(root);
@@ -314,7 +324,8 @@ export function bedrockWorkspace(store: ProjectStore, userData: string) {
       moved.add(from);
       renames.set(to, from);
     }
-    const expected = checkTree(files, directories ?? original.directories);
+    const retained=directories??original.directories;
+    const expected = checkTree(files, rows(base).layout.generatedPacks?retained.filter(dir=>!/^([BR]P)(\/|$)/.test(dir)):retained);
     const info = describe(base, '', configured(base, mainProfile(base)));
     const edits = decode(expected, info, base, renames, undefined, touched, original.files, options.common,options.creationScope,options.artwork);
     const next = store.preview(edits, base);

@@ -155,6 +155,8 @@ export interface AssetInput {
   replace?: { path: string; hash: string | null };
 }
 export interface CreateInput {
+  particle?:{color?:string;lifetime?:number;texture?:string};
+  entity?:Pick<import('../../kernel/shared').SharedFields['entity'],'health'|'movementSpeed'|'attackDamage'|'collisionWidth'|'collisionHeight'|'spawnable'>;
   creationScope?:'common'|'java'|'bedrock';
   /** Optional editor-only override, independent of localized game names. */
   displayName?: string;
@@ -460,11 +462,22 @@ export function createContent(input: CreateInput, project: TargetLike, objects?:
   if (!override && (!validId(id) || !validNamespace(id.split(':')[0]) || !validStem(id.split(':')[1]))) throw failure('errors.identifier');
   if (kind === 'particle') return {
     path: assetPath({ kind, folder: '' }, id.replace(':', '_'), ''),
-    text: pretty(particleDocument(id)),
+    text: pretty(particleDocument(id,input.particle)),
   };
   if(kind==='entity'){
     if(input.entityPreset&&!presets.includes(input.entityPreset))throw failure('errors.contentType');
-    const text=source??pretty(entityDocument(id,target,input.entityPreset,ctx));
+    const doc=entityDocument(id,target,input.entityPreset,ctx);
+    if(input.entity){
+      const body=doc[entityRoot],c=body.components as Record<string,unknown>;
+      const {health,movementSpeed,attackDamage,collisionWidth,collisionHeight,spawnable}=input.entity;
+      if(health!==undefined)c['minecraft:health']={value:health,max:health};
+      if(movementSpeed!==undefined)c['minecraft:movement']={value:movementSpeed};
+      if(attackDamage!==undefined)c['minecraft:attack']={damage:attackDamage};
+      if(collisionWidth!==undefined||collisionHeight!==undefined)
+        c['minecraft:collision_box']={width:collisionWidth??.65,height:collisionHeight??1};
+      if(spawnable!==undefined)body.description.is_spawnable=spawnable;
+    }
+    const text=source??pretty(doc);
     if(resourceJson(text)?.[entityRoot]?.description?.identifier!==id)throw failure('mob.pair');
     return {path:'entities/'+id.replace(':','_')+'.json',text};
   }

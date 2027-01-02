@@ -1,20 +1,21 @@
+import {serverModule} from '../../../application/scriptApi';
 import ts from 'typescript';
 import {parseScript,type ParsedScript} from './scriptSource';
 import type { PortableAction } from '../../../application/itemTargets';
 import {command,type ScriptResources,type ScriptRule} from './scriptFunctions';
 
-export const portableExample = `import { world } from "@minecraft/server";
+export const portableExample = `import { world } from "@modlattice/core";
 world.afterEvents.itemCompleteUse.subscribe(event => {
   if (event.itemStack.typeId === "example:berry") {
     event.source.sendMessage("Yum!");
   }
 });`;
 
-export const intervalExample = `import { system, world } from "@minecraft/server";
+export const intervalExample = `import { system, world } from "@modlattice/core";
 system.runInterval(() => {
   world.getDimension("overworld").runCommand("execute as @a at @s if block ~ ~-1 ~ example:plant run give @s example:seed 1");
 }, 200);`;
-export const blockExample = `import { world } from "@minecraft/server";
+export const blockExample = `import { world } from "@modlattice/core";
 world.afterEvents.playerInteractWithBlock.subscribe(event => {
   if (event.block.typeId === "example:plant") {
     event.player.sendMessage("Harvest");
@@ -44,8 +45,8 @@ export function compileActions(source:string|ParsedScript,items:ReadonlyMap<stri
   // The bundle has already resolved side-effect dependencies.
   const [head,...rest]=file.statements.filter(s=>!ts.isImportDeclaration(s)||
     !parsed.typeOnly(s)&&(typeof source==='string'||!!s.importClause||!ts.isStringLiteral(s.moduleSpecifier)||!s.moduleSpecifier.text.startsWith('.')));
-  if(!head||!ts.isImportDeclaration(head)||literal(head.moduleSpecifier)!=='@minecraft/server'||!rest.length||
-    head.importClause?.isTypeOnly||head.importClause?.name)return fail('@minecraft/server');
+  if(!head||!ts.isImportDeclaration(head)||!serverModule(literal(head.moduleSpecifier)??'')||!rest.length||
+    head.importClause?.isTypeOnly||head.importClause?.name)return fail('@modlattice/core');
   const names=head.importClause?.namedBindings;
   if(!names||!ts.isNamedImports(names))return bad(head);
   const imports=new Set<string>();

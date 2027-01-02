@@ -97,11 +97,14 @@ const faultClasses={
 } as const satisfies Record<Code,FaultClass>;
 export const faultClass=(code:Code):FaultClass=>faultClasses[code];
 // Never attach a provider body, headers, exception text or arbitrary provider IDs.
+export type ToolCallIssue = 'invalid_type'|'invalid_index'|'ambiguous_fragment'|'invalid_id'|
+  'duplicate_id'|'index_conflict'|'id_conflict'|'single_call_required';
 export type ProviderDiagnostic = {
   stage:'connect'|'http'|'stream'|'decode'|'request';
   httpStatus?:number;
   // Fixed vocabulary only. No wire values or arbitrary property names.
-  frame?:{format:'sse'|'json';number:number;bytes:number;at:string;shape:string;jsonOffset?:number};
+  frame?:{format:'sse'|'json';number:number;bytes:number;at:string;shape:string;jsonOffset?:number;
+    toolIssue?:ToolCallIssue;batchSize?:number};
   // Only a short numeric API error code or a known system network constant.
   detailCode?:string;
   signal?:'content_filter'|'refusal'|'length'|'server_error'|'rate_limit'|'quota'|'invalid_request'|
@@ -131,6 +134,8 @@ export class Fault extends Error {
 export class ToolReplyError extends Fault {
   constructor(message:string){super('tool_error',false,message);}
 }
+// Only trusted local planning/guard callbacks can prove the commit has not begun.
+export class PreCommitRejection extends Fault {}
 export function fail(code: Code): never {
   throw new Fault(code);
 }

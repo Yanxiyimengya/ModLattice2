@@ -11,7 +11,10 @@ export function checkEncoding(body:Instruction,fail:(why:string)=>never){
     if(++count>40000||depth>192)fail('portable script L'+n[1]+': exceeds 40000 instructions or nesting depth 192');
     for(let i=2;i<n.length;i++){
       const child=n[i];
-      if(Array.isArray(child)&&!(i===3&&(n[0]==='def'||n[0]==='fn')))visit(child,depth+1);
+      if(!Array.isArray(child))continue;
+      if(i===3&&(n[0]==='def'||n[0]==='fn')){
+        for(const param of child)if(Array.isArray(param))visit(param,depth+2);
+      }else visit(child,depth+1);
     }
   }
   visit(body,1);

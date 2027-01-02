@@ -16,7 +16,7 @@ export function javaTarget(version:JavaVersion){
 }
 export const loaderVersions=targets[gameVersion].loaders;
 export const fabricApi=targets[gameVersion].api;
-export const runtimeVersion = '1.6.4';
+export const runtimeVersion = '1.6.5';
 export const itemTargets=['bedrock',...loaders] as const;
 export const isItemTarget=(name:string):name is ItemTarget=>itemTargets.some(t=>t===name);
 export function targetReport(targets:ItemTarget[],defaults:ItemTarget[],files:{target:ItemTarget}[]){

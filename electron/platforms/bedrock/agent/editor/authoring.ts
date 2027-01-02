@@ -1,3 +1,4 @@
+import {particleFields,entityFields} from '../../../../agent/resourceFields';
 import {modes} from '../../../../worldgen/terrain';
 import {zh} from '../../../../i18n/agent';
 import {templateScope} from '../../../../application/itemTargets';
@@ -46,8 +47,8 @@ async function create(v:View,input:Dict,uploads:Session['uploads']):Promise<Batc
   let source=json?.source??input.source as string|undefined;
   check(source===undefined || source.trim().length>0,'bad_args');
   check(input.fileStem===undefined || source && !isNative(kind) && !input.name && !input.withClient && !input.withSpawn,'bad_args');
-  const prefix=bpKinds.includes(kind) ? catalog.roots.bp : catalog.roots.rp;
-  check(prefix!==undefined && (bpKinds.includes(kind)||rpKinds.includes(kind)),'unsupported');
+  check(input.particle===undefined||kind==='particle'&&!source&&object(input.particle),'bad_args');
+  check(input.entity===undefined||kind==='entity'&&!source&&!input.effect&&input.entityPreset!=='effect'&&object(input.entity),'bad_args');
   if (['block','recipe','entity','particle','clientEntity','spawnRules'].includes(kind)
       && !json && project.namespace && !id.startsWith(project.namespace+':'))
     feedbackFault('bad_args',kind+' requires a game identifier. Use id "'+project.namespace+':<name>" in this project.');
@@ -161,6 +162,27 @@ async function create(v:View,input:Dict,uploads:Session['uploads']):Promise<Batc
       // The assistant saves immediately and must pass complete recipe validation.
       // The interactive editor still starts with its separate blank draft.
       recipeExample:kind==='recipe',withClient:!!input.withClient};
+    if(object(input.entity)){
+      if(input.entity.attackDamage!==undefined){
+        config.entityPreset??='hostile';
+        check(config.entityPreset==='neutral'||config.entityPreset==='hostile','bad_args');
+      }
+      config.entityPreset??='friendly';
+      config.entity=input.entity;
+      if(input.withClient===undefined&&requested!=='java'&&catalog.roots.rp!==undefined)config.withClient=true;
+    }
+    if(object(input.particle)){
+      const {texture,color,lifetime}=input.particle;
+      check(color===undefined||typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color),'bad_args');
+      config.particle={color:color as string|undefined,lifetime:lifetime as number|undefined};
+      if(typeof texture==='string'){
+        const path=library(catalog)?.resolve(texture);
+        const file=catalog.objects.find(e=>e.kind==='texture'&&e.path===path);
+        check(file&&path&&catalog.roots.rp!==undefined&&path.startsWith(catalog.roots.rp+'textures/')&&path.endsWith('.png'),'wrong_resource');
+        reads.set(path,file.hash??(await readDisk(await projectFile(project.path,path))).hash);
+        config.particle.texture=path.slice(catalog.roots.rp.length,-4);
+      }
+    }
     if (part) {
       config.entityPart=part;
       const parent=catalog.objects.find(e=>e.kind==='entity'&&e.id===id);
@@ -223,7 +245,7 @@ export function authoringTools(s:Session):Tool[] {
   const kinds=[...(roots.bp!==undefined?bpKinds:[]),...(roots.rp!==undefined?rpKinds:[])]
     .filter(k=>!isNative(k) || resourceDecision(s.session.project,k).allowed);
   return [
-    ...(roots.rp===undefined?[]:batchToolsFor(s,'subpack_copy',shape({
+    ...(s.session.project.generatedPacks||roots.rp===undefined?[]:batchToolsFor(s,'subpack_copy',shape({
       source:str(256,'Exact saved project path of one base RP JSON, PNG or TGA.'),folder:str(100,'Registered RP subpack folder_name.')
     }),'Copy a saved RP resource to the same relative path in one declared subpack. No overwrites. Register the folder using document_edit with subpackEdit on the RP manifest first.',
     zh['agent.subpackTags'].split(' '),async(v,args)=>{
@@ -244,17 +266,17 @@ export function authoringTools(s:Session):Tool[] {
       migratePointLights:{type:'boolean',description:'For localLights only. Convert the saved legacy pointLights table, leaving the old file intact. Omit source and binding.'},
       processor:str(220,'Processor list resourceId or identifier for a templatePool. Required on 1.21.60 and 1.21.80. Omit with source.'),
       binding:str(220,'ResourceId, virtual path or game identifier for featureRule and child features, structureSet → jigsaw → templatePool → structure, tick → function, aimPreset → aimCategories name, craftingCatalog → item, blockCatalog → block, flipbook or textureList → texture, uiDefs → uiScreen, soundDefinitions → audio, musicDefinitions or soundEvents → sound. Optional ore block, replaced biome, client fog. Omit with source.'),
-      block:blockInput,name:str(120,'Optional block or entity display name.'),recipe:choice(...recipes),entityPreset:choice(...mobs),
+      particle:particleFields,entity:entityFields,block:blockInput,name:str(120,'Optional block or entity display name.'),recipe:choice(...recipes),entityPreset:choice(...mobs),
       effect:{...shape({ticks:int(1,12000),radius:int(1,64),material:choice(...effectMaterials)},[]),
         description:'Entity display only. Lifetime (60 ticks), culling radius (4 blocks), material. Bind model + texture via artwork_import.'},
       withClient:{type:'boolean'},withSpawn:{type:'boolean'},
       sourceUpload:{...int(1,4),description:'Original JSON attachment number instead of source. Preserve its identifier, native format and text. No generated assets unless requesting entity companions.'},
       fileStem:str(210,'Optional stem under the resource directory for original motions, particles, entities, spawn rules, recipes or blocks. For models, attachables, render controllers and tables use id as the stem. Omit .json and the pack prefix.'),
       source:str(524288,'Only MCFunction text or base64 .mcstructure. Raw JSON is not accepted.')
-    },['kind','id']),'Create a ModLattice resource. Omit platform to inherit defaultScope for blocks, entities, recipes, trades, loot, biomes, dimensions and particles, including user attachments. For custom dimensions use generator and refine with worldgen_edit. For kind=block pass block fields. Use virtualFolder for placement. Use item_create for items and script_create for scripts.',contentTags,(v,input)=>create(v,input,s.uploads),'content_preview'),
+    },['kind','id']),'Create a ModLattice resource. Omit platform to inherit defaultScope for blocks, entities, recipes, trades, loot, biomes, dimensions and particles, including user attachments. For custom dimensions use generator and refine with worldgen_edit. Pass matching particle, entity or block fields directly. Particle texture defaults to a generated sprite. Use virtualFolder for placement. Use item_create for items and script_create for scripts.',contentTags,(v,input)=>create(v,input,s.uploads),'content_preview'),
     ...batchToolsFor(s,'translation_edit',shape({
-      pack:choice('bp','rp'),action:choice('sync','undoSync','redoSync'),
+      ...(!s.session.project.generatedPacks&&{pack:choice('bp','rp')}),action:choice('sync','undoSync','redoSync'),
       cells:{type:'array',minItems:1,maxItems:1024,items:shape({locale:str(6),key:str(180),value:str(600)})}
-    },[]),'Choose pack bp or rp (defaults to the primary table). Provide cells to edit actual .lang keys, e.g. tile.lab:ice.name. Alternatively use action=sync to register unlisted files and en_US and add empty missing .lang files. undoSync and redoSync revert only this session’s unchanged sync. Preview first.', zh['agent.translationTags'].split(' '),(v,input)=>translate(s,v,input),'translation_preview')
+    },[]),'Provide cells to edit actual .lang keys, e.g. tile.lab:ice.name. Alternatively use action=sync to register unlisted files and en_US and add empty missing .lang files. undoSync and redoSync revert only this session’s unchanged sync. Preview first.', zh['agent.translationTags'].split(' '),(v,input)=>translate(s,v,input),'translation_preview')
   ];
 }

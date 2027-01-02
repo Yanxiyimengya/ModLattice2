@@ -1,4 +1,4 @@
-import {bytes,Fault,object,type Dict,type ProviderDiagnostic} from '../core/data';
+import {bytes,Fault,object,type Dict,type ProviderDiagnostic,type ToolCallIssue} from '../core/data';
 import type {Frame} from './sse';
 
 // Keep a single reference while decoding. Only fixed field names, types,
@@ -27,10 +27,17 @@ export class FrameTrace {
     this.at='completion';
   }
 
-  fault(error:unknown){
+  reject(issue:ToolCallIssue):never{
+    const error=new Fault('protocol');
+    this.fault(error,issue);
+    throw error;
+  }
+
+  fault(error:unknown,toolIssue?:ToolCallIssue){
     if(!(error instanceof Fault)||error.provider||
        !['protocol','invalid_json','incomplete','unsupported'].includes(error.code))return;
     error.atProvider({stage:'decode',frame:{...(this.origin??this.snapshot()),at:this.at,
+      ...(toolIssue?{toolIssue}:{}),
       ...(error.jsonOffset===undefined?{}:{jsonOffset:error.jsonOffset})}});
   }
 
@@ -63,6 +70,7 @@ export class FrameTrace {
     return {
       format:frame?.complete?'json':'sse',number:frame?this.number:this.number+1,
       bytes:frame?(this.frameBytes??=bytes(frame.data)):0,at:this.at,
+      ...(frame?.complete&&calls.length>1?{batchSize:calls.length}:{}),
       shape:parts.join(' ').slice(0,640)||(value?'object':frame?'unparsed':'absent')
     };
   }

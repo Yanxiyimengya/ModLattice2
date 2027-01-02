@@ -61,7 +61,7 @@ const implicit=computed(()=>!entries.value.length&&scripts.value.includes('scrip
 const deps=computed(()=>array(manifest.value?.dependencies));
 const rows=computed(()=>{
   const required=new Set(names.value);
-  if(required.has('@minecraft/server-ui')||implicit.value||add.value)required.add('@minecraft/server');
+  if(required.delete('@modlattice/core')||required.has('@minecraft/server-ui')||implicit.value||add.value)required.add('@minecraft/server');
   return [...new Set([...required,'@minecraft/server','@minecraft/server-ui'])].map(name=>{
     const index=deps.value.findIndex(d=>read(d,'module_name')===name);
     const current=text(read(deps.value,index,'version'));

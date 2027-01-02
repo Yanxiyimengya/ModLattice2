@@ -1088,7 +1088,7 @@ async function scriptContext(){
     version:props.project.version,beta:props.project.experiments?.betaApis
   };
   let warning=false;
-  if(bp!==undefined){
+  if(bp!==undefined&&!props.project.generatedPacks){
     const path=bp+'manifest.json';
     try{
       const source=files.find(f=>f.path===path)?.model?.getValue()??(await window.desktop.readDocument(props.session,path)).content;
@@ -1312,7 +1312,7 @@ defineExpose({ command, state, canLeave: leaveProject, reportError, scriptContex
                            @create="newReference" @reveal="locateAsset($event,false)"/>
           <Inspector v-else-if="current" :key="selected" :resource="inspectorResource"
                      :doc="current" @change="editField">
-            <ScriptInspector v-if="entry?.kind==='script'&&catalog.roots.bp!==undefined&&!catalog.roots.world&&!current.path.endsWith('.d.ts')"
+            <ScriptInspector v-if="!project.generatedPacks&&entry?.kind==='script'&&catalog.roots.bp!==undefined&&!catalog.roots.world&&!current.path.endsWith('.d.ts')"
               :doc="current" :project="project" :session="session" :docs="docs" :catalog="catalog"
               @open="nativeSource($event,true)" @save="command('save')"/>
           </Inspector>
@@ -1346,7 +1346,7 @@ defineExpose({ command, state, canLeave: leaveProject, reportError, scriptContex
       </div>
     </LDialog>
     <Localization ref="localization" :session="session" :catalog="catalog" :files="files" :refresh="refresh" :reload="reload" :close-document="close"/>
-    <NativeFiles ref="nativeFiles" :roots="catalog.roots" :entries="entries" @open="nativeSource"/>
+    <NativeFiles ref="nativeFiles" :roots="catalog.roots" :entries="project.generatedPacks?entries.filter(e=>e.virtualPath):entries" @open="nativeSource"/>
     <FolderDialog ref="folders" :project-name="project.name" :session="session" :catalog="catalog" :files="files"
                   :apply="applyFolder" :move="moveNative" @locate="docs.navigateReference"/>
     <ResourceTemplates ref="templates" :catalog="catalog" @select="(kind, folder) => studio?.newObject(kind, folder)"/>

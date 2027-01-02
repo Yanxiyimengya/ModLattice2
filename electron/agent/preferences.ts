@@ -13,6 +13,7 @@ import { cleanControl, levels, manualLevels, switchOverride, type Effort } from 
 
 interface Provider {
   id: string;
+  enabled?: boolean;
   vendor: Vendor;
   endpoint: string;
   models: (ModelEntry & { id: string })[];
@@ -21,7 +22,7 @@ interface Provider {
 type LegacyProfile = Omit<Profile, 'provider'> & { sealed?: string };
 interface ModelChoice { provider: string; model: string }
 interface StoredSettings { providers?: Provider[]; profiles?: LegacyProfile[]; selectedModel?: ModelChoice }
-type SettingsRequest = Extract<Request, { type: 'configure' | 'discover' | 'remove' }>;
+type SettingsRequest = Extract<Request, { type: 'configure' | 'discover' | 'remove' | 'setProviderEnabled' }>;
 
 export function secureStorage() {
   return (
@@ -79,14 +80,14 @@ export class Preferences {
     // disk even if a second window configured other providers meanwhile.
     const providers=this.readSettings()?.providers ?? this.providers;
     const owner=providers.find(p=>p.id===selected.provider);
-    check(owner && (owner.vendor==='compatible'||owner.sealed) &&
+    check(owner && owner.enabled!==false && (owner.vendor==='compatible'||owner.sealed) &&
       owner.models.some(m=>m.id===selected.id&&m.model===selected.model),'scope_changed');
     this.save(providers,{provider:selected.provider,model:selected.model});
   }
   get profiles(): Profile[] {
     return this.providers.flatMap(p => p.models.map(row=>{
       const catalog=this.catalog.lookup(p.vendor,p.endpoint,row.model);
-      return {...row,provider:p.id,vendor:p.vendor,endpoint:p.endpoint,keyed:!!p.sealed,catalog,
+      return {...row,provider:p.id,providerEnabled:p.enabled!==false,vendor:p.vendor,endpoint:p.endpoint,keyed:!!p.sealed,catalog,
         visionOverride:row.vision,vision:row.vision??row.detectedVision??catalog?.vision??true};
     }));
   }
@@ -102,8 +103,8 @@ export class Preferences {
     return data.secret as string;
   }
   credential(profile: Profile) {
-    const p = this.providers.find(e => e.id === profile.provider);
-    check(p && p.endpoint === profile.endpoint && p.vendor === profile.vendor &&
+    const p = (this.readSettings()?.providers ?? this.providers).find(e => e.id === profile.provider);
+    check(p && p.enabled !== false && p.endpoint === profile.endpoint && p.vendor === profile.vendor &&
       p.models.some(m => m.id === profile.id && m.model === profile.model), 'scope_changed');
     return this.secret(p);
   }
@@ -120,7 +121,15 @@ export class Preferences {
     return (await readFile(file, 'utf8')).trim();
   }
   async edit(r: SettingsRequest) {
+    // Preserve changes made from another editor window, including provider switches.
+    this.providers = this.readSettings()?.providers ?? this.providers;
     const original = this.providers;
+    if (r.type === 'setProviderEnabled') {
+      check(typeof r.enabled === 'boolean', 'bad_args');
+      check(original.some(p => p.id === r.id), 'not_found');
+      this.save(original.map(p => p.id === r.id ? { ...p, enabled: r.enabled } : p));
+      return;
+    }
     if (r.type === 'remove') {
       check(original.some(p => p.id === r.id), 'not_found');
       this.save(original.filter(p => p.id !== r.id));
@@ -132,6 +141,8 @@ export class Preferences {
       (key === undefined || typeof key === 'string'), 'bad_args');
     const old = original.find(p => p.id === draft.id);
     check(draft.id === undefined || old?.vendor === vendor, 'scope_changed');
+    // An empty directory normally triggers discovery during save.
+    if (old?.enabled === false) check(r.type === 'configure' && r.models.length > 0, 'not_ready');
     const endpoint = apiURL(old?.endpoint === address ? address : endpointFor(vendor, address));
     const sameAddress = old?.endpoint === endpoint;
     const reuseKey = old?.sealed && !key && !keyFile && !clearKey;
@@ -188,7 +199,7 @@ export class Preferences {
     const sealed = secret ? safeStorage.encryptString(JSON.stringify({
       id, endpoint, vendor, models: models.map(m => m.model), secret,
     })).toString('base64') : undefined;
-    const next = { id, vendor, endpoint, models, sealed };
+    const next = { id, vendor, endpoint, models, sealed, enabled: old?.enabled ?? true };
     check(original === this.providers, 'concurrent');
     this.save(old ? original.map(p => p === old ? next : p) : [...original, next]);
   }
