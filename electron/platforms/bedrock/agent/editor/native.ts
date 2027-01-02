@@ -30,8 +30,8 @@ export function nativeTools(s:Session,host:AgentPorts,locale:Locale,localRoot?:s
   const tools:Tool[]=[{
     name:'runtime_inspect',version:'1',access:'read',tags:['debug','trace','logs','profile','性能','运行日志','显隐'],
     input:shape({run:str(80),cursor:int(0,2147483647),limit:int(1,24),instance:str(64),
-      kind:choice('effect','damage','script','profile','runtime'),level:choice('error','warning','info','verbose')},[]),
-    description:'Read captured runtime diagnostics, effect stages or script timing (microseconds per tick). Filter by run, cursor or instance. No game launch.',
+      kind:choice('effect','damage','script','profile','runtime','interaction'),level:choice('error','warning','info','verbose')},[]),
+    description:'Read captured runtime diagnostics, [MLUSE] interaction stages, effect stages or script timing (microseconds per tick). Counts cover the retained window. Filter by run, cursor or instance. No game launch.',
     async run(args,ctx){ctx.assertCurrent();return s.service.inspectRuntime(s.session.id,args);}
   },{
     name:'project_validate',version:'7',access:'read',input:packageInput(true),
@@ -61,7 +61,7 @@ export function nativeTools(s:Session,host:AgentPorts,locale:Locale,localRoot?:s
               try{safeResult(message);return message;}catch{/* omit unsafe details */}
             return 'Target build failed';
           });
-          return {scope:'disk',...targetReport(names,defaults,files),dirty,incomplete,files,issues,
+          return {scope:'disk',...targetReport(names,defaults,files),dirty,incomplete,files,issues,verification:'build',playtested:false,
             verified:!incomplete&&!issues.length&&files.length===names.length&&files.every(f=>f.bytes>0)};
         }catch(error){ctx.assertCurrent();return {scope:'disk',...targetReport(names,defaults,[]),dirty,incomplete,verified:false,issue:problem(error)};}
       }

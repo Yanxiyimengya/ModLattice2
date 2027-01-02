@@ -1,4 +1,5 @@
 import {zh} from '../../../../i18n/agent';
+import {shortcut} from '../artworkWorkflow';
 import {isNative} from '../../native/registry';
 import {object} from '../../../../agent/core/data';
 import type {Outcome} from '../../../../agent/core/protocol';
@@ -38,6 +39,8 @@ export function editorFocus(linked?:string,hasScripts=false,hasUploads=false,lin
     return (name:string)=>{
       if (name==='compatibility_check') return lookup;
       if (calls.has(name) || text.includes(name)) return true;
+      // Keep the shortcut discoverable by explicit lookup without advertising it by default.
+      if(shortcut(name))return /\bart_model\b/i.test(text);
       if(name==='external_assets_authorize'||name==='external_assets'||name==='texture_import')
         return materialScope||used('external_assets')||calls.has('texture_import')||name==='texture_import'&&imageUpload;
       if(previewOnly&&['script_create','item_edit','item_save','project_export','spawn_agent','runtime_inspect','project_validate','project_files','resource_references'].includes(name))return false;

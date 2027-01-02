@@ -7,6 +7,7 @@ import {record} from '../../serialization/values';
 import {versionNumber,release} from './compatibility/target';
 import {patch,strictJson} from './bedrock';
 import {storageRuntime} from './storageRuntime';
+import {usablePath} from './usable';
 
 export type StoragePack=Map<string,StorageConfig>;
 type Files=Record<string,Uint8Array>;
@@ -47,15 +48,15 @@ function entity(id:string,rows:number){
   }};
 }
 
-const relative=(name:string)=>{
-  const path=posix.relative(posix.dirname(name),runtimePath);
+const relative=(name:string,target=runtimePath)=>{
+  const path=posix.relative(posix.dirname(name),target);
   return path.startsWith('.')?path:'./'+path;
 };
-export async function installStorage(pack:StoragePack,files:Files,entry:string,version:string,manifest:string){
+export async function installStorage(pack:StoragePack,files:Files,entry:string,version:string,manifest:string,usable=false){
   let imported=false;
   for(const [name,bytes] of Object.entries(files)){
     if(!/^scripts\/.*\.js$/i.test(name))continue;
-    const adapted=bedrockScript(name,Buffer.from(bytes).toString(),relative(name),version);
+    const adapted=bedrockScript(name,Buffer.from(bytes).toString(),relative(name),version,usable?relative(name,usablePath):undefined);
     if(!adapted)continue;
     imported||=adapted.storage;
     files[name]=Buffer.from(adapted.text);

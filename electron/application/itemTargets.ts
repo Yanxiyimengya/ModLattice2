@@ -71,7 +71,7 @@ export function creativeTab(category:unknown,kind:string,food:boolean) {
 }
 export const itemContract = 'items.v1';
 export const itemCapabilities = {
-  item: {presets:['plain','food'], shared:['displayName','icon','maxStackSize','nutrition','saturationModifier','use_duration','can_always_eat'],
+  item: {presets:['plain','food','usable'], shared:['displayName','icon','maxStackSize','nutrition','saturationModifier','use_duration','can_always_eat'],
     overrides:['maxStackSize']},
   texture: {format:'png',square:true},
   recipe: {form:'shapeless',station:'crafting_table',slots:9}

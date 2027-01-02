@@ -52,6 +52,7 @@ const plurals = new Map<Locale, Intl.PluralRules>();
 export function display(value: Text, lang = locale()): string {
   if (typeof value === 'string') return value;
   const { key, params } = value;
+  if (!isLocale(lang)) lang=resolveLanguage(undefined,[String(lang)]);
   const dict = dictionaries[lang];
   let pattern: string | undefined = Object.hasOwn(dict, key) ? dict[key] : undefined;
   if (!pattern) {

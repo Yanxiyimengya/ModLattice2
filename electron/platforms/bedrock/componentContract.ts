@@ -8,10 +8,12 @@ const names=(...keys:string[])=>keys.map(k=>'minecraft:'+k);
 // The same projection is used by selectors, schema queries and the Java converters.
 // Entity and particle support is field-specific. Their original BP/RP documents can
 // also contain native-only behavior, which stays intact in the Bedrock projection.
+export const usableKey='modlattice:usable';
+export const usableMinimum='1.21.100';
 export const projectedComponents:Record<ComponentFamily,string[]>={
   block:[...names('display_name','material_instances','geometry','collision_box','selection_box','light_emission',
     'destructible_by_mining','destructible_by_explosion','friction','loot','map_color'),storageKey,machineKey],
-  item:names('display_name','icon','max_stack_size','food','use_animation','use_modifiers'),
+  item:[...names('display_name','icon','max_stack_size','food','use_animation','use_modifiers'),usableKey],
   entity:names('collision_box','health','movement','attack','navigation.walk','behavior.random_stroll',
     'behavior.melee_attack','behavior.delayed_attack','behavior.nearest_attackable_target','behavior.hurt_by_target','type_family','timer','loot'),
   particle:names('particle_lifetime_expression','particle_appearance_tinting'),

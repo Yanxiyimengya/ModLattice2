@@ -161,6 +161,122 @@ test('large windows retain bounded history, latest complete exchange and exact j
   assert.deepEqual(kept.at(-1),turns.at(-1))
   assert.equal(turns[0].outcomes[0].result.value.data.length,1050)
 })
+test('artwork routing offers editable MCP stages, with import only after local checks',()=>{
+  const {bedrockDomain:d}=mod('platforms/bedrock/agent/domain')
+  const {editorFocus}=mod('platforms/bedrock/agent/editor/focus')
+  const name=op=>'mcp_modellattice_'+op+'_abc123'
+  const goal='给主体建模、绘制贴图并制作待机动画'
+  const offered=['art_help','art_schema','art_write','art_read','art_model']
+  const search=q=>offered.includes(q)?['mcp_other_'+q+'_dead',name(q)]:[]
+  const route=(step,value={},ok=true)=>d.routes(step?[{
+    call:{name:step.startsWith('artwork_')?step:name(step==='art_model'?step:'art_write'),
+      input:{argumentsJson:JSON.stringify({tool:step,args:{}})}},
+    result:{ok,value:step.startsWith('artwork_')?value:{structuredContent:value}}}]:[],goal,search)
+  const initial=route()
+  assert.deepEqual(initial.slice(0,5),['artwork_workspace',...offered.slice(0,4).map(name)])
+  assert(!initial.includes(name('art_model')))
+  assert(!initial.includes('artwork_import'))
+  assert(!editorFocus()(goal,[])(name('art_model')))
+  assert(editorFocus()('use art_model',[])(name('art_model')))
+  const guide=d.guidance(offered.map(op=>({name:name(op)})))
+  for(const op of ['art_schema','model_build','uv_pack','pixel_edit','animation_edit','animation_preview','pixel_check','visual_board','model_check','export_write'])assert(guide.includes(op),op)
+  assert(!guide.includes('art_model'))
+  for(const op of ['asset_create','model_build','material_edit','pixel_edit','animation_edit']){
+    const next=route(op)
+    assert.equal(next[0],name('art_read'))
+    assert(next.includes(name('art_write')))
+    assert(!next.includes('artwork_import'))
+  }
+  assert(!route('export_write',{},false).includes('artwork_import'))
+  assert(!route('art_model',{published:false}).includes('artwork_import'))
+  assert.equal(route('export_write',{destination:'local'})[0],'artwork_inspect')
+  assert.equal(route('artwork_inspect',{asset:'bird'})[0],'artwork_validate')
+  assert(!route('artwork_validate',{verified:false}).includes('artwork_import'))
+  assert.equal(route('artwork_validate',{verified:true,changed:true,action:'import'})[0],'artwork_import')
+  assert.equal(route('artwork_validate',{verified:true,changed:true,action:'sync'})[0],'artwork_sync')
+  assert(!route('export_write',{destination:'delivery:wisp-v7'}).includes('artwork_import'))
+  assert.equal(d.routes([],'预览已有动画',search)[0],'artwork_animation_preview')
+  assert(!d.routes([],'更改 AI 模型',search).includes(name('art_write')))
+  assert.equal(route('artwork_validate',{verified:true,changed:false})[0],'project_validate')
+  assert(route('artwork_import',{verified:true}).includes('artwork_animation_preview'))
+  assert(!d.routes([],goal,q=>q==='art_model'?[name(q)]:[]).includes(name('art_model')))
+  const expanded=q=>['model_build','model_preview','material_edit','pixel_edit','visual_board','animation_edit','animation_preview','model_check'].includes(q)?[name(q)]:[]
+  const after=op=>d.routes([{call:{name:name(op),input:{}},result:{ok:true,value:{}}}],goal,expanded)
+  assert.equal(after('model_build')[0],name('model_preview'))
+  assert.equal(after('pixel_edit')[0],name('visual_board'))
+  assert.equal(after('animation_edit')[0],name('animation_preview'))
+  assert(after('animation_preview').includes(name('animation_edit')))
+  assert(!d.routes([],'修复配方',search).includes(name('art_write')))
+})
+
+test('default ModelLattice workflow edits, reviews, revises, animates and imports a real compact MCP asset',
+  {skip:!process.env.ML_MODEL_ROOT},async t=>{
+  const base=path.resolve(process.env.ML_MODEL_ROOT)
+  const {Client}=require(path.join(base,'node_modules/@modelcontextprotocol/client/dist/index.cjs'))
+  const {StdioClientTransport}=require(path.join(base,'node_modules/@modelcontextprotocol/client/dist/stdio.cjs'))
+  const {tools,identity,editor,policy,run,session}=await setup(t)
+  const {deliveries}=await run('artwork_workspace',{})
+  const space=path.join(session.project.path,'.modlattice','artwork','workspace')
+  await fs.mkdir(space,{recursive:true})
+  const client=new Client({name:'workflow-test',version:'1'})
+  try{
+    await client.connect(new StdioClientTransport({command:process.execPath,
+      args:[path.join(base,'dist/cli.js'),'--space',space,'mcp','--compact'],stderr:'pipe'}))
+    const extra=bindings({id:'workflow',name:'ModelLattice',headers:{},env:{},disabled:[]},'1',
+      (await client.listTools()).tools,{},()=>{},async(method,params,signal)=>{
+        assert.equal(method,'tools/call')
+        return client.callTool(params,undefined,{signal})
+      }).map(b=>b.tool)
+    const local=op=>extra.find(t=>t.name.includes('_'+op+'_'))
+    const call=(op,args)=>{
+      const tool=local(op)
+      return [tool.name,tool.input.properties.argumentsJson?{argumentsJson:JSON.stringify(args)}:args]
+    }
+    const id='wisp',target='arcana:wisp',folder='wisp-v7'
+    const write=(tool,ifRev,args)=>call('art_write',{tool,args:{id,...ifRev?{ifRev}:{},...args}})
+    const read=(tool,rev,args={})=>call('art_read',{tool,args:{id,rev,...args}})
+    const goal='为实体建模、绘制贴图，检查后修正，再制作待机动画并导入项目'
+    const steps=[
+      [['artwork_workspace',{}],['content_create',{kind:'entity',id:target,name:'Wisp',withClient:true}]],
+      [call('art_help',{topic:'minecraft'}),call('art_schema',{tools:['asset_create'],format:'compact'})],
+      [write('asset_create',0,{minecraft:'mob',palette:{a:'#173854',b:'#398992',c:'#c1efbf'}})],
+      [write('model_edit',1,{bones:{root:{pivot:[0,0,0]}},cubes:{body:{bone:'root',origin:[-3,0,-2],size:[6,6,4]}}})],
+      [write('model_build',2,{ops:[{op:'plane',name:'fin',bone:'root',origin:[-1,6,0],normal:'north',size:[2,2]}]})],
+      [write('uv_pack',3,{mode:'islands'})],
+      [read('model_preview',4,{style:'unlit',size:64})],
+      [write('material_edit',4,{brushes:[{parts:['body','fin'],layer:'base',paint:{op:'material',material:'organic',ramp:'abc'}}]})],
+      [read('visual_board',5,{preset:'minecraft_mob'}),read('pixel_check',5,{minecraft:'mob'})],
+      [write('pixel_edit',5,{edits:[{layer:'base',face:'body.north',at:[1,2],rows:['cbbc','abba']}]})],
+      [read('visual_board',6,{preset:'minecraft_mob'}),read('pixel_check',6,{minecraft:'mob'})],
+      [write('animation_edit',6,{clips:{idle:{loop:true,animation_length:1,bones:{root:{position:{0:[0,0,0],0.5:[0,1,0],1:[0,0,0]}}}}}})],
+      [read('animation_preview',7,{clip:'idle',frames:4,size:64}),read('model_check',7),read('pixel_check',7,{minecraft:'mob'})],
+      [write('export_write',0,{rev:7,path:path.join(deliveries,folder),target:{source:true}})],
+      [['artwork_inspect',{folder}],['artwork_validate',{folder,target}]],
+      [['artwork_import',{folder,target}]],
+      [['project_validate',{}]]
+    ]
+    const offers=[]
+    const actor=scripted(steps)
+    const model={...actor,stream(request,...rest){
+      offers.push(request.tools.map(t=>t.name))
+      return actor.stream(request,...rest)
+    }}
+    const authority=editor.authority(identity,{read:true,mcp:extra.map(t=>t.name)},async()=>assert.fail('unexpected review'))
+    const h=new Harness({authority,tools:[...tools,...extra],model,domain:policy.domain,hint:policy.hint,
+      focus:editor.focus({goal,workspace:true,images:[],files:[]}),limits:{maxOffered:48}})
+    const r=await h.start({mode:'react',goal})
+    const results=r.turns.flatMap(t=>t.outcomes)
+    const report=()=>JSON.stringify([r.reason,results.map(o=>[o.call.name,o.result.error,o.result.hint,o.result.value?.issue])])
+    assert.equal(r.status,'succeeded',report())
+    assert.equal(results.filter(o=>o.result.ok).length,steps.flat().length,report())
+    assert(!offers[0].includes(local('art_model').name))
+    for(const key of ['art_schema','art_help','art_read','art_write'])assert(offers[0].includes(local(key).name),key)
+    assert.equal(results.find(o=>o.call.name==='artwork_validate').result.value.verified,true)
+    assert.equal(results.find(o=>o.call.name==='artwork_import').result.value.resources.length,3)
+    assert.equal(results.filter(o=>o.call.name===local('art_read').name&&o.result.value?.mcpMedia).length,4)
+  }finally{await client.close()}
+})
+
 test('real ModelLattice stdio delivers editable animated artwork to all default project targets',
   {skip:!process.env.ML_MODEL_ROOT},async t=>{
   const base=path.resolve(process.env.ML_MODEL_ROOT)
@@ -182,7 +298,9 @@ test('real ModelLattice stdio delivers editable animated artwork to all default 
       return client.callTool(params,undefined,{signal})
     }).map(b=>b.tool)
   const rig=extra.find(t=>t.name.includes('_art_model_'))
-  assert.ok(rig.input.properties.parts)
+  // Newer servers expose an arbitrary palette map, so the bounded adapter
+  // may require the standard JSON envelope even for this optional shortcut.
+  assert.ok(rig.input.properties.parts||rig.input.properties.argumentsJson)
   const icon=extra.find(t=>t.name.includes('_art_icon_'))
   const target='arcana:lantern'
   const goal='制作一个模组，右键触发粒子，包含3D模型、动画、图标和脚本'
@@ -264,6 +382,49 @@ async function rigFixture(t){
   const args={target,...Object.fromEntries(art.resources.map(r=>[r.slot,r.resourceId]))}
   return {...ctx,args,parts}
 }
+test('MCP reports portable numeric bounds before writing any item',async t=>{
+  const {harness}=await setup(t)
+  const input={id:'arcana:invalid',preset:'food',changes:[
+    {component:'minecraft:use_modifiers',field:'use_duration',valueJson:'3600'}
+  ]}
+  const report=await harness().start({goal:'Check food',mode:'direct',tool:'item_create_preview',input})
+  assert.match(report.turns[0].outcomes[0].result.hint,/use_duration.*0\.05, 60/)
+})
+
+test('MCP throwable preview commits an editable, cross-platform interaction',async t=>{
+  const {run,parts,harness}=await rigFixture(t)
+  const guide=await run('script_platform',{detail:'interactions'})
+  assert.equal(guide.steps[0].arguments.preset,'usable')
+  const useItem='arcana:orb',flightEntity='arcana:orb_model'
+  await run('item_create',{id:useItem,preset:'usable'})
+  await run('content_create',{kind:'entity',id:flightEntity,entityPreset:'effect',effect:{ticks:40}})
+  const input={id:'main',preset:'throwable',useItem,flightEntity,traceUse:true}
+  const before=await run('project_validate',{})
+  assert.equal(before.status.bedrock,'passed')
+  assert.match(JSON.stringify(before.issues),/model \+ texture/)
+  const missing=await harness().start({goal:'Check a throw',mode:'direct',tool:'script_preview',input})
+  assert.match(missing.turns[0].outcomes[0].result.hint,/model and texture/)
+  await run('artwork_bind',{target:flightEntity,model:parts.model.resourceId,texture:parts.texture.resourceId})
+  const preview=await run('script_preview',input)
+  assert.equal(preview.ready,true,JSON.stringify(preview.diagnostics))
+  assert.equal(preview.interaction.item,useItem)
+  // setup.run uses a new task identity each time. Preview tokens stay private to one task.
+  assert.equal((await run('script_create',input)).saved,true)
+  const result=await run('project_validate',{})
+  assert.equal(result.verified,true,JSON.stringify(result))
+  assert.equal(result.playtested,false)
+})
+
+test('MCP animation preview renders a four-frame strip without changing the project',async t=>{
+  const {run,args}=await rigFixture(t)
+  const preview=await run('artwork_animation_preview',{...args,framesMs:[0,125,250,375]})
+  assert.equal(preview.verified,true)
+  assert.equal(preview.previewStatus,'available')
+  assert.equal(preview.width,768)
+  assert.equal(preview.height,192)
+  assert.match(preview.imageRef,/^sha256:/)
+})
+
 test('same session inspects newly imported models by UUID and library path',async t=>{
   const {run,parts}=await rigFixture(t)
   for(const resource of [parts.model.resourceId,parts.model.path])

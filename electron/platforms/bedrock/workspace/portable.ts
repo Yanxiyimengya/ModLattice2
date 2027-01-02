@@ -7,11 +7,15 @@ import { documentJson } from '../bedrock';
 import { checkPng, isObject, textOf } from '../schema';
 import { rows, renderer } from './codec';
 import { sprite } from '../items/sprite';
-import { portableItemIssue } from './portableFields';
+import { portableItemIssue, portableItemBounds, portableNumber } from './portableFields';
 import { category, families } from './families';
 
 function invalid(record:ResourceRecord,field:string):never {
   throw failure('studio.sharedInvalid',{id:record.key??record.name,field});
+}
+function itemNumber(record:ResourceRecord,field:keyof typeof portableItemBounds,value:unknown) {
+  if(!portableNumber(field,value))invalid(record,field);
+  return value;
 }
 function range(record:ResourceRecord,field:string,value:unknown,min:number,max:number,integer=true) {
   if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max||
@@ -52,7 +56,7 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader,mc?:JavaV
     if(!isObject(component))invalid(record,'components');
     const issue=portableItemIssue(component);
     if(issue)invalid(record,issue);
-    let stack=range(record,'maxStackSize',properties.maxStackSize??64,1,64);
+    let stack=itemNumber(record,'maxStackSize',properties.maxStackSize??64);
     // Overlay only the fields owned by this contract. Leave other plugins' keys untouched.
     for(const platform of ['java','java-'+loader]) {
       const extension=snapshot.extensions.get('extensions/'+platform+'/'+record.id+'.json')?.itemV1;
@@ -89,9 +93,9 @@ export function portableContent(snapshot:ProjectSnapshot,loader:Loader,mc?:JavaV
       const modifiers=component['minecraft:use_modifiers'];
       if(!isObject(modifiers)||component['minecraft:use_animation']!=='eat')invalid(record,'use_modifiers / eat');
       if(raw.can_always_eat!==undefined&&typeof raw.can_always_eat!=='boolean')invalid(record,'can_always_eat');
-      food={nutrition:range(record,'nutrition',properties.nutrition,0,20),
-        saturation:range(record,'saturation_modifier',properties.saturationModifier,0,10,false),
-        seconds:range(record,'use_duration',modifiers.use_duration,0.05,60,false),always:raw.can_always_eat===true};
+      food={nutrition:itemNumber(record,'nutrition',properties.nutrition),
+        saturation:itemNumber(record,'saturation_modifier',properties.saturationModifier),
+        seconds:itemNumber(record,'use_duration',modifiers.use_duration),always:raw.can_always_eat===true};
     }
     const item={id:record.id,name:name(record),stack,food,labels,png,tab:category(record,body,!!food)};
     items.push(item);

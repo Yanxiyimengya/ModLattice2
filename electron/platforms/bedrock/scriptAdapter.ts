@@ -7,10 +7,11 @@ import {versionNumber} from './compatibility/target';
 import {failure} from '../../i18n';
 
 // Adapt emitted JS only. Keep source locations and native-only modules intact.
-export function bedrockScript(path:string,text:string,storagePath:string,version:string){
+export function bedrockScript(path:string,text:string,storagePath:string,version:string,usablePath?:string){
   const common=scriptMarker(text)==='common';
   if(!common&&!text.includes('@modlattice/core'))return;
-  const parsed=needsResources(text)?parseScript(text,path,reason=>{throw failure('errors.file',{path:'/'+path,reason});}):undefined;
+  const use=usablePath&&text.includes('itemUse');
+  const parsed=needsResources(text)||use?parseScript(text,path,reason=>{throw failure('errors.file',{path:'/'+path,reason});}):undefined;
   const file=parsed?.file??ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
   const edits:{start:number;end:number;value:string}[]=[];
   const replace=(n:ts.Node,value:string,end=n.end)=>edits.push({start:n.getStart(file),end,value});
@@ -18,7 +19,8 @@ export function bedrockScript(path:string,text:string,storagePath:string,version
     const line=file.getLineAndCharacterOfPosition(n.getStart(file)).line+1;
     throw failure('errors.file',{path:'/'+path+':'+line,reason});
   }
-  let storage=false;
+  let storage=false,relay=false;
+  const worlds=new Set<ts.ImportSpecifier>();
   for(const stmt of file.statements){
     if(!ts.isImportDeclaration(stmt)&&!ts.isExportDeclaration(stmt))continue;
     const ref=stmt.moduleSpecifier;
@@ -28,6 +30,7 @@ export function bedrockScript(path:string,text:string,storagePath:string,version
     const groups=new Map<string,string[]>();
     for(const binding of names.elements){
       const key=(binding.propertyName??binding.name).text;
+      if(key==='world'&&ts.isImportSpecifier(binding))worlds.add(binding);
       if(!coreExports.includes(key))fail(binding,'@modlattice/core.'+key);
       const target=key==='blockEntities'?storagePath:'@minecraft/server';
       if(target===storagePath)storage=true;
@@ -51,6 +54,16 @@ export function bedrockScript(path:string,text:string,storagePath:string,version
   const dynamic=new Set<string>();
   let wrap=false,optional=false;
   function visit(node:ts.Node){
+    // Redirect only the imported common signal, never a shadowed object or native SDK import.
+    if(use&&parsed&&ts.isPropertyAccessExpression(node)&&node.name.text==='itemUse'&&
+      ts.isPropertyAccessExpression(node.expression)&&node.expression.name.text==='afterEvents'){
+      const world=node.expression.expression;
+      if(ts.isIdentifier(world)&&parsed.checker.getSymbolAtLocation(world)?.declarations?.some(d=>ts.isImportSpecifier(d)&&worlds.has(d))){
+        replace(node,helper+'Use');
+        relay=true;
+        return;
+      }
+    }
     if(ts.isCallExpression(node)&&(ts.isPropertyAccessExpression(node.expression)||ts.isElementAccessExpression(node.expression))){
       const callee=node.expression,expression=callee.expression;
       const method=ts.isPropertyAccessExpression(callee)?callee.name.text:ts.isStringLiteralLike(callee.argumentExpression)?callee.argumentExpression.text:'';
@@ -97,5 +110,6 @@ export function bedrockScript(path:string,text:string,storagePath:string,version
       'if(method!=="spawnParticle"&&method!=="playSound")return obj[method](key,...args);'+
       'try{return obj[method](key,...args)}catch(e){if(!'+helper+'Warn)console.warn("[ModLattice] "+method+" "+id+" "+e);'+helper+'Warn=true}}'+text;
   }
+  if(relay)text='import {itemUse as '+helper+'Use} from '+JSON.stringify(usablePath)+';'+text;
   return {text,storage};
 }

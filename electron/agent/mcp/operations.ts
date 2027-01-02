@@ -33,6 +33,16 @@ function compact(result:unknown,full?:boolean){
   return data===result?trimmed:{...result,value:trimmed};
 }
 
+// Only normalize text inputs that the host parses as source code. Paths, exact
+// find/replace strings and external MCP arguments must remain byte-for-byte intact.
+function sourceInput(name:string,input:Dict):Dict{
+  const key=['script_create','script_preview','document_edit'].includes(name)?'source':
+    name==='run_command'&&input.command==='node'?'script':undefined;
+  if(!key)return input;
+  const source=input[key];
+  return typeof source==='string'&&source.includes('\r\n')?{...input,[key]:source.replaceAll('\r\n','\n')}:input;
+}
+
 function valid(op:unknown):asserts op is {name:string;arguments?:Dict;full?:boolean}{
   check(object(op)&&typeof op.name==='string'&&/^[a-zA-Z0-9_.-]{1,128}$/.test(op.name)&&
     Object.keys(op).every(k=>k==='name'||k==='arguments'||k==='full')&&
@@ -45,6 +55,8 @@ export function compactWorkspace(work:Workspace):Workspace{
   return {async list(){return entryPoints;},async call(name,args,signal){
     if(name==='project_tools'){
       const {query,names}=args;
+      if(Array.isArray(names)&&(names.length===0||names.length>8))
+        throw new ToolReplyError('bad_args input.names expects 1..8 operation names. Split larger schema requests.');
       check(Object.keys(args).every(k=>k==='query'||k==='names')&&
         (query===undefined||typeof query==='string'&&query.length<=128)&&
         (names===undefined||Array.isArray(names)&&names.length>0&&names.length<=8&&names.every(n=>typeof n==='string')),'bad_args');
@@ -58,7 +70,7 @@ export function compactWorkspace(work:Workspace):Workspace{
     }
     if(name==='project_call'){
       valid(args);
-      return compact(await work.call(args.name,args.arguments??{},signal),args.full);
+      return compact(await work.call(args.name,sourceInput(args.name,args.arguments??{}),signal),args.full);
     }
     if(name==='project_batch'){
       const {steps}=args;
@@ -75,7 +87,7 @@ export function compactWorkspace(work:Workspace):Workspace{
         try{
           const input=resolveRefs(step.arguments??{},results);
           check(object(input),'bad_args');
-          const result=await work.call(step.name,input,signal);
+          const result=await work.call(step.name,sourceInput(step.name,input),signal);
           const value=object(result)&&object(result.value)?result.value:result;
           results.push(compact(result,step.full));
           if(object(value)&&value.verified===false)return {completed:results.length-1,failed:results.length-1,results};

@@ -144,7 +144,9 @@ export function commandTool(projectText:(path:string)=>boolean, imageHint:string
       source=await read(args[0]);
       guestArgs=args.slice(1);
     }
-    check(source.trim() && Buffer.byteLength(source)<=14000,'too_large');
+    check(source.trim(),'bad_args');
+    const scriptBytes=Buffer.byteLength(source,'utf8');
+    if(scriptBytes>14000)throw new Fault('too_large',false,'Node script is '+scriptBytes+' UTF-8 bytes. Maximum 14000 bytes. Use inputs for indexed text files.');
     for (const path of new Set((input.inputs??[]) as string[])) {
       files[path]=await read(path);
       check(Buffer.byteLength(JSON.stringify(files))<=2*1024*1024,'too_large');
@@ -159,7 +161,7 @@ export function commandTool(projectText:(path:string)=>boolean, imageHint:string
     description:'node: args ["--version"], ["--check","path.js"], ["path.js"] or script. Isolated JS with files[path] and require("fs") on indexed text inputs, staged outputs only. background:true returns a job. tsc: args ["--noEmit"].'+
       (localRoot?' Also accepts absolute file inputs (UTF8 or binary as base64). command "shell" with script only runs native '+shell+' in the project directory with real filesystem access. Check results before repeating writes.':''),
     input:shape({command:localRoot?choice('node','tsc','shell'):choice('node','tsc'),args:{type:'array',minItems:0,maxItems:24,items:str(14000)},
-      background:{type:'boolean'},script:str(14000),inputs:{type:'array',minItems:1,maxItems:24,items:str(localRoot?2048:260)},timeoutMs:int(100,20000)},['command']),
+      background:{type:'boolean'},script:str(14000,'Node source, up to 14000 UTF-8 bytes including non-ASCII characters.'),inputs:{type:'array',minItems:1,maxItems:24,items:str(localRoot?2048:260)},timeoutMs:int(100,20000)},['command']),
     async preview(input,ctx) {
       return {target:String(input.command),details:(await plan(input,ctx)).details};
     },

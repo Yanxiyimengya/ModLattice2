@@ -10,6 +10,8 @@ npm start
 
 `npm start` builds the editor on first launch and rebuilds it when the source changes. The default build uses [`lattice-ui-0.8.0.tgz`](../vendor/lattice-ui-0.8.0.tgz). To work on Lattice UI alongside the editor, place its source in `../LatticeUI` or set `LATTICE_UI_ROOT` to its location, then run `npm run dev:lattice`.
 
+For shared active items, projectile scripts, runtime diagnostics and MCP frame previews, see [跨平台交互与动画预览](interactive-items.md).
+
 ## Build and test
 
 | Command | Result |

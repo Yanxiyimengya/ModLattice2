@@ -409,9 +409,20 @@ export function scriptTools(s:Session):Tool[] {
     scriptLsp(s,loadScripts),
     {
       name:'script_platform',access:'read',version:'5',tags,
-      description:'Scope and blockers. Request resources for IDs, examples for JS/TS, effects for sockets and timed actions, full for bridge details.',
-      input:shape({offset:int(0,1000000),loader:choice(...loaders),detail:choice('summary','resources','examples','effects','full')},[]),
+      description:'Scope and blockers. Request resources for IDs, examples for JS/TS, interactions for a reusable throwable recipe, effects for sockets and timed actions, full for bridge details.',
+      input:shape({offset:int(0,1000000),loader:choice(...loaders),detail:choice('summary','resources','examples','effects','interactions','full')},[]),
       async run(args,ctx){
+        if(args.detail==='interactions'){
+          ctx.assertCurrent();
+          return {steps:[
+            {name:'item_create',arguments:{id:'example:orb',preset:'usable'}},
+            {name:'script_create',arguments:{id:'orb_cast',preset:'throwable',useItem:'example:orb',traceUse:true}},
+            {name:'project_validate',arguments:{}}
+          ],namespace:'Replace example with the current namespace. Keep the same scope throughout.',
+          visual:'Optional flightEntity is an effect entity with >=34 ticks. Bind artwork before use.',
+          check:'Run a target and use the item. Call runtime_inspect({kind:"interaction"}). Expect use, launch, then hit, blocked or expire. Build success does not check input.',
+          custom:'Subscribe with world.afterEvents.itemUse from @modlattice/core. Filter event.itemStack.typeId. The usable preset never consumes the item.'} as Dict;
+        }
         if(args.detail==='effects'){ctx.assertCurrent();return {effects:effectGuide} as Dict;}
         const v=await view(s,ctx),offset=Number(args.offset??0);
         const all=v.catalog.platforms??[];
@@ -438,7 +449,7 @@ export function scriptTools(s:Session):Tool[] {
       }
     },
     ...batchToolsFor(s,'script_create',shape({...create,...(!s.session.project.generatedPacks&&versions),...draftFields,platform:s.port.creation.field(true)},[]),
-      'Create JS/TS with {id,source} or commit {previewId}. Checks SDK and Java before saving. staticStructure gives top-level array counts, distinct literal ID counts and subscription lines. Omit platform for defaultScope. For API lookup use script_api, never an empty write.',
+      'Create JS/TS with {id,source} or commit {previewId}. For reusable projectiles use {id,preset:"throwable",useItem:"ns:orb",traceUse:true} after item_create preset=usable. Optional flightEntity for a custom 3D effect. See script_platform(detail=interactions). Checks SDK and Java before saving. staticStructure gives top-level array counts, distinct literal ID counts and subscription lines. Omit platform for defaultScope. For API lookup use script_api, never an empty write.',
       tags,drafts.create,'script_preview',drafts.preview),
     ...(s.session.project.generatedPacks?[]:batchToolsFor(s,'script_configure',shape({entry,...versions},[]),
       'Change an existing entry or API pins only. Supply entry or a version. For inspection use script_check({}).',

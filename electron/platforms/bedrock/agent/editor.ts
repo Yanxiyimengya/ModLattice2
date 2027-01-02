@@ -126,8 +126,7 @@ export function bedrockEditor(projects:ProjectAccess, host:AgentPorts): EditorSe
         summary,
         priorities:meta=>/粒子|特效|particle|\bvfx\b/i.test(meta.goal)?['particle_preview','particle_compare','particle_tune','document_edit','content_create']:
           /绑定|bind\b/i.test(meta.goal)&&!/动画|animation/i.test(meta.goal)?['artwork_bind','script_platform']:
-          /建模|绘画|美术|绘制贴图|制作贴图|模型制作|模型绑定|动画|animation|artwork|modellattice|modeling|paint/i.test(meta.goal)?
-          ['artwork_animation_preview','artwork_animate','artwork_workspace','artwork_inspect','artwork_validate','artwork_import','artwork_bind','artwork_sync','find_tools']:(assets||assetRequest?.candidate)?[...(assetRequest?['external_assets_authorize']:[]),'external_assets','texture_import']:
+          (assets||assetRequest?.candidate)?[...(assetRequest?['external_assets_authorize']:[]),'external_assets','texture_import']:
           meta.files?.some(f=>'imageIndex' in f||'nativeData' in f&&f.kind==='tga')?['texture_import']:[],
         focus: meta => workspace ? editorFocus(typeof editor?.kind==='string' ? editor.kind : selected?.inspector?.kind,
             catalog.objects.some(entry=>entry.kind==='script'),!!meta.files?.length,

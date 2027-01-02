@@ -564,6 +564,7 @@ defineExpose({ newObject,newNative, importMotion, pickScript, importScript, impo
               <LSelect data-item-preset v-model="create.itemPreset!" :label="t('components.itemPreset')"
                 :options="itemPresets.map(value=>({value,label:t(`components.${value}`)}))"/>
             </label>
+            <p v-if="create.itemPreset==='usable'" class="hint">{{ t('components.usableHelp') }}</p>
             <template v-if="create.itemPreset==='armor'">
               <label><span class="field-head">{{ t('components.piece') }}
                 <LTooltip v-if="catalog.roots.rp!==undefined" :text="t('components.armorHelp')"><LIcon name="info" class="hint-icon"/></LTooltip></span>

@@ -52,6 +52,169 @@ async function fixture(t,defaultScope) {
   const snapshot=async()=>(await openProject(root)).snapshot
   return {api,app,id,root,folder,snapshot}
 }
+test('throwable input, wall collision, entity hit and timeout release timers and models',()=>{
+  const {throwableSource}=require(out+'/platforms/bedrock/workspace/throwable')
+  const script=throwableSource('demo:orb','demo:flight',true).replace(/^import .*\n/,'')
+  const stages=[]
+  let use,timer,removed=0,spawned=0,mode
+  const world={afterEvents:{itemUse:{subscribe(fn){use=fn}}}}
+  const system={currentTick:1,runInterval(fn){assert.equal(timer,undefined);timer=fn;return 1},clearRun(){timer=undefined}}
+  const entity={id:'pig',typeId:'minecraft:pig',isValid:true,hasComponent:()=>true,
+    getAABB:()=>({center:{x:0,y:1.6,z:3},extent:{x:0.3,y:0.5,z:0.3}})}
+  const source={id:'player',isValid:true,getViewDirection:()=>({x:0,y:0,z:1}),getHeadLocation:()=>({x:0,y:1.5,z:0}),
+    dimension:{id:'overworld',spawnParticle(){},playSound(){},getEntities:()=>mode==='expire'?[]:[entity],
+      getBlock:p=>({isAir:mode!=='blocked'||p.z<2}),spawnEntity(){spawned++;return {isValid:true,teleport(){},remove(){removed++}}}}}
+  Function('world','system','console',script)(world,system,{warn(line){stages.push(line.split(' ')[1])}})
+  use({source,itemStack:{typeId:'demo:unrelated'}})
+  assert.equal(spawned,0)
+  for(mode of ['blocked','hit','expire']){
+    use({source,itemStack:{typeId:'demo:orb'}})
+    use({source,itemStack:{typeId:'demo:orb'}})
+    for(let t=0;timer&&t<36;t++){system.currentTick++;timer()}
+    assert.equal(timer,undefined)
+    assert.equal(stages.at(-1),mode)
+  }
+  assert.equal(spawned,3)
+  assert.equal(removed,3)
+})
+test('throwable starter builds with a reusable item, native use bridge and three Java programs',async t=>{
+  const {api,app,id}=await fixture(t,'common')
+  const {throwableSource}=require(out+'/platforms/bedrock/workspace/throwable')
+  await api.createContent(id,{...spec,itemPreset:'usable',creationScope:'common'})
+  await api.createContent(id,{kind:'script',language:'js',id:'main',name:'main',creationScope:'common',
+    source:throwableSource('mlsugar:berry','',true)})
+  const batch=await app.prepareItems(id,version,targets)
+  assert.deepEqual(batch.issues,[])
+  for(const l of loaders)assert.equal(json(jar(batch,l)['modlattice/items-v1.json']).scripts.length,1)
+  const bp=unzipSync(unzipSync(batch.files.find(f=>f.name.endsWith('.mcaddon')).bytes)['BP.mcpack'])
+  const main=Buffer.from(bp['scripts/main.js']).toString()
+  assert.match(main,/__mlMediaUse.subscribe/)
+  assert.match(main,/\[MLUSE\]/)
+})
+
+test('usable items export a scoped Bedrock component and non-food items on three Java loaders',async t=>{
+  const {api,app,id}=await fixture(t,'common')
+  const file=await api.createContent(id,{...spec,itemPreset:'usable',creationScope:'common'})
+  const initial=await api.readDocument(id,file)
+  const build=async()=>{
+    const batch=await app.prepareItems(id,version,targets)
+    assert.deepEqual(batch.issues,[])
+    for(const loader of loaders){
+      const [item]=card(jar(batch,loader))
+      assert.equal(item.food,undefined)
+      assert.equal(item.stack,1)
+    }
+    const bp=unzipSync(unzipSync(batch.files.find(f=>f.name.endsWith('.mcaddon')).bytes)['BP.mcpack'])
+    const components=json(bp['items/mlsugar_berry.json'])['minecraft:item'].components
+    const name=Object.keys(components).find(k=>/^ml_[0-9a-f]+:use$/.test(k))
+    assert(name)
+    assert.equal(components['minecraft:interact_button'],true)
+    assert(!components['modlattice:usable'])
+    assert(!components['minecraft:food'])
+    assert(Buffer.from(bp['scripts/__ml_use.js']).toString().includes(name))
+    assert(json(bp['manifest.json']).modules.some(m=>m.entry==='scripts/main.js'))
+    assert.equal((await api.readDocument(id,file)).hash,initial.hash)
+    return Buffer.from(bp['scripts/main.js']).toString()
+  }
+  assert.match(await build(),/__ml_use/)
+  await api.createContent(id,{kind:'script',language:'js',id:'main',name:'main',creationScope:'common',
+    source:'import {world as w} from "@modlattice/core"; w.afterEvents.itemUse.subscribe(e=>e.source.sendMessage(e.itemStack.typeId));'})
+  assert.match(await build(),/__mlMediaUse.subscribe/)
+})
+
+test('usable runtime forwards a custom use once per player and preserves native items',()=>{
+  const {useRuntime}=require(out+'/platforms/bedrock/usable')
+  let component,native
+  const system={currentTick:10,beforeEvents:{startup:{subscribe(fn){
+    fn({itemComponentRegistry:{registerCustomComponent(id,events){component=events}}})
+  }}}}
+  const world={afterEvents:{itemUse:{subscribe(fn){native=fn}}}}
+  const source=useRuntime('ml_test:use',['demo:ball']).replace(/^import .*\n/,'').replace('export const','const')
+  const signal=Function('world','system',source+'\nreturn itemUse')(world,system)
+  const received=[]
+  const listener=signal.subscribe(e=>received.push(e.source.id))
+  const event={source:{id:'one'},itemStack:{typeId:'demo:ball'}}
+  component.onUse(event)
+  native(event)
+  component.onUseOn({...event,source:{id:'two'}})
+  system.currentTick++
+  native(event)
+  component.onUse(event)
+  native({...event,itemStack:{typeId:'minecraft:stick'}})
+  signal.unsubscribe(listener)
+  system.currentTick++
+  component.onUse(event)
+  assert.deepEqual(received,['one','two','one','one'])
+})
+
+test('portable item numeric boundaries reject invalid edits before any target build',async t=>{
+  const {api,id}=await fixture(t,'common')
+  const file=await api.createContent(id,{...spec,creationScope:'common'})
+  const doc=await api.readDocument(id,file)
+  const edit=(key,value)=>patch(doc.content,['minecraft:item','components','minecraft:use_modifiers',key],value,file)
+  for(const n of [0,0.049,60.001,3600]){
+    await assert.rejects(api.saveDocument(id,file,edit('use_duration',n),doc.hash))
+    assert.equal((await api.readDocument(id,file)).hash,doc.hash)
+  }
+  assert.equal((await api.saveDocument(id,file,edit('use_duration',60),doc.hash)).status,'saved')
+})
+
+test('runtime inspection retains parsed Bedrock scripting messages, redacts paths and excludes chat',()=>{
+  const {runtimeTrace}=require(out+'/agent/runtimeTrace')
+  const {gameRecord}=require(out+'/runtime/log')
+  const {parseRecord}=require(out+'/platforms/bedrock/runtime/contentLog')
+  const trace=runtimeTrace()
+  const lines=['[Scripting][Warning] fired','[Scripting][Error] problem C:/test/world.txt',
+    '[CHAT][Info] [Scripting] private','[Other][Info] irrelevant','[Scripting][Info] [MLUSE] launch test:orb 45']
+    .map(s=>gameRecord(parseRecord('[12:20:00]'+s,'game.log'),'Bedrock'))
+  trace.push({state:{action:'run',target:'bedrock',id:'test',log:'reading'},lines})
+  const result=trace.read({})
+  assert.deepEqual(result.counts,{retained:3,script:2,interaction:1,errors:1})
+  assert.match(JSON.stringify(result),/fired/)
+  assert.doesNotMatch(JSON.stringify(result),/private|world.txt|irrelevant/)
+  assert.equal(trace.read({kind:'interaction'}).rows[0].type,'test:orb')
+  assert.equal(trace.read({cursor:result.cursor}).rows.length,0)
+})
+
+test('pose rendering respects joint hierarchy, shared camera and texture pixels',()=>{
+  const {renderPoseStrip}=require(out+'/platforms/bedrock/agent/editor/posePreview')
+  const texture=new PNG({width:16,height:16})
+  for(let i=0;i<texture.data.length;i+=4)texture.data.writeUInt32BE(0xeb7745ff,i)
+  const model={'minecraft:geometry':[{description:{texture_width:16,texture_height:16},
+    bones:[{name:'child',parent:'parent',cubes:[{origin:[0,0,0],size:[3,3,3],uv:[0,0]}]},{name:'parent'}]}]}
+  const png=renderPoseStrip(model,PNG.sync.write(texture),[{}, {parent:{position:[0,5,0]}}],0,0)
+  const at=(x,y)=>png.data.readUInt32BE(4*(x+y*png.width))
+  assert(at(96,152)>0)
+  assert.equal(at(96,40),0)
+  assert.equal(at(288,152),0)
+  assert(at(288,40)>0)
+  assert(at(96,152)>>>24>170)
+})
+test('layered animation sampling includes each active bone and allows solo preview',()=>{
+  const {sampleAnimation}=require(out+'/platforms/bedrock/agent/editor/animationBinding')
+  const animations={one:{loop:true,animation_length:1,bones:{root:{rotation:[0,30,0]}}},
+    two:{loop:true,animation_length:1,bones:{root:{position:[2,0,1]},cap:{rotation:[40,0,0]}}}}
+  const data=Buffer.from(JSON.stringify({format_version:'1.8.0',animations}))
+  const sample=opts=>sampleAnimation(data,opts,{a:'one',b:'two'})
+  const mix=sample({timeMs:250})
+  assert.deepEqual(mix.layers,['a','b'])
+  assert.equal(mix.bones,2)
+  assert.deepEqual(mix.pose.root.position,[2,0,1])
+  assert.deepEqual(mix.pose.root.rotation,[0,30,0])
+  assert.equal(sample({clip:'one'}).bones,1)
+})
+
+test('MCP source line endings normalize only for code, in single and batch calls',async()=>{
+  const {compactWorkspace}=require(out+'/agent/mcp/operations')
+  const work=compactWorkspace({call:async(name,args)=>args})
+  const op=name=>({name,arguments:{source:'first\r\nsecond',find:'a\r\nb'}})
+  const single=await work.call('project_call',op('script_preview'))
+  assert.equal(single.source,'first\nsecond')
+  assert.equal(single.find,'a\r\nb')
+  const batch=await work.call('project_batch',{steps:[op('script_create'),op('item_preview')]},new AbortController().signal)
+  assert.deepEqual(batch.results.map(a=>a.source),['first\nsecond','first\r\nsecond'])
+})
+
 for(const scope of ['bedrock','common'])test('empty '+scope+' add-on exports every loader without changing the project',async t=>{
   const {api,app,id,snapshot}=await fixture(t,scope)
   const before=await snapshot()

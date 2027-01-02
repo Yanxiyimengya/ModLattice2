@@ -146,6 +146,8 @@ export function argumentIssue(s:Schema,x:unknown,path='input'):string|undefined 
     }
   }
   if(s.type==='integer'||s.type==='number')return path+' expects '+s.type+' in ['+s.minimum+', '+s.maximum+'].';
+  if(s.type==='string'&&typeof x==='string'&&/[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(x))
+    return path+' contains a disallowed control character. Use LF for line breaks.';
   if(s.type==='string')return path+(s.enum?' expects one of: '+s.enum.slice(0,12).join(', ')+(s.enum.length>12?', …':'')+'.':' expects a string of length '+(s.minLength??0)+'..'+s.maxLength+'.');
   return path+' expects '+s.type+'.';
 }

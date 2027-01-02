@@ -1,8 +1,9 @@
 import { failure } from '../../../i18n';
 import { itemCatalog } from './catalog';
-import {contentVersion,type Context} from '../compatibility/target';
+import {usableKey,usableMinimum} from '../componentContract';
+import {contentVersion,versionNumber,type Context} from '../compatibility/target';
 
-export const itemPresets=['plain','weapon','tool','bow','armor','food'] as const;
+export const itemPresets=['plain','weapon','tool','bow','armor','food','usable'] as const;
 export const armorPieces=['helmet','chestplate','leggings','boots'] as const;
 export type ItemPreset=typeof itemPresets[number];
 export type ArmorPiece=typeof armorPieces[number];
@@ -24,9 +25,13 @@ export function itemDocument(ctx:Context,id:string,name:string,preset:ItemPreset
     if (!entry?.writable) throw failure('errors.contentType');
     components[entry.key]=value;
   }
-  const equipment=preset!=='plain' && preset!=='food';
+  const equipment=preset!=='plain' && preset!=='food' && preset!=='usable';
+  if(preset==='usable'){
+    if(versionNumber(contentVersion(ctx))<versionNumber(usableMinimum))throw failure('components.usableHelp');
+    components[usableKey]={};
+  }
   put('display_name',{value:name.trim() || id.split(':')[1]});
-  put('max_stack_size',equipment?1:64);
+  put('max_stack_size',equipment||preset==='usable'?1:64);
   if (equipment) {
     const armor=gear[piece];
     const durability=preset==='armor'?armor.durability:preset==='bow'?384:250;

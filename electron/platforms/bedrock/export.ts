@@ -1,6 +1,7 @@
 import {dimensionInfo,dimensionRoot,dimensionTerrain,validateTerrain} from './native/dimension';
 import {terrainKey} from '../../worldgen/terrain';
 import {installTerrain,type TerrainSource} from './worldgen';
+import {projectUsable,installUsable} from './usable';
 import {installStorage,projectStorage,type StoragePack} from './storage';
 import { read as readValue } from '../../serialization/values';
 import { isController, isMotion } from './compatibility/resources';
@@ -164,6 +165,7 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
     const input=embedded?.member.entries??entries;
     const terrains:TerrainSource[]=[];
     const storage:StoragePack=new Map();
+    const usable=new Map<string,string>();
     const files: Files = Object.create(null);
     const effects=new Map<string,number>(),bindings:[string,string][]=[],models=new Map<string,string[]>();
     // A default project swatch is not an instruction to replace native icons.
@@ -309,6 +311,7 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
             const id = item?.description?.identifier;
             if (!id || ids.has(id)) throw failure('errors.identifierMissing');
             ids.add(id);
+            if(projectUsable(item.components,doc.format_version,version,entry.path))usable.set(name,id);
             const icon = iconKey(item.components?.['minecraft:icon']);
             if (!stockIcon(stockFormat(stockItem(target,id),doc.format_version),icon)) {
               if (pairedRp !== undefined && !icon) throw failure('errors.bindIcon');
@@ -387,7 +390,9 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
       }
       const script = modules.find((m:unknown) => readValue(m,'type') === 'script');
       if(terrains.length)installTerrain(files,script?.entry??'scripts/main.js',terrains);
-      const projected=await installStorage(storage,files,script?.entry??'scripts/main.js',version,text);
+      const entry=script?.entry??'scripts/main.js';
+      const active=usable.size?installUsable(usable,files,entry,version,text):undefined;
+      const projected=await installStorage(storage,files,entry,version,active??text,usable.size>0)??active;
       if(projected!==undefined)files['manifest.json']=Buffer.from(text=projected);
       const scripts = Object.keys(files).filter(p => /^scripts\/.*\.js$/.test(p));
       for (const [index,m] of modules.entries()) if (m?.type==='script' && typeof m.entry==='string' && !Object.hasOwn(files,m.entry)) {

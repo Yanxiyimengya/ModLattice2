@@ -74,10 +74,10 @@ export function animationBinding(clips:string[],args:Dict,controller?:Dict){
   return {aliases,layers};
 }
 
-export function sampleAnimation(data:Buffer,args:Dict,aliases:Record<string,string>,controller?:Dict){
+export function sampleAnimation(data:Buffer,args:Dict,aliases:Record<string,string>,controller?:Dict,limit=32):Dict{
   const animations=dataFile(data).animations;
   expect(object(animations),'invalid_animation');
-  const name=String(args.clip??Object.keys(animations)[0]);
+  const name=String(args.clip??(!controller&&Object.values(aliases)[0]||Object.keys(animations)[0]));
   expect(Object.hasOwn(animations,name)&&object(animations[name]),'unknown_clip');
   const clip=compileClip(animations[name]);
   const input=typeof args.queries==='string'?record(args.queries,4096):{};
@@ -88,6 +88,22 @@ export function sampleAnimation(data:Buffer,args:Dict,aliases:Record<string,stri
   }
   const time=Number(args.timeMs??0)/1000;
   let transition;
+  if(!controller&&args.clip===undefined&&Object.keys(aliases).length>1){
+    expect(args.state===undefined,'controller_required');
+    // Reuse the editor's mixer for additive position/rotation, scale, speed and loops.
+    const layers=Object.keys(aliases);
+    const machine:Controller={states:{default:{animations:layers}}};
+    const clips=new Map<string,ReturnType<typeof compileClip>>();
+    for(const alias of layers){
+      const key=aliases[alias];
+      expect(Object.hasOwn(animations,key)&&object(animations[key]),'unknown_clip');
+      clips.set(alias,compileClip(animations[key]));
+    }
+    const frame=step(machine,reset(machine),time,queries,clips);
+    const bones=Object.entries(frame.pose);
+    return {clip:null,layers,time,transition:null,bones:bones.length,pose:Object.fromEntries(bones.slice(0,limit)),
+      truncated:bones.length>limit,warnings:frame.warnings.slice(0,12)};
+  }
   if(controller){
     const machine=controller as unknown as Controller;
     const frame=reset(machine,typeof args.state==='string'?args.state:undefined);
@@ -99,9 +115,9 @@ export function sampleAnimation(data:Buffer,args:Dict,aliases:Record<string,stri
     }
     const next=step(machine,frame,time,queries,clips);
     transition={from:frame.name,to:next.name,edge:next.edge?.index??null,blending:!!next.from,
-      pose:Object.fromEntries(Object.entries(next.pose).slice(0,32)),warnings:next.warnings.slice(0,12)};
+      pose:Object.fromEntries(Object.entries(next.pose).slice(0,limit)),warnings:next.warnings.slice(0,12)};
   }else expect(args.state===undefined,'controller_required');
   const sample=sampleClip(clip,clip.loop===true&&clip.duration?time%clip.duration:Math.min(time,clip.duration||time),queries);
   const bones=Object.entries(sample.pose);
-  return {clip:name,time,transition:transition??null,bones:bones.length,pose:Object.fromEntries(bones.slice(0,32)),warnings:sample.warnings.slice(0,12)};
+  return {clip:name,time,transition:transition??null,bones:bones.length,pose:Object.fromEntries(bones.slice(0,limit)),truncated:bones.length>limit,warnings:sample.warnings.slice(0,12)};
 }

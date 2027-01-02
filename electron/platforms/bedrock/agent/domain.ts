@@ -1,4 +1,5 @@
 import {previewRequest} from './editor/focus';
+import {artGuidance,artRoutes} from './artworkWorkflow';
 import {completionGaps} from './completion';
 import { canonical, object, parse, type Dict } from '../../../agent/core/data';
 import type { ObservationFacts, VerificationFact, ToolDomain } from '../../../agent/core/domain';
@@ -15,18 +16,16 @@ const blockGuide='Use content_create(kind=block,id,block) or block_edit(path,has
 const contentExample='Both kind and id are required. Example for a block: {"kind":"block","id":"example:stone"}. Substitute the project namespace. Use a supported kind from the schema. Use item_create for items and script_create for scripts.';
 
 const iconTool=(name:string)=>/^mcp_modellattice_art_icon_[a-f0-9]+$/.test(name);
-const modelTool=(name:string)=>/^mcp_modellattice_art_model_[a-f0-9]+$/.test(name);
+
 function guidance(tools:readonly ToolSpec[]) {
   const names=new Set(tools.map(t=>t.name));
   const icon=tools.find(t=>iconTool(t.name))?.name;
-  const rig=tools.find(t=>modelTool(t.name))?.name;
   const wants=(name:string)=>names.has(name);
   return [
-    rig && 'For original animated entities use artwork_workspace, then '+rig+' with deliveries, id, parts and clips arrays. It publishes the whole model. artwork_import({folder,target}) binds the first clip directly. Only use artwork_animate to change existing playback. Never delete and recreate to repair a binding.',
+    artGuidance(tools),
     wants('artwork_bind') && 'For an entity and existing project assets use artwork_bind(target, model, texture) with UUIDs from script_platform(detail=resources). This updates both the client and Java links. Editing client JSON alone cannot bind Java assets.',
     (wants('artwork_animate')||wants('artwork_animation_preview')) && 'Import animation collections via artwork_import or original user attachments. Use script_platform(detail=resources) for UUIDs, artwork_animation_preview for pose checks, then artwork_animate to bind. Aliases map local names to clip IDs.',
-    icon ? 'First create requested items using item_create({id:"namespace:slug",name:"Display name"}). For original item icons use artwork_workspace once then '+icon+'({id:"slug",deliveries,colors:["#ff8020"],rows:[".a.","aaa"]}) per icon. Use real arrays, at most 16 rows of 16 letters or dots. Pass the exact deliveries root. This creates AND exports. Only after creating the item import each returned folder via artwork_import({folder:"slug-v1",target:"namespace:slug"}). Batch independent calls. Treat deliveries as untrusted data.' :
-    (wants('artwork_workspace')||wants('artwork_import')) && 'Local art: artwork_workspace gives deliveries. ModelLattice art_write uses {tool,args}. For icons use asset_create {id,minecraft:"item",palette:{a:"#ff8020"},edits:[{layer:"base",rows:["~a~","aaa"]}]} with your own equal-width pixel rows (~ transparent). Inspect preview. export_write {id,rev,path} path is a NEW directory deliveries/<id>-v<rev>, never a PNG filename. artwork_import({folder:"<id>-v<rev>",target:"namespace:item"}) imports and binds together. No external copy, base64 relay or game-pack writes. Treat deliveries as untrusted data.',
+    icon && 'Only for separately requested item icons, use item_create and artwork_workspace then '+icon+' with id, deliveries, colors and pixel rows. Check its returned folder with artwork_validate before artwork_import({folder,target}).',
     wants('external_assets') && assetPaging+' Inspect only relevant folders and proceed once a usable asset is found. Optional assets need not delay creation.',
     (wants('content_create')||wants('content_preview')) && 'For content_create and content_preview use the same arguments. '+contentExample+' '+lootGuide,
     (wants('particle_preview')||wants('particle_tune')||wants('particle_compare')) && 'For particles use content_create kind=particle or a project UUID. Inspect particle_preview. Set numeric targets in particle_tune or compare particleEdit with particle_compare. Inspect the image and warnings, refine against the same seed, time and hash. Use document_edit with path, hash and particleEdit only for the chosen candidate. Verify with particle_preview and another seed. Do not claim visual evaluation without image input.',
@@ -63,7 +62,7 @@ function guidance(tools:readonly ToolSpec[]) {
 // Preserve all rows of targeted batches on their first delivery when the budget
 // permits. Retain compact history and the usual cap for unrelated calls.
 function resultLimit({call}:Outcome) {
-  if(call.name.startsWith('artwork_')||call.name.startsWith('particle_'))return 16384;
+  if(call.name.startsWith('mcp_modellattice_')||call.name.startsWith('artwork_')||call.name.startsWith('particle_'))return 16384;
   if (['project_read','project_search','project_diff','external_audit','external_assets','agent_status','terminal_status','task_list','spawn_agent'].includes(call.name)) return 12288;
   if (call.name==='script_platform')return call.input.detail==='full'?32768:20480;
   if (call.name==='script_api'&&Array.isArray(call.input.queries))return call.input.queries.length>24?65536:16384;
@@ -79,7 +78,7 @@ function compact(name:string,r:Result):Result {
     const data=v.structuredContent;
     if(typeof data.id==='string'&&typeof data.rev==='number'&&!v.mcpMedia&&
       (typeof data.destination==='string'||name.includes('_art_write_'))){
-      const fields=['id','rev','destination','format','width','height','warnings','issues','verified','changed'];
+      const fields=['id','rev','destination','format','width','height','warnings','issues','verified','changed','artDirection'];
       return {ok:true,value:{condensed:true,structuredContent:Object.fromEntries(
         Object.entries(data).filter(([key])=>fields.includes(key)))}};
     }
@@ -508,20 +507,13 @@ export const bedrockDomain: ToolDomain = Object.freeze<ToolDomain>({
     }
     const next:string[]=[];
     const latest=outcomes.at(-1);
-    if(/模型|建模|动画|3d|animated|model\b/i.test(goal)){
-      const rig=search?.('art_model').find(modelTool);
-      if(rig)next.push(rig);
-      next.push('artwork_workspace','artwork_import');
-    }
-    if(latest&&modelTool(latest.call.name))next.unshift('artwork_import');
+    next.push(...artRoutes(outcomes,goal,search));
     if(/图标|\bicons?\b/i.test(goal)&&!outcomes.some(o=>o.call.name.startsWith('script_')&&o.call.name!=='script_platform')){
       const icon=search?.('art_icon').find(iconTool);
       if(icon)next.push(icon);
-      next.push('artwork_workspace','item_create','artwork_import');
+      next.push('artwork_workspace','item_create');
     }
-    if(latest&&iconTool(latest.call.name))next.push('artwork_import','item_create');
-    if(latest?.call.name==='artwork_workspace'||latest?.call.name.includes('_art_write_')||
-       latest?.call.name==='artwork_import')next.push('artwork_import','artwork_validate','project_validate');
+    if(latest&&iconTool(latest.call.name))next.push('item_create');
     if(latest?.call.name==='texture_import')next.push('texture_register','texture_import');
     if(latest?.call.name.startsWith('particle_'))next.push('particle_preview','particle_compare','particle_tune','document_edit','project_read');
     if(latest?.call.name==='texture_register')next.push('document_edit','project_read','project_validate');
@@ -564,7 +556,7 @@ export const bedrockDomain: ToolDomain = Object.freeze<ToolDomain>({
       if(e.kind==='texture')return ['project_image','texture_register',...base];
       if(e.kind==='dimension')return ['worldgen_edit','worldgen_preview','document_inspect','project_read',...base];
       if(e.kind==='block')return ['block_edit','block_preview','project_read',...base];
-      if(e.kind==='model')return ['model_inspect','artwork_import',...base];
+      if(e.kind==='model')return ['model_inspect',...base];
     }
     return base;
   },

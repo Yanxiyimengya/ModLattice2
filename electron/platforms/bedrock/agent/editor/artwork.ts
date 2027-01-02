@@ -4,7 +4,8 @@ import {canonical,check,digest,object,codeOf,PreCommitRejection,type Dict} from 
 import {choice,shape,str,int} from '../../../../agent/core/schema';
 import type {Invocation,Tool} from '../../../../agent/core/protocol';
 import type {ArtView,Request} from '../../../../agent/protocol';
-import {previewReceipt} from '../../../../agent/providers/image';
+import {renderPoseStrip} from './posePreview';
+import {previewReceipt,rasterPixels} from '../../../../agent/providers/image';
 import {optional} from '../../../../changes';
 import {projectFile} from '../../../../files';
 import {projectAnimation,sampleAnimation} from './animationBinding';
@@ -174,16 +175,33 @@ export function artworkTools(s:Session):Tool[]{
   }
   return [
     {name:'artwork_animation_preview',version:'1',tags,access:'read',
-      description:'Dry-run entity animation binding and sample local bone transforms. Use artwork_import or an original user attachment for animation and controller resources. Pass the same binding fields to artwork_animate.',
-      input:shape({...animationFields,clip:str(256),state:str(256,'Evaluate one ordered transition from this state or the initial state at timeMs.'),timeMs:int(0,600000),queries:str(4096,'JSON object of numeric Molang query inputs')},['target','animation']),
+      description:'Sample combined layers. Pass framesMs:[0,150,300] for a textured PNG strip of up to four poses. Pass clip to isolate one animation. Use artwork_import or an original user attachment for animation and controller resources. Pass the same binding fields to artwork_animate.',
+      input:shape({...animationFields,framesMs:{type:'array',minItems:1,maxItems:4,items:int(0,600000)},
+        yaw:int(-180,180),pitch:int(-90,90),clip:str(256),state:str(256,'Evaluate one ordered transition from this state or the initial state at timeMs.'),timeMs:int(0,600000),queries:str(4096,'JSON object of numeric Molang query inputs')},['target','animation']),
       async run(args,ctx):Promise<Dict>{
         const index=await catalog(ctx),c=context(ctx);
         const d=await projectAnimation(c,index,args);
         const plan=await planArtwork(c,index,d,'animate',args);
         await preflight(c,plan);
         const part=d.parts.find(p=>p.slot==='animation')!;
-        return {...plan.details,clips:inspectDelivery(d).clips,queries:motionQueries,
-          sample:sampleAnimation(part.data,args,plan.playback.aliases,plan.controller),verified:true};
+        const {clips,mesh,texture}=inspectDelivery(d);
+        const sample=sampleAnimation(part.data,args,plan.playback.aliases,plan.controller);
+        const result:Dict={...plan.details,clips,queries:motionQueries,sample,verified:true};
+        if(mesh&&texture&&Array.isArray(args.framesMs)){
+          const frames=args.framesMs;
+          const poses=frames.map(timeMs=>{
+            const frame=sampleAnimation(part.data,{...args,timeMs},plan.playback.aliases,plan.controller,128);
+            const state=frame.transition;
+            return (object(state)?state.pose:frame.pose) as Dict;
+          });
+          try{
+            const png=renderPoseStrip(mesh,texture.data,poses,Number(args.yaw??28),Number(args.pitch??16));
+            const preview=rasterPixels(png.width,png.height,png.data);
+            Object.assign(result,{framesMs:frames},previewReceipt(s.visual,preview,digest(png.data),s.images));
+          }catch{result.previewStatus='unsupported_geometry_or_budget';}
+        }
+        ctx.assertCurrent();
+        return result;
       }},
     effect('animate','Bind existing project model, PNG, animation collection and optional custom controller to an entity. Write client aliases and scripts.animate and update Java links. Preview with artwork_animation_preview.'),
     {name:'artwork_workspace',description:'Get this project’s external art workspace and delivery folders. Use authorized art MCP tools to create, edit, render and export to a NEW deliveries/<asset>-v<revision> directory. Keep original sources in workspace. Never write into game packs.',

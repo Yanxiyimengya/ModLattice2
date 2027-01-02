@@ -4,7 +4,7 @@ import { createContent, iconKey, iconPath, menuCategories, patch, resourceJson, 
 import { atlasPath } from '../../catalog';
 import { resolveTexture, textureMap, type ResourceSave } from '../../references/textures';
 import { inspectNative } from '../../compatibility/inspect';
-import { validatePortableFields } from '../../workspace/portableFields';
+import { portableItemBounds, portableItemIssue, validatePortableFields } from '../../workspace/portableFields';
 import { validateDocument } from '../../compatibility/write';
 import { branch, itemCatalog, type Shape } from '../../items/catalog';
 import { invalid } from '../../items/diagnostics';
@@ -269,7 +269,17 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
     requireVerified(embedded(state.source,path,text,project.version));
     validateDocument('item',value,project);
     const scope=creationScope??state.source.platforms?.find(p=>p.path===path)?.scope;
-    if(scope==='common'||scope==='java')validatePortableFields('item',value,String(before.id));
+    if(scope==='common'||scope==='java'){
+      const issue=portableItemIssue(value['minecraft:item'].components??{});
+      if(issue){
+        const key=issue.split('.').at(-1);
+        for(const [name,[min,max]] of Object.entries(portableItemBounds)){
+          if(name===key||name==='maxStackSize'&&issue==='minecraft:max_stack_size')
+            feedbackFault('bad_args',issue+' must be '+(name==='nutrition'||name==='maxStackSize'?'an integer ':'')+'in ['+min+', '+max+'] on shared and Java items.');
+        }
+        validatePortableFields('item',value,String(before.id));
+      }
+    }
     const after=readItem({resource,text,revision,dirty},project).summary;
     check(before.id===after.id,'verification_failed');
     const key=iconKey(value['minecraft:item'].components?.['minecraft:icon']);
@@ -398,7 +408,7 @@ export function itemTools(port:ProjectPort, files:ProjectFiles, session:ProjectS
     };
   }
   const tools:Tool[]=[effect('create','item_create',
-    'Create a ModLattice item. Omit platform for the project default. Common and Java support plain or food with a square PNG. Equipment, native uploads and vanilla overrides require an explicit Bedrock task.')];
+    'Create a ModLattice item. Omit platform for the project default. Choose usable for scripted casts and throws (world.afterEvents.itemUse from @modlattice/core, no consumption, Bedrock 1.21.100+). Plain, usable and food support all targets with a square PNG. Equipment, native uploads and vanilla overrides require an explicit Bedrock task.')];
   tools.push({name:'item_create_preview',access:'read',version:'1',input:creation,
     description:'Inspect a new item and its atlas changes in a read-only session. For user-confirmed creation submit item_create directly to the editor review.',
     async run(input,ctx) {
