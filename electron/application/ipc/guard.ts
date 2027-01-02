@@ -69,6 +69,8 @@ export const baseline = nullable(hash);
 export const session = matches(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
 export const file = requireValue(v => typeof v === 'string' && v.length > 0 && v.length <= 32768 &&
   !/[\\:\x00-\x1f]/.test(v) && v.split('/').every(part => part !== '' && part !== '.' && part !== '..'));
+// Only for calls going through the virtual filesystem, never OS paths.
+export const resourceFile:Rule=(value,channel)=>file(typeof value==='string'&&value.startsWith('/')?value.slice(1):value,channel);
 export const record = requireValue(object);
 
 export function list(rule:Rule, max=30000, min=0): Rule {

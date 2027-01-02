@@ -41,7 +41,7 @@ import { checkedText, diff, excerpt, prefix } from '../../../../agent/local/text
 import type { DocumentRPC } from './workspace';
 import { address,library,type LibraryCatalog } from './library';
 
-type Source = Pick<EditorFiles, 'listResources' | 'readDocument' | 'references'>;
+type Source = Pick<EditorFiles, 'readDocument' | 'references'>;
 const safePath = (path: string) => {
   try {
     noSecrets(path);
@@ -131,39 +131,41 @@ export class ProjectFiles {
     private identity: Identity,
     private rpc: DocumentRPC,
     private current: () => void,
-    private inventory?: () => Promise<DocumentList>,
-    private refresh?: () => ReturnType<EditorFiles['catalog']>,
+    private inventory: () => Promise<DocumentList>,
+    private refresh: () => ReturnType<EditorFiles['catalog']>,
   ) {}
-  private async texts(snapshot: Json | undefined, catalog?:Catalog, task?:string) {
-    const view = this.inventory ? await this.state(catalog) : undefined;
-    const files = (view ? [...view.allowed] : (await this.api.listResources(this.project.id))
-      .filter(row=>!row.folder).map(row=>row.path)).filter(visiblePath).sort();
+  private async texts(snapshot: Json | undefined, task?:string) {
+    const view = await this.state();
+    const files = [...view.allowed].filter(visiblePath).sort();
     const paths=files.filter(projectText);
+    const addresses=library(view.source);
     this.current();
-    const stamp = view?.stamp ?? digest(JSON.stringify(files)).slice(0,24);
+    const {stamp}=view;
     check(snapshot===undefined || snapshot===stamp,'conflict');
     const read = async (path:string) => {
-      const prior = view?.docs.find(doc=>doc.path===path);
+      const prior = view.docs.find(doc=>doc.path===path);
       // The inventory and final verify bracket this observation. Closed files
       // need no round-trip through the renderer for each individual path.
-      const result = await this.read(path,task??stamp,!!view&&!prior);
-      if (view) check(prior?.handle===result.live?.handle && prior?.revision===result.live?.revision,'conflict');
+      const result = await this.read(path,task??stamp,!prior,view.source);
+      check(prior?.handle===result.live?.handle && prior?.revision===result.live?.revision,'conflict');
       return result;
     };
     const verify = async () => {
-      if (view) check((await this.state(catalog)).stamp===stamp,'conflict');
+      check((await this.state()).stamp===stamp,'conflict');
     };
-    return {paths, files, stamp, read, verify,library:view && library(view.source)};
+    return {paths, files, stamp, read, verify,library:addresses};
   }
-  private async read(path: string, observation?:string, closed=false) {
+  private async read(path: string, observation?:string, closed=false,catalog?:Catalog) {
+    const virtual=catalog&&library(catalog)?.address(path)?.path;
+    const address=virtual??path;
     const native = await projectFile(this.project.project.path, path);
     const stat = await lstat(native,{bigint:true});
     check(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1n, 'denied');
     check(stat.size <= BigInt(textLimit), 'too_large');
-    const key=[observation,stat.dev,stat.ino,stat.birthtimeNs,stat.ctimeNs,stat.mtimeNs,stat.size].join('/');
+    const key=[address,observation,stat.dev,stat.ino,stat.birthtimeNs,stat.ctimeNs,stat.mtimeNs,stat.size].join('/');
     const cached=observation ? this.diskCache.get(path) : undefined;
     const reused=cached?.key===key;
-    const disk = reused ? cached.disk : await this.api.readDocument(this.project.id, path);
+    const disk = reused ? cached.disk : await this.api.readDocument(this.project.id,address);
     this.current();
     check(disk.kind === 'text' && disk.bytes <= textLimit, 'invalid_resource');
     const live = closed ? undefined : await this.rpc(path);
@@ -177,11 +179,11 @@ export class ProjectFiles {
     }
     return { text, raw, disk, live, reused, revision: live?.revision ?? 0, dirty: live?.dirty ?? false };
   }
-  async source(path:string,ctx:Invocation,observation=false) {
+  async source(path:string,ctx:Invocation,observation=false,catalog?:Catalog) {
     check(ctx.identity.actor==='editor' && ctx.identity.session===this.identity.session &&
       ctx.identity.project===this.identity.project && safePath(path),'denied');
     ctx.assertCurrent();
-    const result=await this.read(path,observation?ctx.task:undefined);
+    const result=await this.read(path,observation?ctx.task:undefined,false,catalog);
     ctx.assertCurrent();
     return result;
   }
@@ -201,7 +203,7 @@ export class ProjectFiles {
     }
     checkTextPath(path);
     // A selected buffer or indexed asset is itself an authoritative path.
-    const file = await this.read(active ? selected.path : entry!.path);
+    const file = await this.read(active ? selected.path : entry!.path,undefined,false,catalog);
     const { live, text, revision, dirty, raw } = file;
     if (active) {
       check(live?.active && live.handle === selected.handle && selected.revision === revision && ref.revision === revision, 'conflict');
@@ -281,25 +283,21 @@ export class ProjectFiles {
   }
   async open(): Promise<DocumentList> {
     this.current();
-    if (this.inventory) return this.inventory();
-    const active = await this.rpc();
-    return { documents: active ? [active] : [] };
+    return this.inventory();
   }
-  private async state(catalog?: Catalog) {
-    const [list, latest] = await Promise.all([this.open(), this.refresh?.()]);
+  private async state() {
+    const [list,source] = await Promise.all([this.open(), this.refresh()]);
     this.current();
-    const source = latest ?? catalog;
-    check(source, 'not_ready');
-    const allowed = new Set((latest?.entries ?? await this.api.listResources(this.project.id)).filter(e => !e.folder).map(e => e.path));
+    const allowed = new Set(source.entries.filter(e=>!e.folder).map(e=>e.path));
     const visible = (path: string) => allowed.has(path) && visiblePath(path);
     const docs = list.documents.filter(d => visible(d.path));
-    const stamp = digest(JSON.stringify([this.project.id,latest?.revision,source.atlasHash,source.terrainHash,source.treeHash,
+    const stamp = digest(JSON.stringify([this.project.id,source.revision,source.atlasHash,source.terrainHash,source.treeHash,
       source.pendingTextures,source.worldPacks, list.documents.map(d=>[d.handle,d.path,d.active,d.dirty,d.revision,d.locked,d.disk]),
       list.pending])).slice(0,24);
-    return { source, docs, allowed, visible, stamp, list, revision: latest?.revision };
+    return { source, docs, allowed, visible, stamp, list, revision: source.revision };
   }
   async overlay(catalog: Catalog | undefined, ctx: Pick<Invocation,'assertCurrent'>) {
-    const state = await this.state(catalog);
+    const state = await this.state();
     const { list, docs, source, stamp } = state;
     const drafts = new Map<string,{path:string; text:string; revision:number}>();
     const missing: Record<string,number> = {};
@@ -313,7 +311,7 @@ export class ProjectFiles {
       if (doc.locked) { skip('locked'); continue; }
       if (++attempted > 64 || remaining <= 0) { skip('budget'); continue; }
       try {
-        const { live, raw } = await this.read(doc.path);
+        const { live, raw } = await this.read(doc.path,undefined,false,source);
         check(live && live.handle === doc.handle && live.revision === doc.revision &&
           live.disk === doc.disk && live.dirty === doc.dirty, 'conflict');
         remaining -= bytes(raw);
@@ -343,7 +341,7 @@ export class ProjectFiles {
     });
     const verify = async () => {
       ctx.assertCurrent();
-      check((await this.state(catalog)).stamp === stamp, 'conflict');
+      check((await this.state()).stamp === stamp, 'conflict');
       ctx.assertCurrent();
     };
     return { ...state, entries, drafts, missing, verify };
@@ -379,7 +377,7 @@ export class ProjectFiles {
   }
   private async inspect(path: string, catalog: Catalog, ctx: Invocation, terrainOffset=0): Promise<Dict> {
     check(safePath(path), 'denied');
-    const { live, raw, text, revision, dirty } = await this.read(path);
+    const { live, raw, text, revision, dirty } = await this.read(path,undefined,false,catalog);
     ctx.assertCurrent();
     const entry = catalog.objects.find(e => e.path === path);
     const target = this.project.project;
@@ -522,7 +520,7 @@ export class ProjectFiles {
         input:shape({...paging,packOffset:int(0,30000)},[]), tags:zh['agent.tags.workspace'].split(' '),
         run:async ({ offset=0, packOffset=0, snapshot },ctx) => {
           guard(ctx);
-          const { source, docs, stamp, list, revision } = await this.state(catalog);
+          const { source, docs, stamp, list, revision } = await this.state();
           guard(ctx);
           check(snapshot === undefined || snapshot === stamp,'conflict');
           const {items,...more}=page(docs,Number(offset), d=>({
@@ -541,13 +539,13 @@ export class ProjectFiles {
         tags:zh['agent.tags.document'].split(' '), input:shape({path:str(260),snapshot:str(24),terrainOffset:int(0,65535)},[]),
         run:async ({path,snapshot,terrainOffset},ctx) => {
           guard(ctx);
-          const state=await this.state(catalog);
+          const state=await this.state();
           check(snapshot===undefined || snapshot===state.stamp,'conflict');
           const p=String(path ?? state.docs.find(d=>d.active)?.path ?? '');
           checkTextPath(p);
           check(state.visible(p),'not_found');
           const result=await this.inspect(p,state.source,ctx,Number(terrainOffset??0));
-          check((await this.state(catalog)).stamp===state.stamp,'conflict');
+          check((await this.state()).stamp===state.stamp,'conflict');
           guard(ctx);
           return { ...result, snapshot:state.stamp };
         },
@@ -663,15 +661,15 @@ export class ProjectFiles {
       },
       {
         name: 'project_files', access: 'read', version: '2',
-        description: 'Browse virtual resources. tree includes empty folders (depth 1). layout=native only for target work.',
+        description: 'Browse project paths such as /textures/blocks/ruby.png. tree lists folders at depth 1. layout=native only for target work.',
         tags: zh['agent.tags.files'].split(' '), input:shape({...listInput,...layout},[]),
         run:async (input,ctx)=>{
           guard(ctx);
-          const view=await this.texts(input.snapshot,catalog,ctx.task);
+          const view=await this.texts(input.snapshot,ctx.task);
           guard(ctx);
           const index=input.layout==='native'?undefined:view.library;
           if (!index) return listing(view.files,view.stamp,input,projectText);
-          const page=listing(view.files.map(p=>index.name(p)).sort(),view.stamp,input,p=>projectText(index.resolve(p)),index.folders);
+          const page=listing(view.files.map(p=>index.name(p)).sort(),view.stamp,input,p=>projectText(index.resolve(p)));
           return {...page,resourceIds:(page.paths as string[]).map(p=>index.address(index.resolve(p))?.resourceId??null)};
         },
       },
@@ -681,7 +679,7 @@ export class ProjectFiles {
         input:shape({path:str(260),snapshot:str(24)},['path']),
         run:async ({path,snapshot},ctx)=>{
           guard(ctx);
-          const view=await this.texts(snapshot,catalog,ctx.task);
+          const view=await this.texts(snapshot,ctx.task);
           check(typeof path==='string' && view.paths.includes(path),'not_found');
           const {disk,text,dirty,revision}=await view.read(path);
           const before=checkedText(disk.content);
@@ -702,7 +700,7 @@ export class ProjectFiles {
         run: async (input, ctx) => {
           const {path,paths,offset=0,query,snapshot,length}=input;
           guard(ctx);
-          const view = await this.texts(snapshot,catalog,ctx.task);
+          const view = await this.texts(snapshot,ctx.task);
           if (Array.isArray(paths)) {
             check(path===undefined && !offset && !input.pointer && !input.startLine && !input.endLine,'bad_args');
             const files:Dict[]=[],issues:Dict[]=[];
@@ -740,7 +738,7 @@ export class ProjectFiles {
         tags:zh['agent.tags.searchText'].split(' '), input:shape({...searchInput,...layout},['query']),
         run:async (input,ctx)=>{
           guard(ctx);
-          const view=await this.texts(undefined,catalog,ctx.task);
+          const view=await this.texts(undefined,ctx.task);
           const index=input.layout==='native'?undefined:view.library;
           const result=await search(index?{...view,paths:view.paths.map(p=>index.name(p)).sort(),
             read:(path:string)=>view.read(index.resolve(path)),
@@ -757,7 +755,7 @@ export class ProjectFiles {
         input: shape({ path: str(260) }),
         run: async ({path},ctx) => {
           guard(ctx);
-          const source = await this.refresh?.() ?? catalog;
+          const source = await this.refresh();
           guard(ctx);
           check(source && typeof path === 'string', 'bad_args');
           const {hash,bytes,...preview}=await this.image(path,source);

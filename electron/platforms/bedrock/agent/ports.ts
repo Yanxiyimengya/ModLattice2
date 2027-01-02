@@ -8,7 +8,7 @@ export type NativeServices = Pick<Operations,
   'prepare' | 'inspectRuntime' | 'prepareItems' | 'checkPackage' | 'itemResources' | 'planLanguageSync'>;
 export type EditorFiles = Pick<Operations['api'],
   'catalog' | 'readDocument' | 'listResources' | 'references' | 'saveDocument' | 'importAsset'>;
-export type ProjectAccess = NativeServices & Pick<Operations,'undoAgentCreation'> & {
+export type ProjectAccess = NativeServices & Pick<Operations,'undoAgentCreation'|'vfs'> & {
   current(): ProjectSession | undefined;
   api: EditorFiles;
 };

@@ -3,20 +3,20 @@ import { randomUUID } from 'node:crypto';
 import { digest, missing, readBytes, writeDisk } from '../../files';
 import { failure } from '../../i18n';
 import { sourceRoot, verifyView } from './writes';
-import type { DeploymentChecks, RuntimeAdapter } from '../../runtime/adapter';
+import type { DeploymentChecks } from '../../runtime/adapter';
 import type { TargetId } from '../../runtime/protocol';
-import { dictionary, targetId, type RuntimeData, type RuntimeHost, type RuntimeStore } from '../../runtime/store';
+import { dictionary, type RuntimeData, type RuntimeHost, type RuntimeStore } from '../../runtime/store';
 
 export function nodeRuntime(directory: string): RuntimeHost<AbortSignal> {
   return {
     uuid: randomUUID, controller: () => new AbortController(),
     verifyView: async path => verifyView(path),
-    open: (project, adapters) => loadStore(directory, sourceRoot(project), adapters),
+    open: project => loadStore(directory, sourceRoot(project)),
   };
 }
 
 const limit = 4 * 1024 * 1024;
-async function loadStore(directory: string, project: string, adapters: Iterable<RuntimeAdapter<AbortSignal>>): Promise<RuntimeStore> {
+async function loadStore(directory: string, project: string): Promise<RuntimeStore> {
   const hash = digest(Buffer.from(process.platform === 'win32' ? project.toLowerCase() : project));
   const file = path.join(directory, 'runtime-' + hash + '.json');
   const raw = await readBytes(file, limit).catch(e => { if (!missing(e)) throw e; });
@@ -29,16 +29,6 @@ async function loadStore(directory: string, project: string, adapters: Iterable<
       throw failure('errors.settingsChanged');
     }
     data = parsed;
-  } else {
-    // Import in memory. Inspection never alters the old file or a project.
-    for (const adapter of adapters) {
-      const old = await adapter.migrate?.(directory, hash);
-      if (!old) continue;
-      data.owner = old.owner;
-      if (old.selected) data.selected = targetId(adapter.id, old.selected);
-      for (const [k, v] of Object.entries(old.profiles)) data.profiles[targetId(adapter.id, k)] = v;
-      for (const [k, v] of Object.entries(old.deployments)) data.deployments[targetId(adapter.id, k)] = v;
-    }
   }
   function encode(next: RuntimeData) {
     const bytes = Buffer.from(JSON.stringify(next));
@@ -53,8 +43,6 @@ async function loadStore(directory: string, project: string, adapters: Iterable<
       receipt: unknown, checks: DeploymentChecks) {
     const next = { ...data, versions: { ...data.versions, [target]: version },
       deployments: { ...data.deployments, [scope]: receipt } };
-    // A legacy configuration may only exist in memory. Keep its old effective
-    // settings if a newly created receipt must be undone.
     const previous = raw ?? encode(data);
     const bytes = encode(next);
     const written = digest(bytes);

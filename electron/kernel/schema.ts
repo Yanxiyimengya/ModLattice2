@@ -1,5 +1,5 @@
 import {
-  ProjectError, type Manifest, type ResourceRecord, type BuildProfile, type JsonObject,
+  currentFormat, ProjectError, type Manifest, type ResourceRecord, type BuildProfile, type JsonObject,
   type ProjectSnapshot, type KernelHost, type ProjectEdit,
 } from './types';
 import { parseRecord, patchRecord, object } from './json';
@@ -11,7 +11,7 @@ function label(value: unknown): value is string {
 }
 
 function checkManifest(row: JsonObject, path: string): asserts row is JsonObject & Manifest {
-  if (row.format !== 'modlattice' || row.formatVersion !== 1) throw new ProjectError('unsupported-format', path);
+  if (row.format !== 'modlattice' || row.formatVersion !== currentFormat) throw new ProjectError('unsupported-format', path);
   if (typeof row.id !== 'string' || !uuidPattern.test(row.id) || !label(row.name)
     || !label(row.namespace) || !validId(row.defaultProfile)) throw new ProjectError('invalid-manifest', path);
 }

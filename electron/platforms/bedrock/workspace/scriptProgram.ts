@@ -35,7 +35,7 @@ export function scriptProgram(source:string|ParsedScript,path:string,fail:(why:s
       if(!ts.isStringLiteral(n.moduleSpecifier)||n.importClause?.name)return bad(n);
       if(parsed.typeOnly(n))return op('none');
       const module=n.moduleSpecifier.text;
-      const local=module.startsWith('.')?resolveScript(path,module):'';
+      const local=module.startsWith('.')||module.startsWith('/')?resolveScript(path,module):'';
       const names=n.importClause?.namedBindings;
       if(!names&&local&&modules?.has(local))return op('none');
       if(!names||!ts.isNamedImports(names))return bad(n);

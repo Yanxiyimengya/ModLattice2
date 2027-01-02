@@ -5,7 +5,7 @@ import { diagnostic, failure, msg } from '../../../i18n';
 import type { LogProbe } from '../../../runtime/protocol';
 import type { Installation, RuntimeAdapter } from '../../../runtime/adapter';
 import { ContentLog, latest, inSession } from './contentLog';
-import { configure, fields, migrate, packScope, profile, receipts } from './config';
+import { configure, fields, packScope, profile, receipts } from './config';
 import { deploy, removeTestPacks } from './deploy';
 import { diagnosticAdapter } from './diagnostics';
 import { compatibility, resolvePacks } from './packs';
@@ -136,7 +136,7 @@ export function bedrock(host = windowsHost, openLog?: Host['open']): RuntimeAdap
     };
   }
   return {
-    id: 'bedrock', name: 'Bedrock', migrate,
+    id: 'bedrock', name: 'Bedrock',
     async discover(project, signal) {
       return (await host.detect(signal)).map(target => bind(project, target));
     },

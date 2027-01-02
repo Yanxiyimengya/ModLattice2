@@ -32,7 +32,7 @@ export function compileBundle(sources:Map<string,Subscription>,items:ReadonlyMap
     for(const stmt of parsed.file.statements){
       if(!ts.isImportDeclaration(stmt)||parsed.typeOnly(stmt)||!ts.isStringLiteral(stmt.moduleSpecifier))continue;
       const spec=stmt.moduleSpecifier.text;
-      if(!spec.startsWith('.'))continue;
+      if(!spec.startsWith('.')&&!spec.startsWith('/'))continue;
       const target=byName.get(resolveScript(path,spec));
       if(!target)fail(path,'unavailable module '+spec);
       visit(target);

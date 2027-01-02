@@ -24,7 +24,7 @@ const source = 'sources/' + B + '.bin', fileC = 'content/' + C + '.json'
 const profile = 'profiles/release.json'
 const part = 'extensions/alpha/' + A + '.json'
 const meta = 'modlattice.json'
-const settings = { format:'modlattice', formatVersion:1, id:key(0), name:'岛', namespace:'fog', defaultProfile:'release' }
+const settings = { format:'modlattice', formatVersion:core.currentFormat, id:key(0), name:'岛', namespace:'fog', defaultProfile:'release' }
 const profileData = { id:'release', platform:'alpha', mode:'release', version:'1', options:{} }
 const first = { id:A, kind:'thing', name:'A', references:[{role:'icon',target:B}], properties:{size:1} }
 const asset = { id:B, kind:'bitmap', name:'B', references:[], properties:{}, source }
@@ -49,63 +49,13 @@ const snapshotFiles = root => {
   return result
 }
 
-test('explicit adjacent migration reviews are atomic, immutable and never run on open',async()=>{
-  const root = fixture()
+test('previous projects are rejected without changing any project files',async()=>{
+  const root=fixture()
   await createProject(root,initial())
-  const storage = new node.NodeStorage(root)
-  const before = snapshotFiles(root)
-  const current = new core.ProjectMigrations(nodeHost)
-  const noChange = await current.review(storage)
-  assert.deepEqual(noChange.changes,[])
-  await current.commit(noChange)
-  assert.deepEqual(snapshotFiles(root),before)
-  await assert.rejects(current.review(storage,2),error('unsupported-format'))
-  const migrate = version=>({from:version-1,to:version,migrate(snapshot) {
-    assert.equal(snapshot.version,version-1)
-    snapshot.sources.get(source).fill(1)
-    return [record(meta,{...snapshot.records.get(meta),formatVersion:version}),
-      record(part,{...snapshot.records.get(part),transition:version})]
-  }})
-  const schema = version=>({version,validate(snapshot){
-    assert.equal(snapshot.records.get(part).transition,version)
-    assert.deepEqual(Array.from(snapshot.sources.get(source)),[0,1,254,255])
-  }})
-  const schemas = [schema(2),schema(3)]
-  const steps = [migrate(2),migrate(3)]
-  assert.throws(()=>new core.ProjectMigrations(nodeHost,schemas,[{...steps[0],to:3}]),error('migration-step'))
-  await assert.rejects(new core.ProjectMigrations(nodeHost,schemas,[steps[0]]).review(storage,3),error('migration-missing'))
-  const corrupt = new core.ProjectMigrations(nodeHost,schemas,[steps[0],{...steps[1],migrate(s){
-    return [record(meta,{...s.records.get(meta),formatVersion:3})]
-  }}])
-  await assert.rejects(corrupt.review(storage,3))
-  const planner = new core.ProjectMigrations(nodeHost,schemas,steps)
-  const review = await planner.review(storage,3)
-  assert.equal(review.candidate.version,3)
-  assert.deepEqual(review.changes.map(x=>x.path),[part,meta])
-  assert.deepEqual(snapshotFiles(root),before)
-  await assert.rejects(planner.commit({...review}),error('migration-review'))
-  const rename = io.rename
-  let denied = false
-  io.rename = async (from,to)=>{
-    if (!denied && to===path.join(root,meta)) {
-      denied=true
-      throw Object.assign(new Error('denied'),{code:'EACCES'})
-    }
-    return rename(from,to)
-  }
-  try { await assert.rejects(planner.commit(review)) } finally { io.rename = rename }
-  assert.equal(denied,true)
-  assert.deepEqual((await openProject(root)).snapshot.hashes.get(part),review.changes[0].before)
-  await assert.rejects(planner.commit(review),error('migration-review'))
-  const stale = await planner.review(storage,3)
-  const other = await openProject(root)
-  await other.commit('next',[changedA()])
-  await assert.rejects(planner.commit(stale),error('conflict'))
-  await planner.commit(await planner.review(storage,3))
-  const after = snapshotFiles(root)
+  fs.writeFileSync(fileAt(root,meta),JSON.stringify({...settings,formatVersion:1}))
+  const before=snapshotFiles(root)
   await assert.rejects(openProject(root),error('unsupported-format'))
-  await assert.rejects(current.review(storage),error('unsupported-format'))
-  assert.deepEqual(snapshotFiles(root),after)
+  assert.deepEqual(snapshotFiles(root),before)
 })
 
 test('cache cleaning skips missing, substituted and forged entries without blocking good pairs',async()=>{
@@ -153,7 +103,7 @@ test('schema validates the whole candidate, source ownership, identities, duplic
   const store = await memory()
   const base = store.snapshot
   const bad = [
-    record(meta,{...settings,formatVersion:2}),
+    record(meta,{...settings,formatVersion:1}),
     record(meta,{...settings,defaultProfile:'missing'}),
     record(meta,{...settings,id:A}),
     record(meta,{...settings,id:key(42)}),

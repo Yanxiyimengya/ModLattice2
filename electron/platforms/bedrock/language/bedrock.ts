@@ -42,8 +42,7 @@ export class Bedrock {
     this.links = new ResourceLinks(index, assets, this.profile);
   }
   private get profile() {
-    return { version:this.config.target,platform:this.config.platform,experiments:{...this.config.experiments,
-      betaApis:this.config.experiments?.betaApis ?? this.config.beta} };
+    return { version:this.config.target,platform:this.config.platform,experiments:this.config.experiments };
   }
   private context(file: string, doc: TextDocument) {
     const tree = parseTree(doc.getText());

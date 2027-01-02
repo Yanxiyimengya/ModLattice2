@@ -51,6 +51,10 @@ export interface Document {
 
 type Decision = 'discard' | 'save' | 'cancel';
 interface Host {
+  paths:()=>Iterable<string>;
+  refresh:()=>Promise<void>;
+  address:(path:string)=>string;
+  alias:(path:string)=>string;
   biome?:(path:string)=>Document['biome'];
   root: string;
   source: () => void;
@@ -183,7 +187,7 @@ export function useDocuments(session: string, host: Host) {
       } : undefined;
     });
     editorView.updateOptions(codeOptions.value);
-    semantic = module.connectLanguage({ session, root: host.root,
+    semantic = module.connectLanguage({ session, root: host.root,address:host.address,alias:host.alias,paths:host.paths,
       document: path => files.find(f => f.path === path)?.model, navigate, apply, error: serviceError });
   }
   watch(host.theme, theme => code?.editor.setTheme('lattice-' + theme));
@@ -237,8 +241,8 @@ export function useDocuments(session: string, host: Host) {
   const clipboard = shallowReactive<Clipboard>({});
   const pixelPreferences=shallowReactive(new PixelPreferences(window.localStorage));
   async function readEditor(path:string):Promise<{disk:DiskFile;rgba?:Uint8Array}> {
-    if (/\.png$/i.test(path)) return window.desktop.readPixels(session,path);
-    return {disk:await window.desktop.readDocument(session,path)};
+    if (/\.png$/i.test(path)) return window.desktop.readPixels(session,host.address(path));
+    return {disk:await window.desktop.readDocument(session,host.address(path))};
   }
   function attachPixels(doc:Document,rgba:Uint8Array) {
     const {width,height}=doc.disk.dimensions!;
@@ -284,6 +288,7 @@ export function useDocuments(session: string, host: Host) {
   }
 
   async function open(path: string) {
+    path=host.alias(path);
     const asset=host.biome?.(path);
     if(asset)path=asset.primary;
     const existing = files.find(f => f.path === path);
@@ -304,7 +309,7 @@ export function useDocuments(session: string, host: Host) {
       if(loaded)loaded.headless=false;
       else add(path,disk,asset,rgba);
       await select(path);
-      host.log(msg('workbench.opened', { path: displayPath(path) }));
+      host.log(msg('workbench.opened', { path: displayPath(host.address(path)) }));
     } catch (error) {
       if (ticket === request) host.notify(errorMessage(error));
     }
@@ -315,7 +320,7 @@ export function useDocuments(session: string, host: Host) {
   async function relatedDocument(path:string, hash:string) {
     let doc = files.find(f=>f.path===path);
     if (!doc) {
-      const disk = await window.desktop.readDocument(session,path);
+      const disk = await window.desktop.readDocument(session,host.address(path));
       if (disk.kind !== 'text' || disk.hash !== hash) throw failure('documents.changed');
       await ensureEditor();
       if (disposed) throw failure('documents.changed');
@@ -337,7 +342,7 @@ export function useDocuments(session: string, host: Host) {
     const key = asset?.primary ?? path;
     let doc = files.find(f => f.path === key);
     if (!doc) {
-      const disk = await window.desktop.readDocument(session, asset?.source ?? path);
+      const disk = await window.desktop.readDocument(session, host.address(asset?.source ?? path));
       if (disk.kind !== 'text') throw failure('documents.noSource');
       await ensureEditor();
       if (disposed) throw failure('documents.changed');
@@ -398,7 +403,7 @@ export function useDocuments(session: string, host: Host) {
     try {
       const version=pixels.version;
       const data=pixels.composite();
-      const disk=await window.desktop.savePixels(session,doc.path,doc.disk.hash,
+      const disk=await window.desktop.savePixels(session,host.address(doc.path),doc.disk.hash,
         new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
       if (!disk) {
         doc.external=true;
@@ -416,7 +421,7 @@ export function useDocuments(session: string, host: Host) {
   // with single-file saves and close guards, just like persist().
   function persistScripts(drafts:Document[]){
     if(drafts.some(d=>writing.has(d)||!d.model||d.external||d.readOnly||!files.includes(d)))return false;
-    const rows=drafts.map(doc=>({path:doc.path,hash:doc.disk.hash,content:doc.model!.getValue(undefined,true)}));
+    const rows=drafts.map(doc=>({path:host.address(doc.path),hash:doc.disk.hash,content:doc.model!.getValue(undefined,true)}));
     const batch=window.desktop.saveScripts(session,rows);
     drafts.forEach((doc,i)=>{
       doc.model!.pushStackElement();
@@ -437,7 +442,7 @@ export function useDocuments(session: string, host: Host) {
   }
   async function write(doc: Document, content: string, revision: number, scope: boolean | ResourceSave): Promise<Receipt> {
     try {
-      const result = await window.desktop.saveDocument(session, doc.biome?.source??doc.path, content, doc.disk.hash, scope);
+      const result = await window.desktop.saveDocument(session,host.address(doc.biome?.source??doc.path),content,doc.disk.hash,scope);
       if (result.status === 'changed') {
         doc.external = true;
         return { issue: msg('documents.changed') };
@@ -449,7 +454,7 @@ export function useDocuments(session: string, host: Host) {
         replaceJson(doc, doc.model!.getValue(), saved.replace(/^\uFEFF/, ''));
       doc.dirty = doc.model!.getValue(undefined, true) !== saved;
       doc.external = false;
-      host.log(msg('documents.version', { path: doc.path, hash: result.hash }));
+      host.log(msg('documents.version', { path: host.address(doc.path), hash: result.hash }));
       return { hash: result.hash };
     } catch (error) {
       return { issue: errorMessage(error) };
@@ -502,10 +507,12 @@ export function useDocuments(session: string, host: Host) {
         doc.external = true;
         continue;
       }
-      const disk = await window.desktop.readDocument(session, doc.biome?.source??doc.path).catch(() => null);
+      const disk = await window.desktop.readDocument(session,host.address(doc.biome?.source??doc.path)).catch(() => null);
       if (paused?.()) return;
       if (disposed || doc.disk !== base || doc.saving || !files.includes(doc)) continue;
-      doc.external = disk?.hash !== base.hash;
+      // A texture rename can leave the native alias and its byte hash unchanged.
+      doc.external = disk?.hash !== base.hash || !!disk&&disk.kind==='text'&&
+        disk.content.replace(/\r\n/g,'\n')!==base.content.replace(/\r\n/g,'\n');
       if (!doc.external) unchanged.add(doc.path);
       if (doc.external && !doc.dirty && doc.model && disk?.kind === 'text' && supported.test(doc.path)) {
         doc.model.setValue(disk.content);
@@ -598,19 +605,23 @@ export function useDocuments(session: string, host: Host) {
   }
 
   async function saveAs(path: string, source: Document) {
-    if (files.some(f => f.path.toLowerCase() === path.toLowerCase())) throw failure('documents.open');
+    if (files.some(f => f.path.toLowerCase() === host.alias(path).toLowerCase())) throw failure('documents.open');
     if (!source.model || source.readOnly) throw failure('documents.noSource');
     const content = source.model.getValue(undefined, true);
     if (structurePath(source.path)) {
       const stem=path.match(/(?:^|\/)structures\/(.+)\.mcstructure$/)?.[1];
       if (!stem) throw failure('native.path');
       await window.desktop.createContent(session,{kind:'structure',name:'',language:'js',id:structureId(stem),
-        structureFrom:{path:source.path,hash:source.disk.hash,projection:content,destination:path}});
+        structureFrom:{path:host.address(source.path),hash:source.disk.hash,projection:content,destination:path}});
     } else {
       const result = await window.desktop.saveDocument(session, path, content, null);
       if (result.status === 'changed') throw failure('documents.exists');
     }
     host.log(msg('workbench.savedAs', { path }));
+    if(path.startsWith('/')){
+      await host.refresh();
+      path=host.alias(path);
+    }
     await open(path);
     if (current.value?.path !== path) return;
     if (source.model.getValue(undefined, true) === content) remove(source);
@@ -711,6 +722,7 @@ export function useDocuments(session: string, host: Host) {
     await navigate(point.path,{startLineNumber:a.lineNumber,startColumn:a.column,endLineNumber:b.lineNumber,endColumn:b.column});
   }
   async function navigate(path: string, at?: IRange) {
+    path=host.alias(path);
     await open(path);
     if (disposed || current.value?.path !== path&&current.value?.biome?.clientBiome!==path) return;
     host.source();
@@ -733,7 +745,7 @@ export function useDocuments(session: string, host: Host) {
         const version = change.textDocument.version;
         if ((doc?.revision ?? null) !== version || doc?.external || doc?.saving || (doc?.dirty && path !== origin))
           throw failure('documents.rejected');
-        const disk = await window.desktop.readDocument(session,path);
+        const disk = await window.desktop.readDocument(session,host.address(path));
         if (disk.hash !== change.hash || (doc && disk.hash !== doc.disk.hash) || disk.kind !== 'text') throw failure('documents.rejected');
         const source = doc?.model?.getValue() ?? disk.content.replace(/^\uFEFF/,'');
         const lines = source.split(/\r?\n/);
@@ -753,7 +765,7 @@ export function useDocuments(session: string, host: Host) {
         return { path, doc, disk, version, edits, rows: rows.filter(r => r.file === path) };
       }));
       if (!rows.length || disposed || !await host.preview(stage.flatMap(s => s.rows))) return;
-      const latest = await Promise.all(stage.map(s => window.desktop.readDocument(session,s.path)));
+      const latest = await Promise.all(stage.map(s => window.desktop.readDocument(session,host.address(s.path))));
       if (disposed || stage.some(({ path, doc, disk, version }, i) => latest[i].hash !== disk.hash ||
         files.find(f => f.path === path) !== doc || doc?.saving || doc?.external || (doc?.revision ?? null) !== version))
         throw failure('documents.rejected');

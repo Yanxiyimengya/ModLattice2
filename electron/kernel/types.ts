@@ -1,9 +1,11 @@
 export type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
 export type JsonObject = { [key: string]: JsonValue };
 
+export const currentFormat = 2;
+
 export interface Manifest {
   format: 'modlattice';
-  formatVersion: 1;
+  formatVersion: typeof currentFormat;
   id: string;
   name: string;
   namespace: string;

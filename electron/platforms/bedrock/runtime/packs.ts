@@ -107,7 +107,7 @@ export async function resolvePacks(project: ProjectInfo, target: Target, extra: 
           required.push({ uuid: dep.uuid.toLowerCase(), version:pin });
         } else throw invalid();
       }
-      const issue = dependencies(manifest, { target: project.version, beta: false }).issues[0];
+      const issue = dependencies(manifest, { target: project.version }).issues[0];
       if (issue) throw failure('runtime.api', { reason: issue.message });
       const scripts = modules.filter(m => m.type === 'script');
       for (const script of scripts) {

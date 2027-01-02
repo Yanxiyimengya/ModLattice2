@@ -47,7 +47,7 @@ function guidance(tools:readonly ToolSpec[]) {
     wants('document_edit') && 'Use typed resource actions. Only scripts accept full source edits. save:true persists.',
     wants('resource_delete') && 'Only delete resources the user requested. Pass exact index_search paths together to resource_delete. Deletion is permanent. The editor cleans up unused names and mappings. Never add users or shared assets just to bypass a blocker.',
     wants('resource_organize') && 'Use resource_organize to create virtual folders or move existing resources without changing references.',
-    wants('resource_move') && 'Reserve resource_move for explicit Bedrock file renames or relocation. Preview in the native layout first.',
+    wants('resource_move') && 'Reserve resource_move for explicit file renames or relocation. Preview using project_files paths first.',
     wants('project_validate') && 'project_validate checks all default targets. Specify targets only for a subset. Export only on explicit request. Report builds and game tests separately.'
   ].filter(Boolean).map(x=>' '+x).join('');
 }

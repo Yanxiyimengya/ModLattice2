@@ -1,3 +1,4 @@
+import { currentFormat } from '../../kernel/types';
 import { contentVersion, experimentNames, requireAdapter, targetContext, type Experiments } from './compatibility/target';
 import { formats } from './compatibility/bedrock';
 import { failure, diagnostic } from '../../i18n';
@@ -46,20 +47,21 @@ function validateKeys(node: Node) {
   node.children?.forEach(validateKeys);
 }
 
-function parseMetadata(text: string) {
+export function parseMetadata(text: string) {
   const errors: ParseError[] = [];
   const tree = parseTree(text, errors, { disallowComments: true });
   if (tree?.type !== 'object' || errors.length) throw failure('errors.projectInvalid');
   validateKeys(tree);
   const value:unknown = JSON.parse(text);
-  if (!isObject(value) || value.formatVersion !== 1 || !isLabel(value.name) || !isLabel(value.type)
-    || (value.namespace !== undefined && typeof value.namespace !== 'string')
-    || (value.platform !== undefined && !isLabel(value.platform))
+  if (!isObject(value) || value.formatVersion !== currentFormat || !isLabel(value.name) || !isLabel(value.type)
+    || !isLabel(value.namespace) || !isLabel(value.platform)
     || !isLabel(value.minecraftVersion) || (value.icon != null && typeof value.icon !== 'object')) {
     throw failure('errors.projectFormat');
   }
+  const icon=record(value.icon);
   return { id:value.id,name:value.name,type:value.type,minecraftVersion:value.minecraftVersion,platform:value.platform,
-    namespace:value.namespace,icon:record(value.icon),experiments:value.experiments,
+    namespace:value.namespace,icon,experiments:flags(value.experiments),
+    kind:isLabel(icon.preset)?icon.preset:'island', image:isImage(icon.image)?icon.image:undefined,
     defaultScope:scopes.find(scope=>scope===value.defaultScope) };
 }
 
@@ -72,17 +74,6 @@ async function metadata(root: string) {
     if (missing(error)) return null;
     throw failure('errors.projectRead');
   }
-}
-
-// The project setting supersedes the earlier language-only opt-in. Never edit language.json here.
-async function projectFlags(root:string, raw:unknown) {
-  const result = flags(raw);
-  if (result.betaApis === undefined) try {
-    const file = path.join(await metadataFolder(root),'language.json');
-    const legacy = JSON.parse((await readDisk(file)).content);
-    if (typeof legacy?.betaApis === 'boolean') result.betaApis = legacy.betaApis;
-  } catch { /* Optional language settings do not invalidate a project. */ }
-  return result;
 }
 
 // Stable output identities for templates created from ordinary worlds. Keep
@@ -98,12 +89,9 @@ export async function projectInfo(root: string, opening = false): Promise<Projec
   try {
     const current = await metadata(root);
     if (!current) return base;
-    const { name, type, minecraftVersion, icon } = current.value;
-    return { path: root, name, type, version: minecraftVersion, platform:current.value.platform ?? 'bedrock',
-      ...(current.value.defaultScope && {defaultScope:current.value.defaultScope}),
-      experiments:await projectFlags(root,current.value.experiments), namespace: current.value.namespace ?? 'studio', metadataHash: current.hash,
-      metadataWarning: opening ? await hideCache(root) : undefined,
-      kind: isLabel(icon?.preset) ? icon.preset : 'island', image: isImage(icon?.image) ? icon.image : undefined };
+    const { name,type,minecraftVersion,platform,defaultScope,experiments,namespace,kind,image } = current.value;
+    return { path:root,name,type,version:minecraftVersion,platform,defaultScope,experiments,namespace,kind,image,
+      metadataHash:current.hash,metadataWarning:opening ? await hideCache(root) : undefined };
   } catch (error) {
     return { ...base, metadataError: diagnostic(error) };
   }
@@ -118,7 +106,7 @@ export async function editProject(root: string, hash: string | null, settings: P
   const platform = existing?.value.platform ?? 'bedrock';
   if (settings.platform !== undefined && settings.platform !== platform) throw failure('errors.project');
   requireAdapter({platform,version});
-  const experiments = { ...await projectFlags(root,existing?.value.experiments), ...flags(settings.experiments) };
+  const experiments = { ...existing?.value.experiments, ...flags(settings.experiments) };
   const namespace = settings.namespace ?? existing?.value.namespace ?? 'studio';
   const defaultScope=settings.defaultScope??existing?.value.defaultScope;
   let text: string;
@@ -139,7 +127,7 @@ export async function editProject(root: string, hash: string | null, settings: P
     if (existing.bom) text = '\uFEFF' + text;
   } else {
     text = JSON.stringify({
-      formatVersion: 1, id: randomUUID(), namespace, name, type, platform, defaultScope, experiments, minecraftVersion: version,
+      formatVersion: currentFormat, id: randomUUID(), namespace, name, type, platform, defaultScope, experiments, minecraftVersion: version,
       icon: { preset: kind, image }, resources: {}, plugins: {},
     }, null, 2) + '\n';
   }

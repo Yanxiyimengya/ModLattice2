@@ -6,7 +6,7 @@ import { provisionTargets } from './targetProfiles';
 import type { ProjectInfo } from '../../../api';
 import { documentJson, strictJson, type Roots } from '../bedrock';
 import { digest, uuid } from '../../../hosts/node';
-import { sharedField, type JsonValue, type ProjectEdit, type ProjectSnapshot, type ResourceRecord } from '../../../kernel';
+import { currentFormat, sharedField, type JsonValue, type ProjectEdit, type ProjectSnapshot, type ResourceRecord } from '../../../kernel';
 import { readStructure } from '../native/structure';
 import { projectType } from '../projectTypes';
 import { scan, sourceKind } from '../references/scan';
@@ -245,7 +245,7 @@ export function decode(tree: Tree, info: ProjectInfo, base?: ProjectSnapshot,
   const type = field(settings, 'type') ?? info.type;
   const version = field(settings, 'minecraftVersion') ?? info.version;
   const manifest = {
-    ...base?.manifest, format: 'modlattice', formatVersion: 1, id: projectId,
+    ...base?.manifest, format: 'modlattice', formatVersion: currentFormat, id: projectId,
     name: field(settings, 'name') ?? info.name, namespace: field(settings, 'namespace') ?? info.namespace ?? 'studio',
     defaultProfile: base?.manifest.defaultProfile ?? 'release'
   };
@@ -270,7 +270,6 @@ export function decode(tree: Tree, info: ProjectInfo, base?: ProjectSnapshot,
   if(base&&touched)for(const path of touched){
     const doc=docs.get(path);
     if(!doc||byPath?.has(path)||prior.has(doc.record.id))continue;
-    // Distinguish newly created native-only blocks from pre-scope projects.
     if(doc.record.kind==='block')doc.record.properties.scope='bedrock';
     if(doc.record.kind!=='script')continue;
     const marker=/^\/\/ @modlattice (common|java|fabric|forge|neoforge)[ \t]*(?:\r?\n|$)/.exec(doc.text??'');

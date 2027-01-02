@@ -1,4 +1,4 @@
-import {posix} from 'node:path';
+import {moduleAddress} from '../../../vfs/scripts';
 import ts from 'typescript';
 import {applies,isPortable} from '../../../application/itemTargets';
 import {documentJson} from '../bedrock';
@@ -39,8 +39,8 @@ export function projectScripts(source:string,path:string,absent:Set<string>){
   for(const stmt of [...file.statements].reverse()){
     if(!ts.isImportDeclaration(stmt)&&!ts.isExportDeclaration(stmt))continue;
     const ref=stmt.moduleSpecifier;
-    if(!ref||!ts.isStringLiteral(ref)||!ref.text.startsWith('.'))continue;
-    const target=posix.join(posix.dirname(path),ref.text).replace(/\.ts$/,'.js');
+    if(!ref||!ts.isStringLiteral(ref)||!ref.text.startsWith('.')&&!ref.text.startsWith('/'))continue;
+    const target=moduleAddress(path,ref.text).replace(/\.ts$/,'.js');
     if(!absent.has(target))continue;
     ensure(ts.isImportDeclaration(stmt)&&!stmt.importClause,'reference',path);
     output=output.slice(0,stmt.getStart(file))+output.slice(stmt.end);

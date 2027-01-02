@@ -1,6 +1,6 @@
 import type { ProjectSnapshot, ResourceRecord } from '../../../kernel';
 import vanillaItems from '../../java/vanilla-items-1.21.4.json';
-import { applies, itemCapabilities, loaders, validModId, type Loader, type PortableContent,
+import { applies, itemCapabilities, validModId, type Loader, type PortableContent,
   type PortableFood, type PortableItem, type PortableRecipe } from '../../../application/itemTargets';
 import { failure } from '../../../i18n';
 import { documentJson } from '../bedrock';
@@ -19,34 +19,13 @@ function range(record:ResourceRecord,field:string,value:unknown,min:number,max:n
   return value;
 }
 
-// Pre-scope blocks have no explicit platform decision. Follow only actual
-// crafting references, by UUID, without mutating the project on open/build.
-export function inheritedBlocks(records:ReadonlyMap<string,ResourceRecord>) {
-  const result=new Map<string,Set<Loader>>();
-  for(const recipe of records.values()){
-    if(recipe.kind!=='recipe')continue;
-    const targets=loaders.filter(l=>applies(recipe,l));
-    if(!targets.length)continue;
-    for(const {role,target} of recipe.references){
-      if(!/^stack\/minecraft:recipe_shape(?:d|less)\/(?:result|ingredients\/\d+|key\/.+)\/item$/.test(role))continue;
-      const block=records.get(target);
-      if(block?.kind!=='block'||block.properties.scope!==undefined)continue;
-      const mask=result.get(target)??new Set<Loader>();
-      for(const loader of targets)mask.add(loader);
-      result.set(target,mask);
-    }
-  }
-  return result;
-}
-
 // Only the native adapter reads lexical slots. Downstream targets receive
 // resolved UUIDs, canonical values and bytes, never a path in a mounted pack.
 export function portableContent(snapshot:ProjectSnapshot,loader:Loader,classic?:string):PortableContent {
   const {namespace}=snapshot.manifest;
   if(!validModId(namespace))throw failure('studio.sharedNamespace');
   const index=rows(snapshot),render=renderer(snapshot,index);
-  const inherited=inheritedBlocks(index.records);
-  const resources=[...index.records.values()].filter(r=>applies(r,loader)||inherited.get(r.id)?.has(loader))
+  const resources=[...index.records.values()].filter(r=>applies(r,loader))
     .sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   const items:PortableItem[]=[],recipes:PortableRecipe[]=[];
   const keys=new Set<string>(),byKey=new Map<string,PortableItem>();

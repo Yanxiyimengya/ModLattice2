@@ -2,7 +2,8 @@ import type { Projection } from './projection';
 import type { ArtworkUpdate, ProjectInfo, ProjectSettings } from './contracts';
 import type { ArchiveListing, ArchiveSelection, PackageSource, PublicationReport, OutputRequest } from './artifacts';
 import { failure } from '../i18n';
-import type { BuildProfile, BuildResult, ProjectSnapshot, ProjectStore } from '../kernel';
+import type { BuildProfile, BuildResult, ProjectSnapshot, ProjectStore, ProjectEdit } from '../kernel';
+import type { Loader, PlatformChange, PortableContent } from './itemTargets';
 
 export interface LogicalChange {
   path:string;
@@ -24,6 +25,7 @@ export interface PublishOptions {
   request:OutputRequest;
 }
 export interface PlatformWorkspace {
+  filesystem(): import('../vfs/filesystem').ProjectVfs;
   project(root:string,profileId:string):ProjectInfo;
   locations():ReadonlyMap<string,LogicalLocation>;
   logicalHashes(base?:ProjectSnapshot,profileId?:string):ReadonlyMap<string,string>;
@@ -47,6 +49,10 @@ interface Published {
 }
 
 export interface ProjectPlatform {
+  readonly shared?:{
+    read(snapshot:ProjectSnapshot,loader:Loader,classic?:string):PortableContent;
+    edit(snapshot:ProjectSnapshot,request:PlatformChange):{edits:ProjectEdit[];affected:string[]};
+  };
   readonly id:string;
   readonly workbench?:boolean;
   readonly emptyDirectories?:readonly string[];
@@ -111,7 +117,6 @@ export interface WorkspaceHost {
   logical(root:string,file:string):string;
   destination(folder:string,name:string):Promise<string>;
   reserve(destination:string):Promise<void>;
-  reserveCopy(root:string,fallback:string):Promise<string>;
   discardEmpty(root:string):Promise<void>;
   release(lease:Lease,hashes:ReadonlyMap<string,string>,directories?:readonly string[],ownership?:ReadonlyMap<string,string>):Promise<void>;
 }

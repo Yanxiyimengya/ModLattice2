@@ -154,10 +154,10 @@ export class ProjectConnection {
 
   async list(offset: number) {
     const locations = this.#service.locations(this.#session);
-    const all = (await this.#service.api.listResources(this.#session)).filter(file =>
-      !file.folder && locations.has(file.path) && this.#grants.visible(file.path));
-    const items = all.slice(offset, offset + 80).map(({ path }) => ({
-      path, owner: locations.get(path)!.owner, writable: this.#writes.has(path),
+    const ids = new Set((await this.#service.api.listResources(this.#session)).map(file=>file.fileId));
+    const all = [...locations].filter(([path,file])=>ids.has(file.id) && this.#grants.visible(path));
+    const items = all.slice(offset,offset+80).map(([path,file])=>({
+      path,owner:file.owner,writable:this.#writes.has(path),
     }));
     return { total: all.length, items, next: offset + items.length < all.length ? offset + items.length : null };
   }

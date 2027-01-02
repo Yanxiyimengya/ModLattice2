@@ -34,10 +34,10 @@ export function recentProjects(userData:string,access:Access,style:PathStyle=pro
     await rename(temp, history);
     recent = next;
   }
-  async function rememberProject(info:ProjectInfo, convertedFrom?:string) {
+  async function rememberProject(info:ProjectInfo) {
     const now = new Date();
     const key = historyKey(info.path);
-    const matches = (item: Recent) => historyKey(item.path) === key || item.path === convertedFrom;
+    const matches = (item: Recent) => historyKey(item.path) === key;
     const entry = {
       path: info.path, favorite: recent.some(item => matches(item) && item.favorite === true),
       lastUsed: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, -1),

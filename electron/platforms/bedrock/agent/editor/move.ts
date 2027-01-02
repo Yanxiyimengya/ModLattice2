@@ -12,8 +12,8 @@ import {feedbackFault} from './diagnostics';
 import {batchTarget} from './domains';
 
 const input=shape({moves:{type:'array',minItems:1,maxItems:16,items:shape({
-  path:str(256,'Exact target path from index_search with layout=native. For library folders use resource_organize.'),
-  destination:str(256,'Unoccupied project path in the same pack and native resource type, including extension.'),
+  path:str(256,'Exact resource path from project_files. For library groups use resource_organize.'),
+  destination:str(256,'Unused project path of the same resource type, including extension, for example /scripts/lib/util.js.'),
 })}});
 const tags=zh['agent.moveTags'].split(' ');
 function selection(args:Dict,ctx:Invocation) {
@@ -79,7 +79,7 @@ export function moveTools(s:Session):Tool[] {
         return {...details,preview:true};
       }},
     {name:'resource_move',access:'batch',version:'1',tags,input,evidence:{moved:true,verified:true},
-      description:'Only for explicit Bedrock file renames or relocation. For library folders use resource_organize. Rewrites literal references. Renaming a feature or featureRule also updates its identifier. Include matching image and texture set or UI metadata together. Fixed tables, occupied destinations and unsaved edits block the move.',
+      description:'Move or rename project files on explicit request. For library groups use resource_organize. Rewrites literal references. Renaming a feature or featureRule also updates its identifier. Include matching image and texture set or UI metadata together. Fixed tables, occupied destinations and unsaved edits block the move.',
       preview,
       async run(args,ctx) {
         const paths=selection(args,ctx);

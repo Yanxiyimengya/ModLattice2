@@ -37,7 +37,6 @@ export interface RecentProject extends ProjectInfo {
 export interface ProjectSession<Item extends RecentProject=RecentProject> {
   id: string;
   project: Item;
-  convertedFrom?: string;
 }
 
 export type ProjectHistoryAction = 'status' | 'undo' | 'redo' | 'refresh';
@@ -64,6 +63,9 @@ export interface ProjectBuild {
 export interface Resource {
   path: string;
   folder: boolean;
+  virtualPath?:string;
+  resourceId?:string;
+  fileId?:string;
 }
 
 export interface DiskFile {

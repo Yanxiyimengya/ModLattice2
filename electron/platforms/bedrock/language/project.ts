@@ -83,7 +83,6 @@ export class LanguageProject {
     try {
       const dir = await metadataFolder(this.view);
       const raw = JSON.parse((await readDisk(path.join(dir, 'language.json'))).content);
-      this.config.beta = typeof raw.betaApis === 'boolean' ? raw.betaApis : undefined;
       this.config.preview = raw.channel === 'preview';
     } catch (e) {
       if (!missing(e)) this.warning('Cannot read lattice/language.json');

@@ -52,7 +52,9 @@ const paths=computed(()=>platform.value?new Set(props.catalog.objects.filter(e=>
 const world = computed(() => !!props.catalog.roots.world);
 const title = computed(() => world.value ? t('kind.world') : t('commands.primaryPanel'));
 const originalFolder = shallowRef<{ folder: Folder; label: string }>();
-const model = computed(() => libraryTree(props.catalog, props.projectName, originalFolder.value));
+const organized=ref(false);
+const virtual=computed(()=>!world.value&&!organized.value);
+const model = computed(() => libraryTree(props.catalog, props.projectName, originalFolder.value,virtual.value));
 // A single click can select another row without changing the open document.
 const activeId = computed(() => {
   const id = props.selected && resourceId(props.selected);
@@ -84,7 +86,7 @@ const cursor = ref<string | null>(null);
 const selection = ref<string | null>(null);
 const selectedIds = shallowRef<string[]>([]);
 const order = computed(() => libraryOrder(view.value.nodes, expanded.value));
-const isContent = (id: string) => model.value.resources.has(id) || model.value.dirs.has(id);
+const isContent = (id: string) => model.value.resources.has(id)&&!model.value.resources.get(id)?.sourceOnly || !virtual.value&&model.value.dirs.has(id);
 // The project heading can be focused independently of content selection.
 // Search ancestors are navigation aids, not matches for Select All.
 function selectionFilter(node: TreeNode, op: TreeBulkOperation) {
@@ -121,6 +123,7 @@ const chosen = computed(() => new Set(rows.value));
 const selected = computed(() => rows.value.flatMap(id => model.value.resources.get(id)?.entry ?? []));
 const selectedFolders = computed(() => rows.value.flatMap(id => model.value.dirs.get(id)?.folder ?? []));
 function destination() {
+  if(virtual.value)return '';
   const id = selection.value;
   if (!id || !chosen.value.has(id)) return '';
   const target = (key: string) => model.value.resources.get(key)?.parent ?? (model.value.dirs.has(key) ? key : '');
@@ -132,7 +135,7 @@ function remove() {
   const id = selection.value;
   if (!id || !chosen.value.has(id)) return;
   if (selected.value.length || rows.value.length > 1) props.folders?.deleteSelection(selected.value, selectedFolders.value);
-  else if (model.value.dirs.has(id)) props.folders?.show('remove', model.value.dirs.get(id)!.folder);
+  else if (!virtual.value&&model.value.dirs.has(id)) props.folders?.show('remove', model.value.dirs.get(id)!.folder);
 }
 const sharedIds=computed(()=>{
   const seen=new Map<string,string>(),mixed=new Set<string>();
@@ -160,6 +163,7 @@ const resource = ref('');
 type RenameAction = 'resource-name' | 'editor-name' | 'file-name';
 // Preserve F2 for localized game names until an explicit editor override exists.
 function defaultRename(target: Entry): RenameAction {
+  if(virtual.value&&!(isNative(target.kind)&&profile(target.kind).file))return 'file-name';
   return target.translation && target.hash && !target.editorName ? 'resource-name' : 'editor-name';
 }
 // Keep the original hashes for optimistic writes, even if a catalog refresh
@@ -181,7 +185,7 @@ const renameFailed = reportRenameFailure(tree, issue => emit('notify', issue), r
 const renameOptions: TreeRenameOptions = {
   canRename(node) {
     const target = entry(node);
-    return !world.value && (!!target || model.value.dirs.has(node.id));
+    return !world.value && isContent(node.id);
   },
   edit(node) {
     const target = entry(node);
@@ -213,7 +217,8 @@ const renameOptions: TreeRenameOptions = {
       case 'editor-name': return props.apply({ op: 'displayName', path, name: value }, catalog.treeHash);
       case 'file-name':
         if (!props.folders) throw failure('workbench.busy');
-        return props.folders.renameFile(target, path.slice(0, path.lastIndexOf('/') + 1) + value + suffix, catalog);
+        const name=virtual.value?target.virtualPath??path:path;
+        return props.folders.renameFile(target, name.slice(0, name.lastIndexOf('/') + 1) + value + suffix, catalog);
       default: throw failure('errors.conflict');
     }
   },
@@ -233,7 +238,7 @@ const actions = computed(() => {
   if ((resource.value || group) && rows.value.length > 1)
     return selectedFolders.value.length ? [deletion] : [references,batch,deletion];
   if (creation.value.length) menu.push({ id: 'create', label: t('library.new'), icon: 'plus', children: creation.value });
-  menu.push({ id: 'new', label: t('studio.new', { kind: t('library.folder') }), icon: 'folder', shortcut: 'Insert' });
+  if(!virtual.value)menu.push({ id: 'new', label: t('studio.new', { kind: t('library.folder') }), icon: 'folder', shortcut: 'Insert' });
   const imports: MenuItem[] = [];
   for (const e of categories.value) {
     if (isNative(e.kind)) continue;
@@ -255,6 +260,9 @@ const actions = computed(() => {
     const kind = target?.kind;
     const animation = isMotion(kind);
     const action = target && defaultRename(target);
+    if(target?.virtualPath)menu.push({id:'copy-path',icon:'link',label:t('library.copyPath')});
+    if(model.value.resources.get(resourceId(resource.value))?.sourceOnly)
+      return [{id:'open',label:t('library.open'),icon:'file' as const},...menu.filter(item=>item.id==='copy-path')];
     const png = /\.png$/i.test(resource.value);
     menu.push({ id: 'open', label: kind && plugin(kind).inspector === 'asset' && kind!=='model' && !animation && !png ? t('library.inspect') : t('library.open'), icon: 'file' });
     if(targets.value.length)menu.push({id:'platform',label:t('studio.scope.platform'),icon:scopeIcons[targets.value[0].scope]});
@@ -268,10 +276,10 @@ const actions = computed(() => {
     menu.push({ id: animation?'motion-name':'editor-name', label: t('library.renameEditor'), icon: 'text', shortcut: action==='editor-name'?'F2':undefined });
     if (target?.editorName) menu.push({ id: 'reset-name', label:t('library.resetEditor'), icon:'reset' });
     if (animation || png || kind==='model') menu.push({ id: 'inspect', label: t('library.inspect'), icon: 'sliders' });
-    menu.push({ id: 'place', label: t('library.place'), icon: 'folder' });
+    if(!virtual.value)menu.push({ id: 'place', label: t('library.place'), icon: 'folder' });
     if (kind && !(isNative(kind) && profile(kind).file)) {
-      if (!animation && !target?.translation) menu.push({ id: 'file-name', label: t('library.renameFile'), icon: 'file' });
-      if (!isNative(kind) && (plugin(kind).pack === 'rp' || animation))
+      if (virtual.value||!animation && !target?.translation) menu.push({ id: 'file-name', label: t('library.renameFile'), icon: 'file' });
+      if (!virtual.value&&!isNative(kind) && (plugin(kind).pack === 'rp' || animation))
         menu.push({ id: 'asset-move', label: t('library.path'), icon: 'file' });
       else menu.push(batch);
     }
@@ -295,6 +303,11 @@ function picked() {
   input.value = '';
 }
 async function choose(id: string) {
+  if(id==='copy-path'){
+    const path=model.value.resources.get(resourceId(resource.value))?.entry.virtualPath;
+    if(path)try{await navigator.clipboard.writeText(path);}catch(error){emit('notify',errorMessage(error));}
+    return;
+  }
   if(id.startsWith('ext:'))return emit('extension',id,resource.value);
   if(id==='platform')return emit('platform',targets.value);
   if (id === 'open' || id === 'inspect') return emit('open', resource.value, id === 'inspect');
@@ -372,7 +385,7 @@ function setContext(id?: string) {
   toolbar.value = !id;
   const item = id ? model.value.resources.get(id) : undefined;
   resource.value = item?.entry.path ?? '';
-  context.value = model.value.dirs.get(item?.parent ?? id ?? destination())?.folder;
+  context.value = virtual.value?undefined:model.value.dirs.get(item?.parent ?? id ?? destination())?.folder;
 }
 function command(event: KeyboardEvent) {
   if (world.value || !treeCommandEvent(event) || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -385,7 +398,7 @@ function command(event: KeyboardEvent) {
     if (chosen.value.has(id) || model.value.resources.has(id) && selected.value.length) remove();
   } else if (id === selection.value && rows.value.length <= 1) {
     setContext(id);
-    choose('new');
+    if(!virtual.value)choose('new');
   }
 }
 function contextMenu(event: MouseEvent, node: TreeNode | null, open: (event: MouseEvent) => void) {
@@ -421,6 +434,7 @@ const canDrop = computed(() => {
   const data = props.catalog.tree;
   const results = new Map<string, boolean>();
   return ({ source, target, insert }: TreeMove) => {
+    if(virtual.value)return !!entry(source)&&!!target&&model.value.dirs.has(target.id)&&!insert;
     if (insert?.id === projectRoot || source.id === projectRoot) return false;
     const batch = isBatch(source);
     if (batch && insert && chosen.value.has(insert.id)) return false;
@@ -441,6 +455,14 @@ async function drop({ source, target, insert }: TreeMove) {
   const parent = folderId(target?.id);
   const item = entry(source);
   try {
+    if(virtual.value){
+      if(item&&target&&model.value.dirs.has(target.id)){
+        const entries=isBatch(source)?selected.value:[item];
+        const directory=target.id.slice('vfs:'.length);
+        props.folders?.show('batch',undefined,'',entries,[],entries.map(e=>directory+'/'+e.path.split('/').at(-1)));
+      }
+      return;
+    }
     const batch = isBatch(source) ? rows.value : undefined;
     const change: Organize = batch && selectedFolders.value.length ? { op: 'moveRows', ids: moving.value, parent, insert }
       : batch ? { op: 'placeMany', paths: selected.value.map(e => e.path), parent, insert }
@@ -468,6 +490,8 @@ defineExpose({ platform, focus, scrollTo, reveal, destination, commitRename: () 
           <div class="library-header">
             <div class="search" @keydown.esc="query = ''; platform = ''">
               <LInput v-model="query" type="search" @keydown.enter.prevent="first" icon="search" :label="t('library.search', { section: title })" :placeholder="t('common.search')"/>
+              <LButton v-if="!world" variant="subtle" :icon="virtual?'layers':'folder'" icon-only
+                       :label="t(virtual?'library.groups':'library.files')" @click="organized=!organized"/>
               <LButton v-if="!world" variant="subtle" icon="plus" icon-only :label="t('library.new')"
                        aria-haspopup="menu" :aria-expanded="toolbar && opened" @click="toolbarMenu"/>
               <LButton variant="subtle" icon="reset" icon-only :label="t('commands.refresh')" @click="emit('command', 'refresh')"/>
@@ -491,7 +515,7 @@ defineExpose({ platform, focus, scrollTo, reveal, destination, commitRename: () 
               <LIcon v-else :name="node.icon!" :class="{ warning: entry(node)?.issue }"/>
             </template>
             <template #default="{ node }">
-              <span>{{ node.id === activeId && !entry(node)?.editorName && activeName || node.label }}</span>
+              <span>{{ !virtual && node.id === activeId && !entry(node)?.editorName && activeName || node.label }}</span>
             </template>
             <template #rename-error="{ message }">{{ display(errorMessage(message)) }}</template>
             <template #trailing="{ node }">
@@ -502,7 +526,7 @@ defineExpose({ platform, focus, scrollTo, reveal, destination, commitRename: () 
                 <span v-if="!platform&&byPath.get(entry(node)!.path)?.scope==='java'" class="scope-mark" :title="t('studio.scope.java')"><LIcon name="code"/></span>
                 <i v-if="dirty.has(entry(node)!.path)">●</i>
                 <small v-if="(entry(node)!.controllers ?? entry(node)!.animations ?? []).length>1" class="motion-count">{{ (entry(node)!.controllers ?? entry(node)!.animations)!.length }}</small>
-                <small v-if="entry(node)!.kind === 'script'">{{ entry(node)!.path.split('.').at(-1)?.toUpperCase() }}</small>
+                <small v-if="!virtual && entry(node)!.kind === 'script'">{{ entry(node)!.path.split('.').at(-1)?.toUpperCase() }}</small>
               </template>
             </template>
             <template #empty>{{ searching ? t('library.noResults') : t('library.empty') }}</template>

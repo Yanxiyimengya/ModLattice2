@@ -5,6 +5,7 @@ import { getExecutedCommandSegments } from '../language/mct/langcore/mcfunction/
 import { findStaticScriptLiterals, scanScript } from '../language/mct/langcore/javascript/ScriptCodeScan';
 import { analyzeScriptApi } from '../language/mct/langcore/javascript/ScriptApiProvenance';
 import type { Roots } from '../bedrock';
+import { scriptSpecifier } from '../../../vfs/scripts';
 import type { Definition, Facts, Field, Registry } from './graph';
 import { canonical } from './scan';
 
@@ -98,9 +99,9 @@ export function scanCode(file: Facts, text: string, roots: Roots) {
   const literals = new Map(findStaticScriptLiterals(source,scan).map(v=>[v.offsets[0]-1,v]));
   for (const [start,{value, offsets}] of literals) {
     const prefix = scan.code.slice(Math.max(0,start-128),start).trimEnd();
-    if (!/^\.\.?\//.test(value) || !/(?:\b(?:import|from)|\b(?:import|require)\s*\()$/.test(prefix) ||
+    if ((!/^\.\.?\//.test(value)&&!scriptSpecifier(value)) || !/(?:\b(?:import|from)|\b(?:import|require)\s*\()$/.test(prefix) ||
         prefix.endsWith('(') && !/^\s*[,)]/.test(scan.code.slice(offsets.at(-1)!+1))) continue;
-    const native = path.posix.join(path.posix.dirname(from.id),value);
+    const native = value.startsWith('/')?value.slice(1):path.posix.join(path.posix.dirname(from.id),value);
     if (native.startsWith('../') || roots.bp === undefined) continue;
     const candidates = /\.[cm]?[jt]s$/i.test(native) ? [native] : [native+'.js',native+'/index.js'];
     for (const [i,candidate] of candidates.entries())

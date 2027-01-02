@@ -1,4 +1,4 @@
-import type { DeploymentChecks, RuntimeAdapter, RuntimeController, RuntimeSignal } from './adapter';
+import type { DeploymentChecks, RuntimeController, RuntimeSignal } from './adapter';
 import type { TargetId } from './protocol';
 
 export const targetId = (platform: string, key: string): TargetId => `${platform}:${key}`;
@@ -23,6 +23,6 @@ export interface RuntimeStore {
 export interface RuntimeHost<Signal extends RuntimeSignal> {
   uuid(): string;
   controller(): RuntimeController<Signal>;
-  open(project: string, adapters: Iterable<RuntimeAdapter<Signal>>): Promise<RuntimeStore>;
+  open(project: string): Promise<RuntimeStore>;
   verifyView(path: string): Promise<void>;
 }

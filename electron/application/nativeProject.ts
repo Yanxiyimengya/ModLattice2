@@ -8,6 +8,7 @@ import { diagnostic, failure, msg } from '../i18n';
 import type { ProjectEdit, ProjectSnapshot, ProjectStore } from '../kernel';
 import type { Change, Projection, Relocation } from './projection';
 import type { Lease, PlatformWorkspace, ProjectPlatform, WorkspaceHost } from './platform';
+import type { ProjectVfs } from '../vfs/filesystem';
 
 export async function inspectProject(root:string,host:WorkspaceHost):Promise<ProjectInfo> {
   try {
@@ -26,6 +27,15 @@ export async function inspectProject(root:string,host:WorkspaceHost):Promise<Pro
 }
 
 export class NativeProject implements Projection {
+  #index?:{snapshot:ProjectSnapshot;files:ProjectVfs};
+  get vfs(){
+    const snapshot=this.store.snapshot;
+    if(this.#index?.snapshot!==snapshot){
+      const files=this.#workspace.filesystem();
+      this.#index={snapshot,files};
+    }
+    return this.#index.files;
+  }
   readonly #workspace: PlatformWorkspace;
   readonly #unregister: () => void;
   #hashes: ReadonlyMap<string, string>;
@@ -40,7 +50,6 @@ export class NativeProject implements Projection {
     readonly source: string, readonly store: ProjectStore, readonly profile: string,
     private readonly host:WorkspaceHost, private readonly lease:Lease, view:PlatformWorkspace,
     readonly platform:ProjectPlatform,
-    readonly convertedFrom?: string,
   ) {
     this.#workspace = view;
     this.root = lease.root;
@@ -48,7 +57,7 @@ export class NativeProject implements Projection {
     this.#unregister = host.register(this);
   }
 
-  static async #attach(host:WorkspaceHost,root:string,store:ProjectStore,convertedFrom?:string,
+  static async #attach(host:WorkspaceHost,root:string,store:ProjectStore,
     profile=store.snapshot.manifest.defaultProfile) {
     const driver=host.platforms.forProfile(store.snapshot,profile);
     const view=driver.attach(store,host.cache);
@@ -56,37 +65,32 @@ export class NativeProject implements Projection {
     try {
       const info=await view.mount(lease.root,profile);
       driver.check(info);
-      return new NativeProject(root,store,profile,host,lease,view,driver,convertedFrom);
+      return new NativeProject(root,store,profile,host,lease,view,driver);
     } catch(error) {
       await host.release(lease,view.logicalHashes(store.snapshot,profile),driver.emptyDirectories,view.ownership?.(lease.root)).catch(()=>{});
       throw error;
     }
   }
 
-  static async open(host:WorkspaceHost,root:string,fallback?:string) {
-    if(await host.native(root))return NativeProject.#attach(host,root,await host.open(root));
-    if(!fallback||host.inside(root,host.cache))throw failure('errors.chooseProject');
-    return NativeProject.importDirectory(host,root,{fallback});
+  static async open(host:WorkspaceHost,root:string) {
+    if(!await host.native(root))throw failure('errors.chooseProject');
+    return NativeProject.#attach(host,root,await host.open(root));
   }
 
-  static async importDirectory(host:WorkspaceHost,root:string,target:{fallback:string}|{destination:string}) {
+  static async importDirectory(host:WorkspaceHost,root:string,destination:string) {
     if(await host.native(root)||host.inside(root,host.cache))throw failure('errors.chooseProject');
     const driver=host.platforms.require();
     if(!driver.importDirectory)throw failure('errors.targetUnsupported');
     const info=await driver.inspect(root);
     if(info.metadataError)throw failure('errors.projectRead');
     driver.check(info);
-    let copy:string;
-    if('destination' in target){
-      copy=target.destination;
-      if(host.inside(root,copy)||host.inside(copy,root))throw failure('errors.targetFolder');
-      await host.reserve(copy);
-    }else copy=await host.reserveCopy(root,target.fallback);
+    if(host.inside(root,destination)||host.inside(destination,root))throw failure('errors.targetFolder');
+    await host.reserve(destination);
     try {
-      const store=await driver.importDirectory(copy,info);
-      return await NativeProject.#attach(host,copy,store,root);
+      const store=await driver.importDirectory(destination,info);
+      return await NativeProject.#attach(host,destination,store);
     }catch(error){
-      await host.discardEmpty(copy);
+      await host.discardEmpty(destination);
       throw error;
     }
   }
@@ -289,7 +293,7 @@ export class NativeProject implements Projection {
 
   async select(profile: string) {
     await this.#verifyMount();
-    const next = await NativeProject.#attach(this.host, this.source, this.store, undefined, profile);
+    const next = await NativeProject.#attach(this.host, this.source, this.store, profile);
     next.#generation = this.#generation + 1;
     if (this.platform === next.platform) next.#runChoice = this.#runChoice;
     return next;

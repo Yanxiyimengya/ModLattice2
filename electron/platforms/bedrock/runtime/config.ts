@@ -1,9 +1,7 @@
 import path from 'node:path';
 import { sourceRoot } from '../../../hosts/application/writes';
-import { checkEntry, digest, missing, readBytes } from '../../../files';
+import { checkEntry, digest } from '../../../files';
 import { failure, msg } from '../../../i18n';
-import { validUUID } from '../native/manifest';
-import type { Migration } from '../../../runtime/adapter';
 import type { Field, Settings } from '../../../runtime/protocol';
 import { dictionary } from '../../../runtime/store';
 import type { Receipts } from './deploy';
@@ -38,29 +36,6 @@ export function receipts(value: unknown): Receipts {
 // GDK accounts have different world stores but share the same physical packs.
 // Never let one account overwrite files against another account's stale hash.
 export const packScope = (packs: string) => digest(Buffer.from(path.resolve(packs).toLowerCase()));
-
-export async function migrate(directory: string, hash: string): Promise<Migration | undefined> {
-  const raw = await readBytes(path.join(directory, 'bedrock-' + hash + '.json'), 4 * 1024 * 1024)
-    .catch(error => { if (!missing(error)) throw error; });
-  if (!raw) return;
-  const old = JSON.parse(raw.toString('utf8'));
-  const saved = old?.profile;
-  if (!saved || !validUUID(old.owner) || typeof saved.target !== 'string' || !Array.isArray(saved.worlds) ||
-      !saved.worlds.every(validWorld)) throw failure('errors.settingsChanged');
-  const profiles: Record<string, Profile> = Object.create(null);
-  const deployments: Record<string, Receipts> = Object.create(null);
-  for (const world of saved.worlds as TestWorld[]) {
-    (profiles[world.target] ??= profile(undefined, world.target)).worlds.push(world);
-  }
-  if (saved.target) {
-    profiles[saved.target] = profile({ ...saved, worlds: profiles[saved.target]?.worlds ?? [] }, saved.target);
-  }
-  for (const [folder, hash] of Object.entries(receipts(old.receipts))) {
-    const key = packScope(path.dirname(path.dirname(folder)));
-    (deployments[key] ??= {})[folder] = hash;
-  }
-  return { owner: old.owner, selected: saved.target, profiles, deployments };
-}
 
 export function fields(target: Target, saved: Profile): Field[] {
   return [

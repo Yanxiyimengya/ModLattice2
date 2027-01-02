@@ -204,8 +204,10 @@ export function createWorkbench(current:WorkspaceSession) {
               row.kind==='item' && row.properties.scope==='common' && row.key ? [row.key] : [])
           : undefined;
         const snapshot=commonItems&&current.native?.store.snapshot;
-        const catalog = { ...native, commonItems,platforms:snapshot&&platformEntries(snapshot),platformRevision:snapshot?.revision,
-          blockedJavaProfiles:snapshot&&targetProfiles(snapshot).blocked,entries: references.entries, revision: generation };
+        const fs=current.native?.vfs;
+        const address=<T extends {path:string}>(row:T)=>({...row,virtualPath:fs?.path(row.path)});
+        const catalog = { ...native, objects:native.objects.map(address), commonItems,platforms:snapshot&&platformEntries(snapshot),platformRevision:snapshot?.revision,
+          blockedJavaProfiles:snapshot&&targetProfiles(snapshot).blocked,entries: references.entries.map(address), revision: generation };
         if(language&&catalog.platforms&&current.session?.id===id&&generation===current.epoch)
           language.setScopes(new Map(catalog.platforms.filter(r=>r.kind==='script').map(r=>[r.path,r.scope])));
         signal.throwIfAborted();

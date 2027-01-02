@@ -29,23 +29,19 @@ function pattern(input:Json|undefined) {
     (!/[{}]/.test(g) || /^[^{}]*\{[\w.-]+(?:,[\w.-]+){1,7}\}[^{}]*$/.test(g)),'bad_args');
   return (name:string)=>posix.matchesGlob(g.includes('/')?name:posix.basename(name),g);
 }
-export function scopeFilter(input:Dict) {
-  const dir=String(input.directory??'').replace(/\/$/,'');
-  check(!input.directory || dir && projectPath(dir),'denied');
-  const root=dir?dir+'/':'',include=pattern(input.include),exclude=pattern(input.exclude);
+export function scopeFilter(input:Dict,virtual=false) {
+  const raw=String(input.directory??'');
+  const dir=(virtual?raw.replace(/^\//,''):raw).replace(/\/$/,'');
+  check(!raw || virtual&&raw==='/' || dir && projectPath(dir),'denied');
+  const root=(virtual?'/':'')+(dir?dir+'/':''),include=pattern(input.include),exclude=pattern(input.exclude);
   return {root,accept:(p:string)=>p.startsWith(root) && (!include||include(p.slice(root.length))) && !exclude?.(p.slice(root.length))};
 }
 
-export function listing(files:string[],stamp:string,input:Dict,projectText:(path:string)=>boolean,folders:string[]=[]):Dict {
-  const {root,accept}=scopeFilter(input),q=String(input.query??'').toLowerCase();
+export function listing(files:string[],stamp:string,input:Dict,projectText:(path:string)=>boolean):Dict {
+  const {root,accept}=scopeFilter(input,files.some(p=>p.startsWith('/'))),q=String(input.query??'').toLowerCase();
   const paths=files.filter(p=>accept(p)&&p.toLowerCase().includes(q));
   const entries=new Map<string,number>();
   const depth=Number(input.depth??(input.tree?1:20));
-  // The editor library also contains explicitly created, empty folders.
-  if (input.tree && !input.include && !input.exclude) for (const dir of folders) {
-    if (dir!==root && dir.startsWith(root) && dir.slice(root.length,-1).split('/').length<=depth &&
-        dir.toLowerCase().includes(q)) entries.set(dir,0);
-  }
   let total=0,text=0;
   for (const p of paths) {
     const segments=p.slice(root.length).split('/');
@@ -172,7 +168,7 @@ export interface SearchView {
   resourceId?:(path:string)=>string|undefined;
 }
 export async function search(view:SearchView,input:Dict,ctx:Invocation):Promise<Dict> {
-  const scope=scopeFilter(input),q=String(input.path??'').toLowerCase();
+  const scope=scopeFilter(input,view.paths.some(p=>p.startsWith('/'))),q=String(input.path??'').toLowerCase();
   const paths=view.paths.filter(p=>scope.accept(p)&&p.toLowerCase().includes(q));
   const mode=String(input.mode??'lines'),limit=Number(input.limit??18);
   const matches:Dict[]=[];

@@ -202,10 +202,11 @@ export function useStudio(props: { session: string; project: Project }, docs: Re
       }
       if (doc !== current.value || doc.revision !== revision || doc.external) throw failure('studio.changed');
       if (slot === 'icon') {
-        const key = await window.desktop.registerIcon(props.session, path, catalog.value.atlasHash, true);
+        const address=catalog.value.objects.find(e=>e.path===path)?.virtualPath;
+        const key = await window.desktop.registerIcon(props.session, address??path, catalog.value.atlasHash, true);
         await refresh();
         if (doc === current.value && doc.revision === revision && !doc.external) {
-          property('icon', key);
+          property('icon',address?.startsWith('/textures/')?address:key);
           clearInspection();
         } else notify(msg('studio.reselect'));
         return;
@@ -260,7 +261,13 @@ export function useStudio(props: { session: string; project: Project }, docs: Re
   async function openObject(path: string, inspectOnly = false) {
     path=catalog.value.objects.find(o=>o.path===path)?.biomeAsset?.primary??path;
     const obj = catalog.value.objects.find(o => o.path === path);
-    if (!obj) return;
+    if (!obj) {
+      if(catalog.value.entries?.some(row=>row.path===path&&!row.folder)){
+        clearInspection();
+        await open(path);
+      }
+      return;
+    }
     if (!inspectOnly && /\.png$/i.test(path)) {
       clearInspection();
       await open(path);

@@ -1,10 +1,10 @@
 import ts from 'typescript';
 import {readType,dependencies} from '../language/versions';
 import {javaTypes,coreTypes} from './scriptApi';
-import {posix} from 'node:path';
+import {moduleAddress} from '../../../vfs/scripts';
 
 export const emittedPath=(path:string)=>path.replace(/\.ts$/,'.js');
-export const resolveScript=(path:string,spec:string)=>emittedPath(posix.join(posix.dirname(path),spec));
+export const resolveScript=(path:string,spec:string)=>emittedPath(moduleAddress(path,spec));
 
 // A closed, in-memory type host. No user tsconfig, plugins or module execution.
 // Share the parsed declarations across scripts and all three target builds.

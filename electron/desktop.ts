@@ -53,7 +53,7 @@ export function attachDesktop(win: BrowserWindow, url: string, launch?:Launch) {
     if (!page.isDestroyed() && page.getURL() === url) page.send('language-event', event);
   }, event => {
     if (!page.isDestroyed() && page.getURL() === url) page.send('runtime-event', event);
-  }, () => {local.close();agent?.reset();}, () => defaultRoot, async file => {
+  }, () => {local.close();agent?.reset();}, async file => {
     const error = await shell.openPath(file);
     if (error) throw new Error(error);
   }, prepareAgent);

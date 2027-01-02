@@ -1,6 +1,6 @@
 export const zh = {
   'documents.filename': "请填写文件名。",
-  'documents.relativePath': "请填写项目内的相对路径，不要用盘符、根目录、. 或 ..。",
+  'documents.relativePath': "请输入项目内的路径，不能包含盘符、重复斜杠、. 或 .. 路径段。",
   'documents.invalidPath': "请检查路径中的文件名和目录名，避免保留名、无效字符或末尾的空格和句点。",
   'documents.structurePath': "请将结构保存在 structures 目录中，文件名以 .mcstructure 结尾。",
   'documents.version': '已保存 {path}, SHA-256 {hash}',
@@ -23,7 +23,7 @@ export const zh = {
   'documents.discardReload': "放弃并重新加载",
   'documents.exists': "文件已存在，请使用其他名称",
   'documents.external': "磁盘文件已更改。取消后可以另存草稿，或直接放弃本地更改。",
-  'documents.hint': "可输入子目录，例如 BP/items/example.json。已有文件会保留。",
+  'documents.hint': "可输入子目录，例如 /items/example.json。已有文件会保留。",
   'documents.noSource': "此对象没有可另存的源码",
   'documents.number': "请使用有效的 JSON 数字",
   'documents.open': "此文件已打开，请使用其他名称",
@@ -37,7 +37,7 @@ export const zh = {
 
 export const en = {
   'documents.filename': "Enter a file name.",
-  'documents.relativePath': "Enter a project-relative path without a drive letter, leading slash, . or .. segments.",
+  'documents.relativePath': "Enter a project path without drive letters, repeated slashes, . or .. segments.",
   'documents.invalidPath': "Check the file and folder names for reserved words, invalid characters, trailing spaces or trailing periods.",
   'documents.structurePath': "Save the structure in the structures folder with a .mcstructure extension.",
   'documents.version': 'Saved {path}, SHA-256 {hash}',
@@ -60,7 +60,7 @@ export const en = {
   'documents.discardReload': "Discard and Reload",
   'documents.exists': "File already exists. Choose another name.",
   'documents.external': "The file changed on disk. Cancel to save your draft under a different name, or discard your local changes.",
-  'documents.hint': "You can include a subfolder, such as BP/items/example.json. Existing files are preserved.",
+  'documents.hint': "You can include a subfolder, such as /items/example.json. Existing files are preserved.",
   'documents.noSource': "This resource has no source to save separately.",
   'documents.number': "Enter a valid JSON number.",
   'documents.open': "This file is already open. Choose another name.",

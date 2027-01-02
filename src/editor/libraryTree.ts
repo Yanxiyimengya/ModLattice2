@@ -20,7 +20,7 @@ export const projectRoot = 'root:project';
 export const folderId = (id?: string) => id === projectRoot ? '' : id ?? '';
 export function resourceTitle(entry: Entry) {
   const ids = entry.nativeIds ?? entry.controllers ?? entry.animations ?? entry.geometry ?? [];
-  return [...new Set([entry.label, plugin(entry.kind).label, entry.id, ...ids, entry.path])].filter(Boolean).join('\n');
+  return [...new Set([entry.label, plugin(entry.kind).label, entry.id, ...ids, entry.virtualPath??entry.path])].filter(Boolean).join('\n');
 }
 interface Directory extends TreeNode {
   folder: Folder;
@@ -30,6 +30,7 @@ interface Directory extends TreeNode {
 interface Resource extends TreeNode {
   entry: Entry;
   parent: string;
+  sourceOnly?: boolean;
 }
 
 export function projectFolders(catalog: Catalog) {
@@ -37,13 +38,13 @@ export function projectFolders(catalog: Catalog) {
 }
 
 /** Directory IDs and native paths stay in separate namespaces. No writes to the catalog. */
-export function libraryTree(catalog: Catalog, projectName: string, original?: { folder: Folder; label: string }) {
+export function libraryTree(catalog: Catalog, projectName: string, original?: { folder: Folder; label: string },files=false) {
   const sections = panels(catalog.roots);
   const world = !!catalog.roots.world;
   const categories = sections.flatMap(section => resourceTypes(catalog.target ?? '', catalog.roots, section));
   const folders: Folder[] = world
     ? categories.map(e => ({ id: e.kind, parent: '', panel: 'content', name: e.label }))
-    : projectFolders(catalog);
+    : files?[]:projectFolders(catalog);
   const dirs = new Map<string, Directory>();
   const resources = new Map<string, Resource>();
   const nodes: TreeNode[] = [];
@@ -60,19 +61,45 @@ export function libraryTree(catalog: Catalog, projectName: string, original?: { 
   }
   // A directory can precede its parent in folders.json after a move.
   for (const dir of dirs.values()) children(dir.folder.parent).push(dir);
-  for (const entry of catalog.objects) {
+  const byAlias=new Map(catalog.objects.map(row=>[row.path,row]));
+  const entries:Entry[]=files?(catalog.entries??[]).flatMap((file):Entry[]=>{
+    if(!file.virtualPath||file.folder)return [];
+    const entry=byAlias.get(file.path);
+    if(entry)return [entry];
+    if(!/\.(?:jsonc?|[cm]?js|ts|mcfunction|molang|txt|md|lang|xml|ya?ml|toml|properties|glsl|hlsl|material)$/i.test(file.path))return [];
+    return [{path:file.path,virtualPath:file.virtualPath,label:file.virtualPath.split('/').at(-1)!,kind:'config'}];
+  }):catalog.objects;
+  for (const entry of entries) {
     if(entry.biomeAsset&&entry.path!==entry.biomeAsset.primary)continue;
     const section = plugin(entry.kind).section;
-    if (!sections.includes(section) || (!world && !libraryEntry(entry))) continue;
-    const parent = section === 'world' ? entry.kind : parentOf(catalog.tree, entry);
+    if(!files&&(!sections.includes(section) || (!world && !libraryEntry(entry))))continue;
+    let parent = files?'':section === 'world' ? entry.kind : parentOf(catalog.tree, entry);
+    let label=entry.label;
+    if(files&&!world){
+      const parts=(entry.virtualPath??'/'+entry.path).slice(1).split('/');
+      label=parts.pop()!;
+      for(const name of parts){
+        const id=(parent||'vfs:')+'/'+name;
+        if(!dirs.has(id)){
+          const folder:Folder={id,name,parent,panel:'content'};
+          const dir:Directory={id,label:name,icon:'folder',children:[],folder};
+          dirs.set(id,dir);
+          children(parent).push(dir);
+        }
+        parent=id;
+      }
+    }
     const resource: Resource = {
-      id: resourceId(entry.path), label: entry.label, icon: entry.issue ? 'alert' : icons[entry.kind], entry, parent,
+      id: resourceId(entry.path), label, icon: entry.issue ? 'alert' : icons[entry.kind], entry, parent,
+      sourceOnly:files&&(!byAlias.has(entry.path)||!libraryEntry(entry)),
     };
     resources.set(resource.id, resource);
     children(parent).push(resource);
   }
   if (!world) {
-    const compare = (a: TreeNode, b: TreeNode) => byPosition(catalog.tree, a.id, b.id);
+    const compare = (a: TreeNode, b: TreeNode) => files?
+      Number(!!b.children)-Number(!!a.children)||a.label.localeCompare(b.label,undefined,{numeric:true}):
+      byPosition(catalog.tree, a.id, b.id);
     nodes.sort(compare);
     for (const dir of dirs.values()) dir.children.sort(compare);
   }
@@ -107,7 +134,7 @@ export function libraryView(model: ReturnType<typeof libraryTree>, query: string
     const { entry, parent } = resource;
     return (!visible || visible.has(entry.path)) && (!text ||
       [entry.id,entry.nativeRoot,...entry.nativeIds??[],...entry.soundIds??[],...entry.namedSoundIds??[], ...(entry.animations ?? entry.controllers ?? entry.geometry ?? []),
-        entry.label, ...entry.searchNames??[], entry.translation, entry.path, entry.kind, plugin(entry.kind).label, dirs.get(parent)?.label, entry.particleTexture, ...entry.particleRefs ?? []]
+        entry.label, ...entry.searchNames??[], entry.translation, entry.virtualPath, entry.path, entry.kind, plugin(entry.kind).label, dirs.get(parent)?.label, entry.particleTexture, ...entry.particleRefs ?? []]
         .join(' ').toLowerCase().includes(text));
   }
   const filtered = matches ? filterTree(model.nodes, node => {

@@ -29,6 +29,9 @@ function suggestion(item: Result, fallback: IRange) {
 }
 interface Host {
   session: string; root: string;
+  address(path:string):string;
+  alias(path:string):string;
+  paths():Iterable<string>;
   document(path: string): Model | undefined;
   navigate(path: string, range?: IRange): Promise<void>;
   apply(origin: string, plan: Plan, forRename?: boolean): Promise<languages.WorkspaceEdit | undefined>;
@@ -39,10 +42,18 @@ export function connectLanguage(host: Host) {
   const active = new Set<number>();
   const temporary = new Set<Model>();
   const root = Uri.file(host.root).path.replace(/\/$/, '') + '/';
-  const uri = (path: string) => path.startsWith('ml-types:') ? Uri.parse(path) :
-    Uri.from({ scheme: 'file', path: root + path });
+  const uri = (path:string)=>{
+    if(path.startsWith('ml-types:'))return Uri.parse(path);
+    const address=host.address(path);
+    return address.startsWith('/')?Uri.from({scheme:'modlattice',authority:host.session,path:address}):
+      Uri.from({scheme:'file',path:root+path});
+  };
   const relative = (resource: Uri) => {
     if (resource.scheme === 'ml-types') return resource.toString(true);
+    if(resource.scheme==='modlattice'&&resource.authority===host.session){
+      const alias=host.alias(resource.path);
+      return alias===resource.path?undefined:alias;
+    }
     if (resource.scheme !== 'file' || resource.authority || !resource.path.toLowerCase().startsWith(root.toLowerCase())) return;
     const path = resource.path.slice(root.length);
     return path.split('/').every(s => s && s !== '..' && s !== '.' && !/[\\:]/.test(s)) ? path : undefined;
@@ -117,8 +128,22 @@ export function connectLanguage(host: Host) {
   for (const id of supported) {
     const script = id === 'javascript' || id === 'typescript';
     providers.push(languages.registerCompletionItemProvider(id, {
-      triggerCharacters: script ? ['.', "'", '"'] : id === 'json' ? ['"', ':', '.', '/'] : ['.', ' ', ':', '@', '='],
+      triggerCharacters: script ? ['.', "'", '"','/'] : id === 'json' ? ['"', ':', '.', '/'] : ['.', ' ', ':', '@', '='],
       async provideCompletionItems(model, p, _, token) {
+        if((script||id==='json')&&relative(model.uri)){
+          const head=model.getLineContent(p.lineNumber).slice(0,p.column-1);
+          const prefix=(script?/(?:\bfrom|\bimport\s*\(?)\s*["'](\/[^"']*)$/:/[:\[]\s*"(\/[^"]*)$/).exec(head)?.[1];
+          if(prefix){
+            const range={startLineNumber:p.lineNumber,endLineNumber:p.lineNumber,startColumn:p.column-prefix.length,endColumn:p.column};
+            const suggestions:languages.CompletionItem[]=[];
+            for(const path of host.paths()){
+              if(!path.startsWith(prefix)||!(script?/^\/scripts\/.+\.[jt]s$/:/^\/textures\/.+\.(png|tga)$/i).test(path))continue;
+              suggestions.push({label:path,kind:kinds.File,insertText:path,range});
+              if(suggestions.length===150)break;
+            }
+            if(suggestions.length)return {suggestions,incomplete:suggestions.length===150};
+          }
+        }
         const version = model.getVersionId();
         const rows = await query(model, 'completion', token, { position: position(p) });
         if (!rows) return;
@@ -151,7 +176,14 @@ export function connectLanguage(host: Host) {
           dispose() {} };
       },
     }), languages.registerDefinitionProvider(id, {
-      async provideDefinition(m,p,token) { return targets(await query(m,'definition',token,{ position: position(p) }), false, token); },
+      async provideDefinition(m,p,token) {
+        if(script&&relative(m.uri))for(const match of m.getLineContent(p.lineNumber).matchAll(/["'](\/scripts\/[^"']+)["']/g)){
+          const address=match[1],alias=host.alias(address);
+          if(match.index<p.column&&p.column<=match.index+match[0].length&&alias!==address)
+            return {uri:uri(alias),range:{startLineNumber:1,endLineNumber:1,startColumn:1,endColumn:1}};
+        }
+        return targets(await query(m,'definition',token,{ position: position(p) }), false, token);
+      },
     }), languages.registerReferenceProvider(id, {
       async provideReferences(m,p,c,token) {
         return targets(await query(m,'references',token,{ position: position(p), includeDeclaration: c.includeDeclaration }), true, token);

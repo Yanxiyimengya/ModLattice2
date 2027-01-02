@@ -8,22 +8,19 @@ import { rows,renderer } from './codec';
 import { documentJson } from '../bedrock';
 import { textOf } from '../schema';
 import { validatePortableFields } from './portableFields';
-import { inheritedBlocks } from './portable';
 
 export function platformEntries(snapshot:ProjectSnapshot):PlatformEntry[]{
   const result:PlatformEntry[]=[];
-  const index=rows(snapshot),inherited=inheritedBlocks(index.records);
+  const index=rows(snapshot);
   for(const {record:r,path} of index.files.values()){
     if(!isPortable(r.kind))continue;
-    const mask=inherited.get(r.id);
-    const selected=mask?(mask.size===loaders.length?undefined:[...mask]):
-      r.properties.scope==='common'?undefined:r.properties.loaders;
+    const selected=r.properties.scope==='common'?undefined:r.properties.loaders;
     const bindings:PlatformEntry['links']={};
     for(const key of links){
       const edge=r.references.find(e=>e.role==='java/'+key);
       if(edge)bindings[key]=edge.target;
     }
-    result.push({id:r.id,path,kind:platformKind(r.kind),key:r.key,food:r.kind==='item'&&typeof r.properties.nutrition==='number',scope:mask?'common':scopes.find(s=>s===r.properties.scope)??'bedrock',
+    result.push({id:r.id,path,kind:platformKind(r.kind),key:r.key,food:r.kind==='item'&&typeof r.properties.nutrition==='number',scope:scopes.find(s=>s===r.properties.scope)??'bedrock',
       loaders:Array.isArray(selected)?loaders.filter(l=>selected.includes(l)):undefined,
       ...(typeof r.properties.motionConfig==='string'?{motionConfig:r.properties.motionConfig}:{}),
       tab:tabs.find(t=>t===r.properties.javaTab),links:bindings});

@@ -138,12 +138,24 @@ export function documentOperations(context:EditorContext):Operations {
         if (result.status==='saved') invalidate(relative);
         return result;
       }
-      const data = encodeText(relative, text);
+      const source=text;
+      let data = encodeText(relative, text);
+      let resolved:Awaited<ReturnType<typeof context.bindings.resolvePaths>>|undefined;
       // A loose native directory without a declared target remains a general source editor.
       const validate = targetContext(info).known || !!info.metadataHash;
       if (reviewed || /\.(json|mcfunction)$/i.test(relative) || validate && /\.[jt]s$/i.test(relative) && text.includes('@minecraft/')) {
         await context.references.sync(info,undefined,true,context.watching && hash!==null);
         const {roots,entries:list} = context.references;
+        if(native&&!roots.world&&/\.json$/i.test(relative)&&text.includes('/textures/')&&
+          ['item','block'].includes(sourceKind(relative,roots)??'')){
+          if(hash!==null&&context.references.hash(relative)!==hash)return {status:'changed'};
+          resolved=await context.bindings.resolvePaths(native.vfs,info,context.references,relative,text);
+          if(resolved.text!==text){
+            if(reviewed||scope===true)throw conflict();
+            text=resolved.text;
+            data=encodeText(relative,text);
+          }
+        }
         if (reviewed && (roots.world || sourceKind(relative,roots)!=='item')) throw conflict();
         const prefix = [roots.bp,roots.rp,roots.world ? '' : undefined].find(p=>p!==undefined && relative.startsWith(p));
         const variant=subpackLocation(relative,roots);
@@ -184,7 +196,8 @@ export function documentOperations(context:EditorContext):Operations {
           }
           const dropsDefinition = context.references.guard(next);
           if (reviewed && next.kind!=='item') throw conflict();
-          const plan = await context.bindings.plan(info,context.references,new Set([relative]),next,false,{icon:reviewed?.icon});
+          const plan = await context.bindings.plan(info,context.references,new Set([relative]),next,false,
+            {icon:reviewed?.icon,pending:resolved?.pending});
           if (reviewed && !isDeepStrictEqual(reviewed.files,companionFiles(info,plan.changes))) throw conflict();
           if (reviewed?.placement) {
             const {virtualFolder,treeHash,nextTreeHash}=reviewed.placement;
@@ -207,13 +220,14 @@ export function documentOperations(context:EditorContext):Operations {
             await commit([...plan.changes,{file,hash,data}],()=>context.references.verify(info));
             plan.done();
             invalidate();
-            return {status:'saved',hash:digest(data),bytes:data.length};
+            return {status:'saved',hash:digest(data),bytes:data.length,...(source!==text?{content:text}:{})};
           }
           if (dropsDefinition) await context.references.verify(info);
         }
       }
       const result = await writeDisk(file,data,hash);
       if (result.status==='saved') invalidate(relative);
+      if(result.status==='saved'&&source!==text)return {...result,content:text};
       return result;
     }),
   };

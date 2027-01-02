@@ -41,7 +41,7 @@ export class RuntimeManager<Signal extends RuntimeSignal> {
     this.approved.set(target, allowed);
   }
   protected read(project: ProjectInfo) {
-    return this.host.open(project.path, this.adapters.values());
+    return this.host.open(project.path);
   }
 
   private emit(state: RunState, lines?: LogRecord[]) {

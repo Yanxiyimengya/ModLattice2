@@ -52,8 +52,10 @@ const cascade=computed(()=>{
   return impact.value?.deleted.filter(f=>!chosen.has(f.path))??[];
 });
 const destinations = ref<string[]>([]);
+const addresses=computed(()=>new Map(props.catalog.entries?.map(file=>[file.path,file.virtualPath])));
+const displayFile=(path:string)=>addresses.value.get(path)??path;
 const planned=computed(()=>(snapshot.value??[]).map((file,i)=>({...file,destination:destinations.value[i]?.trim()??''}))
-  .filter(m=>m.path!==m.destination));
+  .filter(m=>m.path!==m.destination&&displayFile(m.path)!==m.destination));
 const review=shallowRef<MoveReview>();
 const reverse=shallowRef<{sources:Move[];actual:MoveReview;redo:boolean}>();
 const reverting=ref(false);
@@ -94,7 +96,8 @@ async function inspect() {
   report.value = undefined;
   try {
     const drafts = props.files.flatMap(f=>f.model && f.dirty ? [{path:f.path,text:f.model.getValue()}] : []);
-    const result = await window.desktop.references(props.session,{paths:[...listing.value],drafts,deleting:originals.value,review:originals.value});
+    const paths=originals.value?[...listing.value]:listing.value.map(displayFile);
+    const result = await window.desktop.references(props.session,{paths,drafts,deleting:originals.value,review:originals.value});
     if (token===inquiry) report.value = result;
   } catch (reason) { if (token===inquiry) error.value=errorMessage(reason); }
   finally { if (token===inquiry) checking.value=false; }
@@ -104,7 +107,7 @@ async function locate(point:Point) {
   opened.value=false;
   ticket++;
   await nextTick();
-  emit('locate',point);
+  emit('locate',{...point,path:props.catalog.entries?.find(e=>e.virtualPath===point.path)?.path??point.path});
 }
 let ticket = 0;
 async function capture(entries: Entry[]) {
@@ -162,7 +165,7 @@ function show(action: keyof typeof labels, dir?: Folder, resource = '', files: E
   parent.value = (action === 'move' ? dir?.parent : dir?.id) ?? '';
   const entries = action === 'remove' ? members(props.catalog, dir!.id) : files;
   listing.value = entries.map(e => e.path);
-  destinations.value = target??[...listing.value];
+  destinations.value = target??listing.value.map(displayFile);
   if (entries.length && action!=='references') void capture(entries);
   opened.value = true;
   nextTick(() => {
@@ -195,13 +198,14 @@ function deleteSelection(entries: Entry[], dirs: Folder[] = []) {
 }
 function reverseAction(path:string) {
   const last=reverse.value;
-  if (!last || !last.sources.some(m=>m.destination===path)) return;
+  if (!last || !last.sources.some(m=>m.destination===path||m.destination===displayFile(path))) return;
   return last.redo?'redo':'undo';
 }
 function reverseMove() {
   const last=reverse.value;
   if (busy.value || opened.value || !last) return;
   const paths=new Map(props.catalog.objects.map(e=>[e.path,e]));
+  for(const entry of props.catalog.objects)if(entry.virtualPath)paths.set(entry.virtualPath,entry);
   const entries=last.sources.map(m=>paths.get(m.destination));
   if (!entries.every((e):e is Entry=>!!e)) return;
   show('batch',undefined,'',entries,[],last.sources.map(m=>m.path));
@@ -268,7 +272,7 @@ defineExpose({ show, renameFile, deleteSelection, busy, reverseAction, reverseMo
       <template v-if="op==='batch'">
         <p>{{ t('refs.moveHint') }}</p>
         <div class="destinations">
-          <label v-for="(source,i) in listing" :key="source">{{ source }}
+          <label v-for="(source,i) in listing" :key="source">{{ displayFile(source) }}
             <LInput v-model="destinations[i]" :readonly="reverting" :label="t('refs.destination')" :data-destination="source"
                     @update:model-value="snapshot && (error = '')"/>
           </label>

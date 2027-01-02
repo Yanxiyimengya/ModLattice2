@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, realpath, rmdir, unlink } from 'node:fs/promis
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { visibleName } from '../../files';
 import { openProject } from '../node';
-import { code, entry, exists, fileHash, identity, parallel } from '../node/files';
+import { entry, exists, fileHash, identity, parallel } from '../node/files';
 import { failure } from '../../i18n';
 import { limits, outputPath } from '../../kernel';
 import { checkPermit, inside, register, requireOutsideProjects, updateProjection } from './writes';
@@ -46,29 +46,6 @@ async function release(lease: Lease, hashes: ReadonlyMap<string, string>,directo
   if (lease.parent) await rmdir(lease.parent).catch(() => {});
 }
 
-async function reserveCopy(root: string, fallback: string) {
-  for (const parent of new Set([dirname(root), fallback])) {
-    if (inside(root, parent)) continue;
-    try {
-      await entry(parent, true);
-      const names = new Set((await readdir(parent)).map(name => name.toLowerCase()));
-      for (let i = 1; i <= 10000; ++i) {
-        const suffix = ' (ModLattice' + (i === 1 ? '' : ' ' + i) + ')';
-        const name = basename(root).slice(0, 255 - suffix.length) + suffix;
-        if (names.has(name.toLowerCase()) || !visibleName(name)) continue;
-        const path = join(parent, name);
-        requireOutsideProjects(path);
-        await mkdir(path);
-        return path;
-      }
-    } catch (error) {
-      if (!['EPERM','EACCES','EROFS'].includes(String(code(error)))) throw error;
-    }
-  }
-  throw failure('errors.targetFolder');
-}
-
-
 export function nodeWorkspaceHost(cache:string,platforms:PlatformRegistry):WorkspaceHost {
   return {
     platforms,cache,inside,register,updateProjection,checkPermit,open:openProject,label:basename,release,
@@ -98,7 +75,6 @@ export function nodeWorkspaceHost(cache:string,platforms:PlatformRegistry):Works
       return source;
     },
     async reserve(destination){ requireOutsideProjects(destination);await mkdir(destination); },
-    reserveCopy,
     async discardEmpty(root){await rmdir(root).catch(()=>{});},
   };
 }

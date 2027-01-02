@@ -252,6 +252,7 @@ export async function planMove(project:ProjectInfo,moves:Move[],baseline:MoveBas
         if (f.path===manifest) edit(use,output(target));
         else {
           const to = /\.ts$/i.test(use.value) ? final(target) : output(target);
+          if(use.value.startsWith('/')){edit(use,'/'+to);continue;}
           const relative = path.posix.relative(path.posix.dirname(final(f.path)),to);
           edit(use,relative.startsWith('.') ? relative : './'+relative);
         }

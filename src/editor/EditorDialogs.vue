@@ -9,7 +9,7 @@ import type { Document } from './documents';
 import { errorMessage } from '../start/projects';
 import { structurePath } from '../../electron/platforms/bedrock/native/structureView';
 
-const props = defineProps<{ saveAs: (path: string, source: Document) => Promise<void> }>();
+const props = defineProps<{ saveAs: (path: string, source: Document) => Promise<void>;address:(path:string)=>string }>();
 const emit = defineEmits<{ saved: [] }>();
 type Decision = 'save' | 'discard' | 'cancel';
 const confirmation = ref<{ path: string; reload: boolean; external: boolean }>();
@@ -17,7 +17,7 @@ let resolve: ((decision: Decision) => void) | undefined;
 
 function ask(doc: Document, reason: 'close' | 'reload') {
   if (resolve) return Promise.resolve<Decision>('cancel');
-  confirmation.value = { path: doc.path, reload: reason === 'reload', external: doc.external };
+  confirmation.value = { path: props.address(doc.path), reload: reason === 'reload', external: doc.external };
   return new Promise<Decision>(done => { resolve = done; });
 }
 function respond(result: Decision) {
@@ -37,7 +37,7 @@ const rejection = useFieldRejection(() => [opened.value, source.value, filename.
   ['documents.open', 'documents.exists']);
 const pathProblem = computed(() => {
   if (!opened.value) return '';
-  const path = relative.value;
+  const path = relative.value.replace(/^\//,'');
   if (!path || path.endsWith('/')) return t('documents.filename');
   if (path.startsWith('/') || path.includes(':') || path.split('/').some(part => part === '.' || part === '..')) {
     return t('documents.relativePath');
@@ -49,7 +49,8 @@ const pathProblem = computed(() => {
 
 async function promptFile(doc: Document) {
   source.value = doc;
-  filename.value = doc.path.replace(/(\.[^./]+)$/, structurePath(doc.path)?'_copy$1':t('documents.copySuffix'));
+  const name=props.address(doc.path);
+  filename.value = name.replace(/(\.[^./]+)$/, structurePath(doc.path)?'_copy$1':t('documents.copySuffix'));
   error.value = '';
   opened.value = true;
   await nextTick();
@@ -97,7 +98,7 @@ defineExpose({ ask, promptFile, busy, preview });
     <p v-if="!actionTitle">{{ t('documents.review') }}</p>
     <div class="diff">
       <section v-for="(line,i) in lines" :key="i">
-        <strong>{{ line.file }}<template v-if="line.line"> / {{ line.line }}</template></strong>
+        <strong>{{ address(line.file) }}<template v-if="line.line"> / {{ line.line }}</template></strong>
         <code class="before">− {{ line.before }}</code>
         <code class="after">+ {{ line.after }}</code>
       </section>

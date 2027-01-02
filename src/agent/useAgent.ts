@@ -617,10 +617,10 @@ export function useAgent(session: string, docs: Docs, context: Context, settings
     if (busy.value) return;
     try {
       if (!projectText(path)) {
-        const entry=(await window.desktop.listResources(session)).find(e=>e.resourceId===path);
-        if (!entry || !projectText(entry.path)) { error.value='not_found'; return; }
+        const file=(await window.desktop.listResources(session)).find(e=>!e.folder&&(e.path===path||e.resourceId===path));
+        if (!file || !projectText(file.path.slice(1))) { error.value='not_found'; return; }
         if (disposed || busy.value) return;
-        path=entry.path;
+        path=file.path;
       }
       await docs.navigate(path,line?{startLineNumber:line,startColumn:column,endLineNumber:line,endColumn:column+length}:undefined);
     } catch { error.value='not_found'; }

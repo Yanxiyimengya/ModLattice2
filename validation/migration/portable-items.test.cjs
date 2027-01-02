@@ -249,7 +249,7 @@ test('first block defaults to common and explicit native blocks stay isolated',a
   assert.equal(batch.files.length,4)
   for(const l of loaders)assert.deepEqual(json(jar(batch,l)['modlattice/items-v1.json']).blocks.map(r=>r.name),['cube'])
 })
-test('legacy blocks follow recipe inputs and outputs by UUID without changing explicit scopes',async t=>{
+test('a recipe cannot extend its input or output blocks to another platform',async t=>{
   const {api,id,root}=await fixture(t)
   const spec={name:'',language:'js',creationScope:'common'}
   for(const key of ['input','output','unused'])await api.createContent(id,{...spec,kind:'block',id:'mlsugar:'+key})
@@ -261,23 +261,16 @@ test('legacy blocks follow recipe inputs and outputs by UUID without changing ex
   const store=await openProject(root)
   const blocks=[...store.snapshot.content.values()].filter(r=>r.kind==='block').map(r=>({...r,properties:{}}))
   const record=r=>({path:'content/'+r.id+'.json',value:r})
-  await store.commit('old',blocks.map(record))
-  const revision=store.snapshot.revision
-  for(const l of loaders){
-    const data=portableContent(store.snapshot,l)
-    assert.deepEqual(data.families.blocks.map(r=>r.name).sort(),['input','output'])
-    assert.equal(data.recipes[0].key.A,'mlsugar:input')
-    assert.equal(data.recipes[0].result,'mlsugar:output')
-  }
-  assert.equal(store.snapshot.revision,revision)
   const recipe=[...store.snapshot.content.values()].find(r=>r.kind==='recipe')
   await store.commit('forge only',[record({...recipe,properties:{...recipe.properties,scope:'java',loaders:['forge']}})])
-  assert.equal(portableContent(store.snapshot,'forge').families.blocks.length,2)
-  const fabric=portableContent(store.snapshot,'fabric')
-  assert.deepEqual(fabric.families.blocks,[])
-  assert.deepEqual(fabric.recipes,[])
-  const output=blocks.find(r=>r.key==='mlsugar:output')
-  await store.commit('native',[record({...output,properties:{scope:'bedrock'}})])
+  const forge=portableContent(store.snapshot,'forge')
+  assert.equal(forge.recipes[0].key.A,'mlsugar:input')
+  assert.equal(forge.recipes[0].result,'mlsugar:output')
+  assert.deepEqual(portableContent(store.snapshot,'fabric').recipes,[])
+  await store.commit('unscoped',blocks.map(record))
+  assert.throws(()=>portableContent(store.snapshot,'forge'),e=>e.detail?.key==='studio.recipeInputScope')
+  const input=blocks.find(r=>r.key==='mlsugar:input')
+  await store.commit('enable input',[record({...input,properties:{scope:'common'}})])
   assert.throws(()=>portableContent(store.snapshot,'forge'),e=>e.detail?.key==='studio.recipeResultScope')
 })
 test('scope migration is revision-checked, undoable and preserves native data and dormant Java fields',async t=>{

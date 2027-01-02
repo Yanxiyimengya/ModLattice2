@@ -13,6 +13,12 @@ const props=defineProps<{doc:Document;project:Target;session:string;docs:ReturnT
 const emit=defineEmits<{open:[path:string];save:[]}>();
 const bp=computed(()=>props.catalog.roots.bp!);
 const path=computed(()=>bp.value+'manifest.json');
+const address=(file:string)=>props.catalog.entries?.find(f=>f.path===file)?.virtualPath??file;
+const manifestPath=computed(()=>address(path.value));
+const scriptPath=(file:string)=>{
+  const source=props.catalog.objects.find(o=>o.kind==='script'&&o.path.replace(/\.ts$/,'.js')===bp.value+file);
+  return source?.virtualPath??(file?'/'+file:file);
+};
 const entry=computed(()=>props.doc.path.slice(bp.value.length).replace(/\.ts$/,'.js'));
 const platform=computed(()=>props.catalog.platforms?.find(r=>r.path===props.doc.path));
 const java=computed(()=>platform.value?.scope==='java');
@@ -22,7 +28,7 @@ const names=ref<string[]>([]),issue=ref(''),scanError=ref(''),busy=ref(false);
 const versions=ref<Record<string,string>>({});
 const add=ref(false);
 const scripts=computed(()=>props.catalog.objects.filter(o=>o.kind==='script'&&!o.path.endsWith('.d.ts')).map(o=>o.path.slice(bp.value.length).replace(/\.ts$/,'.js')));
-watch([path,()=>props.catalog,java],async([file],_,cleanup)=>{
+watch([manifestPath,()=>props.catalog,java],async([file],_,cleanup)=>{
   if(java.value)return;
   let stale=false;cleanup(()=>stale=true);
   try{const result=await window.desktop.readDocument(props.session,file);if(!stale){disk.value=result;issue.value='';}}
@@ -124,19 +130,19 @@ async function apply(replace?:number){
       <LPropertyRow :label="t('studio.scope.platform')">
         {{ t('studio.scope.java') }} {{ platform?.loaders?.join(' / ') }}
       </LPropertyRow>
-      <LPropertyRow :label="t('documents.path')"><code>{{ doc.path }}</code></LPropertyRow>
+      <LPropertyRow :label="t('documents.path')"><code>{{ address(doc.path) }}</code></LPropertyRow>
     </template>
     <LPropertyGroup v-else :label="t('scriptPanel.modules')">
       <LPropertyRow :label="t('scriptPanel.entries')" :title="platform ? t('reference.scope',{scope:t(`studio.scope.${platform.scope}`)}) : undefined">
         <div v-for="item in entries" :key="item.index" class="entry">
-          <code :class="{missing:item.missing}">{{item.path || t('scriptPanel.missing')}}</code>
+          <code :class="{missing:item.missing}">{{scriptPath(item.path) || t('scriptPanel.missing')}}</code>
           <LButton v-if="item.missing&&!active" :disabled="locked" @click="apply(item.index)">{{t('scriptPanel.switch')}}</LButton>
           <small v-else-if="item.missing && item.path" class="missing">{{t('scriptPanel.missing')}}</small>
         </div>
-        <code v-if="implicit" class="entry" :title="t('scriptPanel.implicit')">scripts/main.js</code>
+        <code v-if="implicit" class="entry" :title="t('scriptPanel.implicit')">{{scriptPath('scripts/main.js')}}</code>
         <small v-else-if="!entries.length">{{t('scriptPanel.none')}}</small>
       </LPropertyRow>
-      <LPropertyRow v-if="!active" :label="t('scriptPanel.register')" :title="entry">
+      <LPropertyRow v-if="!active" :label="t('scriptPanel.register')" :title="address(doc.path)">
         <LSwitch v-model="add" hide-label data-script-entry :label="t('scriptPanel.register')"/>
       </LPropertyRow>
       <LPropertyRow v-for="r in rows" :key="r.name" :label="r.name.replace(/^@minecraft\//,'')" :title="r.name" :data-script-module="r.name">
@@ -150,7 +156,7 @@ async function apply(replace?:number){
         {{t('scriptPanel.apply')}}
       </LButton>
       <div class="manifest">
-        <LButton variant="subtle" icon="arrowUpRight" :title="path" @click="emit('open',path)">{{t('packs.title')}}</LButton>
+        <LButton variant="subtle" icon="arrowUpRight" :title="manifestPath" @click="emit('open',path)">{{t('packs.title')}}</LButton>
         <div v-if="history" class="history">
           <LButton variant="subtle" icon="reset" icon-only :label="t('scriptPanel.undo')" :title="t('scriptPanel.undo')"
             :disabled="!history.undo||busy||draft?.saving" @click="docs.undoDocument(draft)"/>

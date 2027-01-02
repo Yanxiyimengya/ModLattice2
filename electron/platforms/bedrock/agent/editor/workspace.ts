@@ -216,7 +216,8 @@ export class ProjectPort implements DraftPort {
       check(change && object(review) && review.kind==='renderManifest' && object(review.renderPbr) &&
         review.renderPbr.enable===change.enable && review.renderPbr.raiseEngine===change.raiseEngine,'denied');
     }
-    const expected=save && structurePath(before.path) && object(review) ? review.nextHash : digest(text);
+    const projected=structurePath(before.path)||object(review)&&review.kind==='block';
+    const expected=save && projected && object(review) ? review.nextHash : digest(text);
     check(typeof expected==='string','conflict');
     ctx.assertCurrent();
     const after=await this.rpc(before.path,{before,save,native:true,applyAndSave,replacement:text,

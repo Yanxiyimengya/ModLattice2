@@ -1,6 +1,6 @@
 import {modes} from '../../../worldgen/terrain';
 import { maxImportGroup, maxImportEncoded } from '../bedrock';
-import { invalid, session } from '../../../application/ipc/guard';
+import { invalid, session, resourceFile } from '../../../application/ipc/guard';
 import type { AssetOffer } from '../bedrock';
 import { experimentNames } from '../compatibility/target';
 import { packageOutputs } from '../compatibility/report';
@@ -37,7 +37,7 @@ const content = shape({
   id:name,name,language:one('js','ts'),displayName:optional(name),source:optional(source),
   biomeProject:optional(bool),biomeTag:optional(name),feature:optional(one(...featureTypes)),
   binding:optional(name),processor:optional(name),structureData:optional(attachment),
-  structureFrom:optional(shape({path:file,hash,projection:optional(source),destination:optional(file)})),
+  structureFrom:optional(shape({path:resourceFile,hash,projection:optional(source),destination:optional(resourceFile)})),
   migratePointLights:optional(name),structureSize:optional(list(integer(1),3,3)),
   generator:optional(one(...modes)),
   dimensionBounds:optional(list(integer(-32_000_000,32_000_000),2,2)),
@@ -74,25 +74,25 @@ const assetBatch:Rule=(value,field)=>{
 const imported:Rule = (v,f)=>
   (typeof v === 'object' && v && Object.hasOwn(v,'appearance') ? appearance : asset)(v,f);
 
-const paths = list(file);
-const files = list(shape({path:file,hash}));
+const paths = list(resourceFile);
+const files = list(shape({path:resourceFile,hash}));
 const hashes = dict(baseline);
 const related = {imports:baseline,atlas:baseline,terrain:baseline};
 const query = shape({
-  paths,definition:optional(name),drafts:optional(list(shape({path:file,text:source}))),
+  paths:list(resourceFile),definition:optional(name),drafts:optional(list(shape({path:resourceFile,text:source}))),
   deleting:optional(bool),review:optional(bool),assembly:optional(bool),
 });
-const moves = list(shape({path:file,hash,destination:file}),30000,1);
+const moves = list(shape({path:resourceFile,hash,destination:resourceFile}),30000,1);
 const moveBaseline = shape({...related,tree:baseline,review:optional(hash)});
 const expected = shape({...related,languages:hashes,attachments:files});
 const insert = optional(shape({id:word,side:one('before','after')}));
 const rows = list(word);
-const renaming = {path:file,name};
+const renaming = {path:resourceFile,name};
 const organization = tagged('op',{
   new:{panel:one('assets','content'),parent:name,name},
   motionName:renaming,displayName:renaming,rename:{id:word,name},move:{id:word,parent:name,insert},
-  place:{path:file,parent:name,insert},placeMany:{paths,parent:name,insert},moveRows:{ids:rows,parent:name,insert},
-  removeFolders:{folders:rows},components:{path:file,order:rows},
+  place:{path:resourceFile,parent:name,insert},placeMany:{paths,parent:name,insert},moveRows:{ids:rows,parent:name,insert},
+  removeFolders:{folders:rows},components:{path:resourceFile,order:rows},
   remove:{id:word,deleteFiles:optional(files),expected:optional(expected),review:optional(hash)},
   delete:{folders:optional(rows),deleteFiles:files,expected,review:hash},
 });

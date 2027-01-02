@@ -4,7 +4,6 @@ export * from './localization';
 export * from './tools';
 export { ResourceGraph } from './graph';
 export { ProjectStore, MemoryStorage } from './store';
-export * from './migrations';
 export { createBuilder, MemoryBuildCache } from './build';
 export { limits, projectPath, outputPath } from './paths';
 export { parseRecord, patchRecord } from './json';

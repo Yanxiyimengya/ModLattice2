@@ -7,7 +7,7 @@ import { availableModules, implicitServer, resolveModules } from '../compatibili
 import { versionNumber, type Experiments, type Target } from '../compatibility/target';
 export { vanillaItems } from '../compatibility/vanilla';
 
-export type Config = { target: string; platform?: string; experiments?: Experiments; beta?: boolean; preview?: boolean };
+export type Config = { target: string; platform?: string; experiments?: Experiments; preview?: boolean };
 interface Entry {
   name: string; version: string; game?: string; released?: string; file: string; requires: Record<string,string>;
 }
@@ -19,8 +19,7 @@ export function readType(entry: Entry) {
 export function dependencies(text: string, config: Config, hasMain=false) {
   const data = parse(text);
   const target = config.target;
-  const profile: Target = { version:target,platform:config.platform,experiments:{ ...config.experiments,
-    betaApis:config.experiments?.betaApis ?? config.beta } };
+  const profile: Target = { version:target,platform:config.platform,experiments:config.experiments };
   const declared = Array.isArray(data?.dependencies) ? [...data.dependencies] : [];
   const fallback = implicitServer(profile,data,hasMain);
   if (fallback) declared.push(fallback);
@@ -42,7 +41,7 @@ export type Selection = ReturnType<typeof dependencies>;
 // compatible stable UI for reference and Java-only types, never edit the manifest.
 export function compatibleUI(config:Config,server:string|undefined){
   if(!server)return;
-  const target={version:config.target,experiments:{...config.experiments,betaApis:config.experiments?.betaApis??config.beta}};
+  const target={version:config.target,experiments:config.experiments};
   return availableModules(target,'@minecraft/server-ui').find(version=>!version.includes('-')&&
     !resolveModules(target,[{module_name:'@minecraft/server',version:server},
       {module_name:'@minecraft/server-ui',version}]).issues.some(i=>!i.warning));

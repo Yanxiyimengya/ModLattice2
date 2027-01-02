@@ -40,7 +40,7 @@ export function sameSampleVersion(tag:string,reported:string) {
   return /^v\d+\.\d+\.\d+\.\d+$/.test(tag) && /^\d+\.\d+\.\d+\.\d+$/.test(reported) &&
     tag.slice(1).split('.').map(Number).join('.')===reported.split('.').map(Number).join('.');
 }
-// No nearest-version fallback. The default adapter is only for legacy projects without a platform key.
+// Match the selected release exactly.
 export function targetContext(input: TargetLike) {
   const target = context(input);
   const profile = target.platform === 'bedrock' && release(target.version);

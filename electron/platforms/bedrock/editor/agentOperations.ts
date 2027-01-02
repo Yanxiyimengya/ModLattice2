@@ -79,8 +79,8 @@ export function agentOperations(context:EditorContext,agent:AgentContext) {
         throw failure('errors.targetFolder');
       current();
       const imported = await provider.create(folder,settings,source,selection);
-      const result=imported.owner?.info ?? imported.info;
-      await imported.owner?.close();
+      const result=imported.info;
+      await imported.close();
       const registered=await rememberProject(result).then(()=>true,()=>false);
       return {registered,verified:result.type===settings.type && result.version===settings.version};
     });
@@ -142,12 +142,20 @@ export function agentOperations(context:EditorContext,agent:AgentContext) {
       const info=await project(id);
       await context.references.sync(info,undefined,true,context.watching);
       if (!sourceKind(relative,context.references.roots)) return;
+      // Bind the approval to the bytes the compatibility writer will persist.
+      // The reviewed source and its content hash stay in virtual form.
+      const fs=context.owner?.vfs;
+      const address=fs?.path(relative);
+      const projected=fs&&address?fs.text(address,text,'write'):text;
+      const projectedHash=projected===text?undefined:digest(Buffer.from(projected));
+      text=projected;
       const next=context.references.parse(relative,text);
       context.references.guard(next);
       if (/\.json$/i.test(relative)) {
         const plan=await context.bindings.plan(info,context.references,new Set([relative]),next,false,{preview:true});
         if (plan.changes.length) throw conflict();
       }
+      return projectedHash;
     });
   }
   async function physicalBaseline(changes:Change[],scope:unknown) {

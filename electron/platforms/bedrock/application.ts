@@ -10,6 +10,8 @@ import { requireAdapter } from './compatibility/target';
 import { createProject, editProject, projectInfo } from './project';
 import { canBuild } from './workspace/profiles';
 import { bedrockWorkspace, importBedrockDirectory } from './workspace';
+import { portableContent } from './workspace/portable';
+import { scopeEdits } from './workspace/scopes';
 
 const isTemplate = (kind:string):kind is ProjectType => Object.hasOwn(projectTypes,kind);
 
@@ -32,6 +34,7 @@ function publish(options:PublishOptions) {
 
 export const bedrockPlatform = Object.freeze({
   id:'bedrock',
+  shared:{read:portableContent,edit:scopeEdits},
   workbench:true,
   outputName:(name,request)=>outputName(name,outputRequest(request)),blockedReport,
   emptyDirectories:Object.freeze(['BP','RP','Sources','lattice']),

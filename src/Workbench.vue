@@ -99,7 +99,7 @@ import { isController, plugin, type Content, type MotionKind } from '../electron
 import Inspector from './editor/Inspector.vue';
 import './editor/workbench.css';
 
-const props = defineProps<{ project: Project; session: string; theme: Theme; leaving: boolean; convertedFrom?:string; projectSettings?: InstanceType<typeof ProjectDialog> }>();
+const props = defineProps<{ project: Project; session: string; theme: Theme; leaving: boolean; projectSettings?: InstanceType<typeof ProjectDialog> }>();
 const emit = defineEmits<{ command: [id: string]; notify: [message: Text]; project:[info:ProjectInfo] }>();
 const localization = ref<InstanceType<typeof Localization>>();
 const blockInspector = ref<InstanceType<typeof BlockInspector>>();
@@ -135,6 +135,9 @@ function log(message:Text,level:'info'|'warning'|'error'='info',resource?:string
 }
 const writes = useInspectorWrites(notify);
 const docs = useDocuments(props.session, {
+  address:path=>virtualName(path),
+  alias:path=>virtualAliases.value.get(path)??path,
+  paths:()=>virtualAliases.value.keys(),refresh,
   biome:path=>catalog.value.objects.find(o=>o.path===path)?.biomeAsset,
   root: props.project.path, source: () => showSource(), preview: changes => dialogs.value!.preview(changes),
   theme: toRef(props, 'theme'), log, notify, showEditor: () => show('editor'),
@@ -207,7 +210,7 @@ async function runPlugin(command:string,path:string){
     };
     check();
     const text=model.getValue();
-    const reply=await window.desktop.pluginAction(session,{type:'run',command,path,revision,hash,text});
+    const reply=await window.desktop.pluginAction(session,{type:'run',command,path:virtualName(path),revision,hash,text});
     if(typeof reply==='string')throw failure('plugins.failed');
     ticket=reply?.ticket;
     check();
@@ -602,6 +605,9 @@ const state = computed<EditorState>(() => {
 });
 
 const resourcesByPath = computed(() => new Map(catalog.value.objects.map(o => [o.path,o])));
+const virtualNames=computed(()=>new Map(entries.value.map(f=>[f.path,f.virtualPath])));
+const virtualAliases=computed(()=>new Map(entries.value.flatMap(f=>f.virtualPath?[[f.virtualPath,f.path] as const]:[])));
+function virtualName(path:string):string{return virtualNames.value.get(path)??path;}
 const docTabs = computed(() => {
   const names = new Set<string>();
   const repeated = new Set<string>();
@@ -616,16 +622,16 @@ const docTabs = computed(() => {
     const file = basename(doc.path);
     const label = obj?.editorName || (doc === current.value && item.value?.name) || obj?.relatedName
       || (obj && (obj.gameName || !doc.sourceMode && !linked && obj.label!==file) && obj.label)
-      || (repeated.has(file) ? doc.path : file);
+      || (repeated.has(file) ? virtualName(doc.path) : file);
     const kind=obj && (obj.kind==='biome'||obj.kind==='clientBiome'||obj.kind==='fog') ? obj.kind : undefined;
     return { value: doc.path, icon:obj && (linked || obj.kind==='block' || obj.kind==='item' || obj.kind==='entity') ? icons[obj.kind] : kind && icons[kind],
       entity: !!obj && obj.kind === 'entity',
-      title:obj ? resourceTitle(obj) : doc.path,
+      title:obj ? resourceTitle(obj) : virtualName(doc.path),
       label: (doc.dirty ? '● ' : '') + (kind && !obj?.editorName ? plugin(kind).label+' / ' : '') + label };
   });
 });
 const fileMenu = computed(() => visibleFiles.value.map(({ path }) => ({
-  id: path, label: resourcesByPath.value.get(path)?.editorName || displayPath(path), icon: path === selected.value ? 'check' as const : undefined,
+  id: path, label: resourcesByPath.value.get(path)?.editorName || virtualName(path), icon: path === selected.value ? 'check' as const : undefined,
 })));
 function reorder(options: Option[]) {
   const order = options.map(t => t.value);
@@ -700,7 +706,7 @@ function refresh(): Promise<void> {
   const requested = requestedRevision;
   // An empty catalog can be valid. Only the current request can publish readiness.
   catalogState.value = {};
-  pendingRefresh = window.desktop.catalog(props.session).then(({ entries: items, revision, ...next }) => {
+  pendingRefresh = window.desktop.catalog(props.session).then(({ revision, ...next }) => {
     // A native file notification can supersede a refresh between two imports.
     if (ticket !== generation) return pendingRefresh;
     if (revision !== undefined && revision < requestedRevision) return refresh();
@@ -709,12 +715,19 @@ function refresh(): Promise<void> {
     // to disk entries or the authoritative reference graph.
     next.icons = textureMap(next,'icon');
     next.terrain = textureMap(next,'terrain');
+    // Inspector lookup accepts the public path as well as native aliases.
+    // Non-enumerable so atlas pickers do not list the same texture twice.
+    for(const row of next.objects){
+      if(row.kind!=='texture'||!row.virtualPath)continue;
+      for(const map of [next.icons,next.terrain])if(!Object.hasOwn(map,row.virtualPath))
+        Object.defineProperty(map,row.virtualPath,{value:row.path,configurable:true});
+    }
     catalog.value = next;
     // Publish additions/removals and related fingerprints in the same tick.
     // A row for a deleted texture must not schedule another native read.
     previews.invalidate([...changedFiles]);
     changedFiles.clear();
-    entries.value = items;
+    entries.value = next.entries;
     catalogState.value = undefined;
   }).catch(reason => {
     if (ticket !== generation) return pendingRefresh;
@@ -730,10 +743,6 @@ function refresh(): Promise<void> {
   return pendingRefresh;
 }
 log(msg('workbench.project', { name: props.project.name }));
-if (props.convertedFrom) {
-  log(msg('project.converted',{original:props.convertedFrom,destination:props.project.path}));
-  if (props.project.metadataWarning) log(props.project.metadataWarning,'warning');
-}
 void refresh();
 watch(() => [props.project.type, props.project.version, props.project.platform, props.project.defaultScope, JSON.stringify(props.project.experiments)], () => void refresh());
 const indexedWrites = new Map<string, string>();
@@ -778,7 +787,7 @@ onBeforeUnmount(() => { released = true; generation++; pendingRefresh = undefine
 
 async function saveCopy(path: string, source: Document) {
   await saveAs(path, source);
-  if (current.value?.path === path) current.value.sourceMode = true;
+  if (current.value?.path === (virtualAliases.value.get(path)??path)) current.value.sourceMode = true;
   await refresh();
 }
 
@@ -847,7 +856,8 @@ async function moveNative(moves: import('../electron/platforms/bedrock/reference
     await refresh();
     await checkDisk();
     previewGeneration.value++;
-    await locateAsset((active ?? moves[0]).destination,!!active);
+    const destination=(active ?? moves[0]).destination;
+    await locateAsset(virtualAliases.value.get(destination)??destination,!!active);
   } finally { organizing.value--; }
 }
 
@@ -1178,7 +1188,7 @@ defineExpose({ command, state, canLeave: leaveProject, reportError, scriptContex
               :label="t('mob.return')+' / '+actor.id" :title="t('mob.return')+' / '+actor.id" @click="returnToActor"><span>{{ actor.id }}</span></LButton>
             <EntityIcon v-if="entry?.kind === 'entity'"/>
             <LIcon v-else :name="particle ? 'star' : visual ? 'layers' : current.model ? 'code' : 'color'"/>
-            <span :title="entry && resourceTitle(entry)">{{ entry?.editorName || particle?.identifier || (visual ? (item?.id || entry?.label) : displayPath(current.path).split('/').join('  /  ')) }}</span>
+            <span :title="entry && resourceTitle(entry)">{{ entry?.editorName || particle?.identifier || (visual ? (item?.id || entry?.label) : displayPath(virtualName(current.path)).split('/').join('  /  ')) }}</span>
             <LButton v-if="native.kind && !inspectorOnly(native.kind) && (native.kind!=='camera'||native.data?.body?.inherit_from==='minecraft:free')" variant="subtle" data-native-mode class="source-switch"
                      :title="native.kind==='structure'?t('native.rawNBT'):undefined"
                      @click="current.sourceMode ? current.sourceMode=false : showSource()">
@@ -1345,6 +1355,6 @@ defineExpose({ command, state, canLeave: leaveProject, reportError, scriptContex
     <StudioDialog ref="studio" :platform-filter="library?.platform" :refresh="refresh" :project="project" :session="session" :catalog="catalog" :catalog-state="catalogState" :files="files" :entries="entries" :ready="ready" @notify="notify" @problem="reportStudio" @review="reportPackage" @locate="locateIssue"/>
     <TexturePicker v-model="picking" :model="pickerSlot === 'model'" :textures="pickerSlot === 'model' ? models : textures" :session="session"
                    :active="pickerSlot === 'model' ? model?.path : pickerSlot === 'material' ? model?.texture : iconPath" :material-for="pendingModel" @choose="chooseAsset"/>
-    <EditorDialogs ref="dialogs" :save-as="saveCopy" @saved="focus"/>
+    <EditorDialogs ref="dialogs" :save-as="saveCopy" :address="virtualName" @saved="focus"/>
   </main>
 </template>

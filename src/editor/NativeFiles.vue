@@ -13,7 +13,7 @@ const selected = ref<string | null>(null);
 const visible = computed(() => props.entries.filter(e => !e.folder
   && (!packs.value || props.roots.world || [props.roots.bp,props.roots.rp].some(root => root !== undefined && e.path === root + 'manifest.json'))
   && (packs.value ? /(^|\/)manifest\.json$/i : /\.(jsonc?|[cm]?js|ts|mcfunction|molang|txt|md|lang|xml|ya?ml|toml|properties|glsl|hlsl|material)$/i).test(e.path))
-  .map(e => ({ id: e.path, label: e.path, icon: packs.value ? 'settings' as const : 'code' as const })));
+  .map(e => ({ id: e.path, label: packs.value?e.path:e.virtualPath??e.path, icon: packs.value ? 'settings' as const : 'code' as const })));
 function show(manifests: boolean) { packs.value = manifests; selected.value = null; opened.value = true; }
 async function select(path: string) {
   opened.value = false;

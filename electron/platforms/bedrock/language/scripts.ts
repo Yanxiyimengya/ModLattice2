@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { scriptSpecifier } from '../../../vfs/scripts';
 import {bridgeMember,javaTypes,coreTypes,scriptMarker} from '../workspace/scriptApi';
 import {validateBridge} from '../workspace/scriptValidation';
 import {enumNames} from '../workspace/scriptCommands';
@@ -130,7 +131,8 @@ export class Scripts {
             name === '@minecraft/vanilla-data' ? SDK + 'vanilla/index.d.ts' : '';
           if (fileExists(target)) return { resolvedFileName: target, extension: ts.Extension.Dts };
         }
-        if (!/^\.\.?\//.test(name)) return;
+        if (from.startsWith(this.root+'/scripts/')&&scriptSpecifier(name))name=this.root+name;
+        else if (!/^\.\.?\//.test(name)) return;
         const found = ts.resolveModuleName(name, from, settings, { fileExists, readFile }).resolvedModule;
         if (found && (from.startsWith(SDK) || !found.resolvedFileName.startsWith('/__'))) return found;
       }),

@@ -1,11 +1,9 @@
 import { mkdtemp, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ProjectInfo } from '../../../api';
-import {scopes} from '../../../application/itemTargets';
+import {parseMetadata} from '../project';
 import { exclusions,projection } from './isolation';
-import { strictJson } from '../bedrock';
 import type { PackageRequest } from '../compatibility/report';
-import { experimentNames, type Experiments } from '../compatibility/target';
 import { buildPackage, preparePacks } from '../export';
 import { createBuildCache, createProject, digest, nodeHost } from '../../../hosts/node';
 import { cacheGeneration } from '../../../hosts/node/cache';
@@ -16,7 +14,7 @@ import { createBuilder, MemoryStorage, ProjectStore, type BuildAdapter, type Bui
 import { unspecifiedVersion } from '../projectTypes';
 import { verifyMembers } from '../package';
 import { checkBudget, sameFiles, type Files } from '../projection';
-import { ensure, isObject, projectPath, textOf } from '../schema';
+import { ensure, projectPath, textOf } from '../schema';
 import { archiveKey, type CachedArchive, type PublishOptions } from './archive';
 import { renderer, rows } from './codec';
 import { decode } from './decode';
@@ -24,6 +22,7 @@ import { profileOutput, requireProfile, textureOutputs } from './profiles';
 import { checkTree, emptyTree, mountTree, readTree, updateTree, verifyTree, type BedrockChange,
   type CommitOptions, type Tree } from './io';
 import { metadata, type Location } from './schema';
+import { authoringFiles } from './mounts';
 
 export type { BedrockChange, CommitOptions };
 
@@ -103,29 +102,8 @@ function describe(snapshot: ProjectSnapshot, root: string, profile: BuildProfile
   if (!location) return info;
   const render = renderer(snapshot, index);
   const data = render(location);
-  const value: unknown = strictJson(textOf(data));
-  ensure(isObject(value) && value.formatVersion === 1 && typeof value.type === 'string' &&
-    typeof value.name === 'string' && typeof value.minecraftVersion === 'string', 'metadata');
-  const experiments: Experiments = {};
-  if (isObject(value.experiments)) for (const key of Object.keys(experimentNames)) {
-    const flag = value.experiments[key];
-    if (typeof flag === 'boolean') experiments[key as keyof Experiments] = flag;
-  }
-  const old = index.files.get('lattice/language.json');
-  if (old && experiments.betaApis === undefined) {
-    try {
-      const previous: unknown = strictJson(textOf(render(old)));
-      if (isObject(previous) && typeof previous.betaApis === 'boolean') experiments.betaApis = previous.betaApis;
-    } catch { /* Optional historical settings do not invalidate project metadata. */ }
-  }
-  const icon = isObject(value.icon) ? value.icon : {};
-  const image = typeof icon.image === 'string' && icon.image.length <= 512000 &&
-    /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(icon.image) ? icon.image : undefined;
-  const defaultScope=scopes.find(scope=>scope===value.defaultScope);
-  return { ...common, namespace, type: value.type, platform: typeof value.platform === 'string' ? value.platform : 'bedrock',
-    ...(defaultScope && {defaultScope}),
-    metadataHash: digest(data), kind: typeof icon.preset === 'string' && icon.preset.trim() ? icon.preset : 'island',
-    image, experiments };
+  const {type,platform,defaultScope,kind,image,experiments}=parseMetadata(textOf(data));
+  return {...common,namespace,type,platform,defaultScope,kind,image,experiments,metadataHash:digest(data)};
 }
 
 function compare(expected: Tree, actual: Tree) {
@@ -380,6 +358,7 @@ export function bedrockWorkspace(store: ProjectStore, userData: string) {
 
   return {
     project, build, verify, verifyMount, stageOutput, output,
+    filesystem(){return authoringFiles(rows(store.snapshot));},
     ownership(root:string){return new Map(mounted.get(path.resolve(root)));},
     async clear() {
       invalidateArchive();

@@ -74,15 +74,8 @@ export interface Installation<Signal extends RuntimeSignal = RuntimeSignal> {
   build(context: BuildContext<Signal>, saved: unknown, receipt: unknown): Promise<Build>;
   latest?(): Promise<void>;
 }
-export interface Migration {
-  owner: string;
-  selected?: string;
-  profiles: Record<string, unknown>;
-  deployments: Record<string, unknown>;
-}
 export interface RuntimeAdapter<Signal extends RuntimeSignal = RuntimeSignal> {
   id: string;
   name: string;
   discover(project: ProjectInfo, signal: Signal, pinned?: (key:string)=>string|undefined): Promise<Installation<Signal>[]>;
-  migrate?(directory: string, hash: string): Promise<Migration | undefined>;
 }

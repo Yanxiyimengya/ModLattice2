@@ -20,6 +20,7 @@ import {effectMaterials} from '../entities/schema';
 import {projectScripts} from './isolation';
 import {emitFunctions} from './scriptFunctions';
 import {compileBundle} from './scriptBundle';
+import {authoringFiles} from './mounts';
 
 export const particleTextureIssue='particle_effect.description.basic_render_parameters.texture requires a linked standalone PNG on Java';
 export function category(record:ResourceRecord,body:JsonObject,food=false){
@@ -41,6 +42,7 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
     .map(r=>r.path.replace(/\.ts$/,'.js')));
   // Event subscriptions must not depend on randomly assigned resource UUIDs.
   const subscriptions=new Map<string,{text:string;priority:number;scope:string}>();
+  let workspace:ReturnType<typeof authoringFiles>|undefined;
   for(const record of resources){
     const kind=platformKind(record.kind);
     if(['texture','model','item','recipe'].includes(kind))continue;
@@ -70,7 +72,8 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
     const item=(v:unknown)=>typeof v==='string'&&(allowed.has(v)||byKey.has(v))?v:fail('item '+String(v));
     if(!row)return fail('projection');
     if(kind==='script'){
-      subscriptions.set(row.path,{text:projectScripts(textOf(render(row)),row.path,scripts),
+      workspace??=authoringFiles(index);
+      subscriptions.set(workspace.path(row.path)??row.path,{text:projectScripts(textOf(render(row)),row.path,scripts),
         scope:String(record.properties.scope??'common'),priority:record.properties.scope==='common'?0:record.properties.loaders?2:1});
       continue;
     }

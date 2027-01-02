@@ -1,4 +1,4 @@
-import type { ArchiveSelection, PackageData, OutputRequest, PublicationReport } from './application/artifacts';
+import type { ArchiveSelection, PackageData, OutputRequest } from './application/artifacts';
 import type { Desktop, ProjectChange, ProjectInfo, ProjectSession, ProjectSettings } from './api';
 import {runtimeTrace} from './agent/runtimeTrace';
 import type { RuntimeEvent } from './runtime/protocol';
@@ -9,34 +9,30 @@ import path from 'node:path';
 import { sessionRead } from './application/sessionRead';
 import { diagnostic, failure, msg, type Text } from './i18n';
 import { gameVersion, isJavaVersion, loaders, requirements, type ItemTarget, type JavaVersion } from './application/itemTargets';
-import { digest, resources } from './files';
+import { bindFiles } from './vfs/workbench';
+import { digest } from './files';
 import { previewStore } from './cache';
-import { inProject, sourceRoot } from './hosts/application/writes';
+import { inProject } from './hosts/application/writes';
 import { NativeProject, inspectProject } from './application/nativeProject';
 import { nodeWorkspaceHost } from './hosts/application/nodeWorkspace';
 import { prepareProjectZip } from './hosts/application/projectImport';
 import type { PlatformRegistry } from './application/platform';
 import { recentProjects } from './hosts/application/recent';
 import { projectMonitor } from './hosts/application/monitor';
-import { platforms, createWorkbench, itemPublisher, javaRuntime, scopeEdits } from './composition';
+import { platforms, createWorkbench, itemPublisher, javaRuntime } from './composition';
 
 type Operations = Pick<Desktop, 'runtime' | 'language' | 'recentProjects' | 'changeRecent' | 'removeRecent' | 'openProject' | 'createProject' |
   'projectHistory' | 'projectBuild' |
   'editProject' | 'closeProject' | 'listResources' | 'readDocument' | 'readPixels' | 'savePixels' | 'scriptImports' | 'saveScripts' | 'saveDocument' | 'catalog' | 'lootResources' | 'stockItemPreview' | 'createContent' | 'changePlatforms' | 'importOriginal' | 'copySubpack' | 'checkPackage' |
   'languageSync' | 'saveLanguages' | 'projectLocalization' | 'saveProjectLocalization' | 'projectLanguageSync' | 'organize' | 'previewCache' | 'updateAttachment' | 'registerIcon' | 'registerTerrain' | 'importAsset' | 'importAssets' | 'originalAsset' | 'changeAsset' | 'moveAssets' | 'reviewMove' | 'references'>;
 
-interface Attachment { info: ProjectInfo; owner?: NativeProject }
 export interface ProjectProvider {
   inspect(folder:string): Promise<ProjectInfo>;
-  prepareProjectZip?(source:string):ReturnType<typeof prepareProjectZip>;
-  inspectView?(folder:string): Promise<ProjectInfo>;
-  package?(project:ProjectInfo,target:string,reproducible:boolean,review:boolean,request:OutputRequest):ReturnType<NativeProject['package']>;
-  outputName?(name:string,request:OutputRequest):string;
-  blockedReport?(error:unknown):(PublicationReport & {errors:number})|undefined;
-  selectArchive?(source:string,settings:ProjectSettings,member?:number):Promise<{type:ProjectSettings['type'];selection:ArchiveSelection}>;
-  importDirectory?(source:string,destination:string):Promise<Attachment>;
-  open(folder:string, recent:boolean): Promise<Attachment>;
-  create(folder:string,settings:ProjectSettings,source?:string|PackageData,selection?:ArchiveSelection): Promise<Attachment>;
+  prepareProjectZip(source:string):ReturnType<typeof prepareProjectZip>;
+  selectArchive(source:string,settings:ProjectSettings,member?:number):Promise<{type:ProjectSettings['type'];selection:ArchiveSelection}>;
+  importDirectory(source:string,destination:string):Promise<NativeProject>;
+  open(folder:string): Promise<NativeProject>;
+  create(folder:string,settings:ProjectSettings,source?:string|PackageData,selection?:ArchiveSelection): Promise<NativeProject>;
   edit(folder:string,hash:string|null,settings:ProjectSettings,current?:NativeProject): Promise<ProjectInfo>;
 }
 
@@ -46,24 +42,19 @@ export function workspaceFor(registry:PlatformRegistry) {
   return function nativeWorkspace(userData: string, destinations: Set<string>, approved: Set<string>,
     notify: (change: ProjectChange) => void, publish?: (event: Publication) => void,
     report?: (event: RuntimeEvent) => void, resetAgent?: () => void,
-    defaultFolder: () => string | undefined = () => [...destinations][0],
     openLog?: (file:string)=>Promise<void>, prepareAgent?: () => void) {
     const host=nodeWorkspaceHost(userData,registry);
-    const attach=(owner:NativeProject)=>({owner,info:owner.view});
     return composeWorkspace({
       inspect:folder=>inspectProject(folder,host),
       prepareProjectZip:source=>prepareProjectZip(host,source),
-      // Never convert a stale history path into a new project if its manifest disappeared.
-      open:async (folder,recent)=>attach(await NativeProject.open(host,folder,recent?undefined:defaultFolder())),
-      create:async (folder,settings,source,selection)=>
-        attach(await NativeProject.create(host,folder,settings,source,selection)),
+      open:folder=>NativeProject.open(host,folder),
+      create:(folder,settings,source,selection)=>NativeProject.create(host,folder,settings,source,selection),
       async selectArchive(source,settings,member) {
         const driver=registry.require(settings.platform);
         if(!driver.selectArchive)throw failure('errors.targetUnsupported');
         return driver.selectArchive(source,member);
       },
-      importDirectory:async(source,destination)=>
-        attach(await NativeProject.importDirectory(host,source,{destination})),
+      importDirectory:(source,destination)=>NativeProject.importDirectory(host,source,destination),
       async edit(folder,hash,settings,current){
         const owner=current??await NativeProject.open(host,folder);
         try{
@@ -116,23 +107,23 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     return result;
   }
 
-  function root(id: string) {
-    if (!session || id !== session.id) throw failure('errors.closed');
-    return session.project.path;
+  function active(id:string) {
+    if (!native || session?.id!==id) throw failure('errors.closed');
+    return native;
   }
-
+  const root=(id:string)=>active(id).root;
+  const vfs=(id:string)=>active(id).vfs;
   function requireWorkbench(id:string) {
-    const folder=root(id);
-    if(native&&!native.platform.workbench)throw failure('errors.targetUnsupported');
-    return folder;
+    const owner=active(id);
+    if(!owner.platform.workbench)throw failure('errors.targetUnsupported');
+    return owner.root;
   }
   async function project(id:string,workbench=true) {
-    const folder=workbench?requireWorkbench(id):root(id);
-    const owner=native;
-    const info=await (owner?owner.platform.inspect(folder):provider.inspectView?.(folder)??provider.inspect(folder));
-    if(owner)owner.platform.check(info);
-    if(info.metadataHash!==session?.project.metadataHash)throw failure('errors.settingsChanged');
-    return owner?.view??info;
+    const owner=active(id);
+    const info=await owner.platform.inspect(workbench?requireWorkbench(id):owner.root);
+    owner.platform.check(info);
+    if(owner!==native||info.metadataHash!==session?.project.metadataHash)throw failure('errors.settingsChanged');
+    return owner.view;
   }
   const trace=runtimeTrace();
   function dispose() {
@@ -150,17 +141,17 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     java = itemPublisher();
   }
 
-  async function activate({info,owner}:Attachment) {
-    const entry=await rememberProject(owner?.info ?? info, owner?.convertedFrom).catch(async error => {
-      await owner?.close();
+  async function activate(owner:NativeProject) {
+    const info=owner.view;
+    const entry=await rememberProject(owner.info).catch(async error => {
+      await owner.close();
       throw error;
     });
     dispose();
     native = owner;
     session = { id: randomUUID(), project: { ...entry, ...info } };
-    visible = owner ? { id: session.id, project: { ...session.project, path: owner.source },
-      ...(owner.convertedFrom ? { convertedFrom: owner.convertedFrom } : {}) } : session;
-    watching.start(session.id,info.path,owner);
+    visible = { id: session.id, project: { ...session.project, path: owner.source } };
+    watching.start(session.id,owner);
     prepareAgent?.();
     return visible;
   }
@@ -178,7 +169,10 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
   }
 
   const scope={
-    runtimeAdapters:[javaRuntime(userData,()=>native,(snapshot,loader,mc)=>java(snapshot,loader,mc))],
+    runtimeAdapters:[javaRuntime(userData,()=>native,(snapshot,loader,mc)=>{
+      if(!native?.platform.shared)throw failure('errors.targetUnsupported');
+      return java(snapshot,loader,mc,native.platform.shared.read);
+    })],
     provider,userData,publish,report:(event:RuntimeEvent)=>{
       if(session?.id===event.session)trace.push(event);
       report(event);
@@ -194,10 +188,10 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     changePlatforms:(id,request)=>serialized(async()=>{
       await project(id);
       const owner=native;
-      if(!owner||owner.platform.id!=='bedrock')throw failure('errors.targetUnsupported');
+      if(!owner?.platform.shared)throw failure('errors.targetUnsupported');
       const base=owner.store.snapshot;
       await owner.verify(base);
-      const {edits,affected}=scopeEdits(base,request);
+      const {edits,affected}=owner.platform.shared.edit(base,request);
       owner.store.preview(edits,base);
       if(!request.preview){
         await owner.applyPlatforms(edits,base);
@@ -206,6 +200,7 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
       return affected;
     }),
     ...editor.api,
+    ...bindFiles(editor.api,vfs),
     ...recents,
     createProject: (folder, settings, archive, selection) => switchProject(async () => {
       await loaded;
@@ -216,13 +211,13 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
       await loaded;
       if (!approved.has(folder)) throw failure('errors.chooseProject');
       const recent = isRecent(folder);
-      let attachment: Attachment;
+      let attachment: NativeProject;
       try {
         const resolved = await realpath(folder);
         if (!(await stat(resolved)).isDirectory() || path.relative(folder, resolved) !== '') {
           throw failure('errors.realFolder');
         }
-        attachment = await provider.open(resolved, recent);
+        attachment = await provider.open(resolved);
       } catch (error) {
         // Only flag a stale entry if inspection fails too. Mount errors can be temporary.
         if (recent && (await provider.inspect(folder)).metadataError) throw failure('recent.invalid');
@@ -235,24 +230,14 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
       const owner = native?.source === folder ? native : undefined;
       const info = await provider.edit(folder,hash,settings,owner);
       if (owner) changed(owner,owner.changed);
-      else if (session?.project.path === folder) {
-        resetAgent();
-        invalidate();
-        Object.assign(session.project, info);
-        prepareAgent?.();
-        void editor.language?.send({ type: 'refresh' }).catch(() => {});
-      }
       return info;
     }),
     projectHistory: (id, action) => {
       if (action === 'status') return sessionRead(scope, id, async () => {
-        if (!native) throw failure('errors.targetUnsupported');
-        return native.history('status');
+        return active(id).history('status');
       }, 'projectHistory');
       return serialized(async () => {
-        root(id);
-        const owner = native;
-        if (!owner) throw failure('errors.targetUnsupported');
+        const owner = active(id);
         const before = owner.revision;
         const result = await owner.history(action);
         if (owner.revision !== before) changed(owner, owner.changed);
@@ -261,17 +246,14 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     },
     projectBuild: (id, request) => {
       if (request?.type === 'list') return sessionRead(scope, id, async () => {
-        if (!native) throw failure('errors.targetUnsupported');
-        // Never re-read a mutable input from the cancellable lane.
-        return native.build({ type: 'list' });
+        return active(id).build({ type: 'list' });
       }, 'projectBuild');
       const changing = request?.type === 'select' || request?.type === 'runtimeProfile';
       if (changing && editor.runtimeBusy) return Promise.reject(failure('runtime.active'));
       return serialized(async () => {
         if (changing && editor.runtimeBusy) throw failure('runtime.active');
-        root(id);
-        const owner = native;
-        if (!owner || !request || typeof request !== 'object') throw failure('errors.targetUnsupported');
+        const owner = active(id);
+        if (!request || typeof request !== 'object') throw failure('errors.targetUnsupported');
         if (request.type !== 'select') return owner.build(request);
         if (typeof request.profile !== 'string') throw failure('errors.relative');
         if (request.profile !== owner.profile) {
@@ -286,7 +268,7 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
           native = selected;
           changed(selected, []);
           publish({ session:id, type:'restart' });
-          watching.start(id,selected.root,selected);
+          watching.start(id,selected);
           await owner.close();
         }
         if (!native || session?.id !== id) throw failure('errors.closed');
@@ -312,25 +294,16 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
       } finally { clearTimeout(timer); }
     },
     previewCache: async (id, key, payload) => {
-      const folder = root(id);
-      return cache(native ? userData : folder, key, payload);
-    },
-    async listResources(id) {
-      const files=await resources(root(id));
       root(id);
-      if (!native) return files;
-      const locations=native.locations();
-      return files.map(file=>{
-        const owner=locations.get(file.path)?.owner;
-        return owner?{...file,resourceId:owner}:file;
-      });
+      return cache(userData,key,payload);
     },
+    async listResources(id) { return vfs(id).list(); },
     async checkPackage(session, target, review=false, output='auto') {
       try {
         const {extension,bytes,report}=await prepare(session,target,true,review===true,output);
         return {target,extension,bytes:bytes.length,hash:digest(Buffer.from(bytes)),errors:0,...report};
       } catch (error) {
-        const report=review ? (native?.platform??provider).blockedReport?.(error) : undefined;
+        const report=review ? native?.platform.blockedReport?.(error) : undefined;
         if(report)return {target,extension:'',bytes:0,hash:'',...report};
         throw error;
       }
@@ -338,25 +311,21 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
   };
   const prepare = (id: string, target: string, reproducible=false, review=false, request:OutputRequest='auto') => serialized(async () => {
     const info = await project(id,false);
-    const owner = native, base = owner?.store.snapshot;
-    const verify = async () => {
-      root(id);
-      if (owner !== native) throw failure('errors.closed');
-      await owner?.verify(base);
-    };
-    if (owner) request = owner.output(request);
-    const name=(owner?.platform??provider).outputName?.(info.name,request)??info.name;
-    const result=owner ? await owner.package(target,reproducible,review,request)
-      : await provider.package?.(info,target,reproducible,review,request);
-    if(!result)throw failure('errors.targetUnsupported');
-    return { ...result, name, root: sourceRoot(info.path),
-      ...(owner ? { verify: () => serialized(verify) } : {}) };
+    const owner = active(id), base = owner.store.snapshot;
+    const verify = () => serialized(async()=>{
+      if (active(id)!==owner) throw failure('errors.closed');
+      await owner.verify(base);
+    });
+    request = owner.output(request);
+    const name=owner.platform.outputName?.(info.name,request)??info.name;
+    const result=await owner.package(target,reproducible,review,request);
+    return { ...result, name, root:owner.source, verify };
   });
   const prepareItems=(id:string,version:string,targets:ItemTarget[],mc:JavaVersion=gameVersion)=>serialized(async()=>{
     if(!isJavaVersion(mc))throw failure('errors.targetUnsupported');
     await project(id);
     const owner=native;
-    if(!owner || owner.platform.id!=='bedrock')throw failure('errors.targetUnsupported');
+    if(!owner?.platform.shared)throw failure('errors.targetUnsupported');
     if(!targets.length || new Set(targets).size!==targets.length ||
         targets.some(key=>key!=='bedrock'&&!loaders.includes(key)))throw failure('errors.relative');
     const base=owner.store.snapshot;
@@ -373,7 +342,7 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
           const pkg=await owner.package(version,true,false,'addon');
           files.push({target,name:'bedrock-'+version+'.mcaddon',bytes:pkg.bytes});
         }else{
-          const {name,bytes}=await java(base,target,mc);
+          const {name,bytes}=await java(base,target,mc,owner.platform.shared.read);
           files.push({target,name,bytes});
         }
       }catch(error){issues.push(msg('errors.file',{path:target,reason:diagnostic(error)}));}
@@ -388,7 +357,6 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     get runtimeBusy() { return editor.runtimeBusy; },
     view: () => session,
     async prepareProjectZip(source:string) {
-      if (!provider.prepareProjectZip) throw failure('errors.targetUnsupported');
       const plan = await provider.prepareProjectZip(source);
       return {
         preview: plan.preview,
@@ -407,7 +375,6 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
         const folder=path.dirname(destination);
         if(!approved.has(destination)||!destinations.has(folder)||path.basename(destination)!==settings.name)
           throw failure('errors.targetFolder');
-        if(!provider.selectArchive)throw failure('errors.targetUnsupported');
         const {type,selection}=await provider.selectArchive(from,settings,member);
         return activate(await provider.create(folder,{...settings,type},from,selection));
       });
@@ -415,20 +382,17 @@ export function composeWorkspace(provider:ProjectProvider,userData: string, dest
     importDirectory(from:string,destination:string) {
       return switchProject(async()=>{
         await loaded;
-        if(!approved.has(destination)||!destinations.has(path.dirname(destination))||!provider.importDirectory)
+        if(!approved.has(destination)||!destinations.has(path.dirname(destination)))
           throw failure('errors.targetFolder');
         return activate(await provider.importDirectory(from,destination));
       });
     },
     observe(id: string, listener: (event: import('./kernel').ProjectEvent) => void) {
-      root(id);
-      if (!native) throw failure('errors.targetUnsupported');
-      return native.store.subscribe(event => { if (session?.id === id) listener(event); });
+      return active(id).store.subscribe(event => { if (session?.id === id) listener(event); });
     },
+    vfs,
     locations(id: string) {
-      root(id);
-      if (!native) throw failure('errors.targetUnsupported');
-      return native.locations();
+      return active(id).locations();
     },
     runView<T>(id: string, action: () => Promise<T>) {
       return serialized(async () => { requireWorkbench(id); await native?.verify(); return action(); });

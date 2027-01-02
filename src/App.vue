@@ -129,10 +129,8 @@ async function enter(open: () => Promise<ProjectSession>) {
     if (!active.value) lastFocus = document.activeElement as HTMLElement;
     const next = await open();
     const project = displayProject(next.project);
-    if (next.convertedFrom) notify(msg('project.converted', { original: next.convertedFrom, destination: project.path }));
-    else if (project.metadataWarning) notify(project.metadataWarning);
-    projects.value = [project, ...projects.value.filter(p => !samePath(p.path, project.path)
-      && (!next.convertedFrom || !samePath(p.path,next.convertedFrom)))];
+    if (project.metadataWarning) notify(project.metadataWarning);
+    projects.value = [project, ...projects.value.filter(p => !samePath(p.path, project.path))];
     session.value = next;
     nextTick(() => document.querySelector<HTMLElement>('.workbench')?.focus({ preventScroll: true }));
     return true;
@@ -321,7 +319,7 @@ async function command(id: string) {
                     @action="act" @remove="removeRecent"/>
   </main>
   <Workbench v-if="active && session" ref="workbench" :key="session.id" :project="active" :theme="appliedTheme"
-             :session="session.id" :converted-from="session.convertedFrom" :project-settings="dialog" :leaving="switching"
+             :session="session.id" :project-settings="dialog" :leaving="switching"
              @command="command" @notify="notify" @project="updateProject"/>
   <ProjectImport ref="importer" @imported="imported"/>
   <ProjectDialog ref="dialog" :active-path="active?.path" @problem="projectProblem" @localize="command('localize')" @manifests="command('manifests')" @runtime="command('gameSettings')" :projects="projects" :submit="submit"/>

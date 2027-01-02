@@ -31,7 +31,7 @@ const kind = computed<Asset>(() => {
 const details = computed(() => {
   const path = props.entry.path;
   if (!props.disk || props.embedded || !logicalPath(path)) return '';
-  return t('assets.bytes') + props.disk.bytes.toLocaleString() + ' B\n' + t('assets.path') + path;
+  return t('assets.bytes') + props.disk.bytes.toLocaleString() + ' B\n' + t('assets.path') + (props.entry.virtualPath??path);
 });
 const changed = computed(() => !!rule.value && rule.value.output !== props.disk?.hash);
 const algorithms = [

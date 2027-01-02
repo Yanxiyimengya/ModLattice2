@@ -106,6 +106,6 @@ export function makeProvider<T extends Choice>(input:readonly T[], scope:Scope<T
 
 export function assetProvider(entries:readonly Entry[], required?:string) {
   return makeProvider(entries.filter(e=>!e.issue && (e.kind==='texture' || e.kind==='model')).map(e=>({
-    id:e.path, name:e.label, type:e.kind, kind:e.kind, path:e.path, preview:e.path, origin:'project' as const,keywords:e.geometry,
+    id:e.path, name:e.label, type:e.kind, kind:e.kind, path:e.virtualPath??e.path, preview:e.path, origin:'project' as const,keywords:e.geometry,
   })),{required});
 }

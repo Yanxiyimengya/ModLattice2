@@ -3,7 +3,7 @@ import { javaVersions, loaders, scopes, tabs } from '../../application/itemTarge
 import type { Desktop } from '../../api';
 import { isLocale } from '../../i18n';
 import {
-  baseline, bool, file, hash, integer, list, matches, MiB, nullable,
+  baseline, bool, resourceFile as file, hash, integer, list, matches, MiB, nullable,
   one, optional, requireValue, session, shape, source, tagged, text, word, type Rule,
 } from '../../application/ipc/guard';
 import { profileRequest, selection, type ProjectRules } from '../../application/ipc/project';

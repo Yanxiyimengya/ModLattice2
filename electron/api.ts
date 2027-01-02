@@ -74,7 +74,7 @@ export interface Desktop extends Application.RecentOperations<RecentProject> {
   closeProject(session: string): Promise<void>;
   projectHistory(session: string, action: ProjectHistoryAction): Promise<ProjectHistory>;
   projectBuild(session: string, request: ProjectBuildRequest): Promise<ProjectBuild>;
-  listResources(session: string): Promise<(Resource & {resourceId?:string})[]>;
+  listResources(session: string): Promise<Resource[]>;
   lootResources(session: string): Promise<import('./platforms/bedrock/loot/resources').Library>;
   stockItemPreview(session:string,id:string):ReturnType<typeof import('./platforms/bedrock/items/overrideSource').stockPreview>;
   importOriginal(session:string,input:import('./platforms/bedrock/native/original').OriginalInput):Promise<string>;

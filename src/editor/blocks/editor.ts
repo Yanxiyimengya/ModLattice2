@@ -113,10 +113,11 @@ export function useBlocks(session: string, target: () => string, docs: ReturnTyp
   async function register(path: string) {
     const atlas = docs.files.find(f => f.path === terrainPath(catalog.value.roots.rp ?? ''));
     if (atlas && (atlas.dirty || atlas.saving || atlas.external)) throw failure('blocks.badAtlas');
-    const key = await window.desktop.registerTerrain(session,path,catalog.value.terrainHash ?? null,true);
+    const address=catalog.value.objects.find(e=>e.path===path)?.virtualPath;
+    const key = await window.desktop.registerTerrain(session,address??path,catalog.value.terrainHash ?? null,true);
     await refresh();
     if (catalog.value.terrain?.[key] !== path) throw failure('studio.reselect');
-    return key;
+    return address?.startsWith('/textures/')?address:key;
   }
   return { face, faceEditing, selection, draft, preview, problems, register };
 }

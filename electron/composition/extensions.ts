@@ -70,7 +70,8 @@ export function desktopPlugins(folder:string,workspace:ReturnType<typeof nativeW
       await verify(item);
       return item.text;
     }
-    const {path,hash,revision,text,command}=request;
+    const {hash,revision,text,command}=request;
+    const path=workspace.vfs(session).resolve(request.path);
     const catalog=await manager.current();
     const history=await workspace.api.projectHistory(session,'status');
     const owner=workspace.locations(session).get(path)?.owner;

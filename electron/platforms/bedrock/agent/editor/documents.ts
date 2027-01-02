@@ -117,7 +117,7 @@ export function documentTools(s:Session):Tool[] {
     check(target,'wrong_resource');
     check(catalog.entries.some(e=>!e.folder && e.path===path),'not_found');
     check(!open.pending?.settings && !open.pending?.inspector,'conflict');
-    const {live,disk,text}=await v.files.source(path,ctx);
+    const {live,disk,text}=await v.files.source(path,ctx,false,catalog);
     const before:LiveDocument=live ?? {path,disk:disk.hash,handle:'',revision:0,active:false,dirty:false,
       locked:false,text:disk.content.replace(/^\uFEFF/,'')};
     const stamp=digest(text);
@@ -246,7 +246,10 @@ export function documentTools(s:Session):Tool[] {
       check(data,'conflict');
       if (persist) nextHash=digest(data);
     }
-    if (audit.verified) await s.service.agentDocument(s.session.id,path,next);
+    if (audit.verified) {
+      const projected=await s.service.agentDocument(s.session.id,path,next);
+      if(persist&&projected)nextHash=projected;
+    }
     if (save) {
       check(before.diagnostics,'not_ready');
       check(before.diagnostics.errors===0,'verification_failed');

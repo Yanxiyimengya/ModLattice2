@@ -14,6 +14,7 @@ import type { Facts, ReferenceReport } from './graph';
 
 import { texturePrefix, type Atlas, type TextureBinding } from './textures';
 import { patchRows } from '../sidecars';
+import type { ProjectVfs } from '../../../vfs/filesystem';
 interface RecordKey { atlas: string; key: string; texture: string; format?:unknown }
 const bindingRecord=(v:unknown):v is RecordKey=>object(v)&&[v.atlas,v.key,v.texture].every(s=>typeof s==='string'&&s.length>0);
 const storedFile=(rp:string,row:RecordKey)=>rp+row.texture+(row.format==='tga'?'.tga':'.png');
@@ -106,6 +107,30 @@ export async function newItemIcon(root:string,catalog:Catalog,texture:string,pix
   ]};
 }
 export class TextureBindings {
+  // Work on a private set of reservations. A failed save must not register
+  // a texture or affect the next inspector's key allocation.
+  async resolvePaths(fs:ProjectVfs,project:ProjectInfo,index:ReferenceIndex,path:string,source:string){
+    const facts=index.parse(path,source);
+    const rp=index.roots.rp;
+    let text=source;
+    const local=new TextureBindings();
+    local.reserved=new Map(this.reserved);
+    const pending=new Map<string,RecordKey>();
+    for(const use of facts.uses){
+      if(!isAtlas(use.type)||!use.value.startsWith('/textures/'))continue;
+      const relative=fs.resolve(use.value);
+      if(rp===undefined||index.graph.files.get(relative)?.kind!=='texture')throw failure('errors.locateTexture');
+      const atlas=atlasName(rp,use.type);
+      const {binding}=await local.inspect(project,index.roots,relative,index.hash(atlas)??null,use.type);
+      if(binding.pending){
+        const row=bindingRow(atlas,binding.key,relative,rp);
+        local.reserved.set(identity(row),row);
+        pending.set(identity(row),row);
+      }
+      text=patch(text,use.field,binding.key,path);
+    }
+    return {text,pending};
+  }
   // Also retain retired definitions in this session so Undo after Save can
   // restore the exact same key, without leaving a dangling mapping on disk.
   private reserved = new Map<string,RecordKey>();
@@ -218,7 +243,7 @@ export class TextureBindings {
   // Plan native and metadata changes together. No write occurs while inspecting
   // a draft or an external edit. Other dirty documents never replace disk edges.
   async plan(project:ProjectInfo,index:ReferenceIndex,removed:Set<string>,next?:Facts,release=false,
-      options:{preview?:boolean; icon?:TextureBinding|null;retire?:ReadonlySet<string>}={}) {
+      options:{preview?:boolean; icon?:TextureBinding|null;retire?:ReadonlySet<string>;pending?:ReadonlyMap<string,RecordKey>}={}) {
     const rp = index.roots.rp;
     const retired: RecordKey[] = [];
     const applied = new Set<string>();
@@ -280,7 +305,7 @@ export class TextureBindings {
         // A newly created document can consume its reviewed binding directly.
         // A failed creation must not leave a phantom reservation in the workspace.
         const pending = icon?.pending && icon.key===key && icon.atlas===atlas
-          ? bindingRow(atlas,key,icon.path,rp) : this.reserved.get(id);
+          ? bindingRow(atlas,key,icon.path,rp) : options.pending?.get(id)??this.reserved.get(id);
         if (incoming && !record && !pending && (registered || this.deletedKeys.has(id))) throw failure('errors.noPng',{key});
         if (incoming && pending) {
           if (record && !matches(pending,record)) throw conflict();

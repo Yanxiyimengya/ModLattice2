@@ -1,6 +1,6 @@
 # ModLattice 平台无关开发架构调研与迁移方案
 
-本文是设计提案。文中的新路径、接口和诊断码用于说明目标行为，当前版本尚未实现。调研依据为当前工作区源码、项目已有验证记录和平台官方资料。
+本文是设计提案。已落地的路径、引用及工程格式见 [工作区虚拟文件系统](vfs.md)。文中的公共 API 和诊断码用于说明后续目标。调研依据为工作区源码、项目已有验证记录和平台官方资料。
 
 ## 一、核心决策
 
@@ -12,7 +12,7 @@
 
 | 位置 | 现状与影响 | 建议 |
 | --- | --- | --- |
-| [kernel/types.ts](../electron/kernel/types.ts)、[shared.ts](../electron/kernel/shared.ts)、[paths.ts](../electron/kernel/paths.ts) | 已有 UUID、引用、快照、共享字段和受控磁盘路径 | 保留 v1 存储，先建立独立的逻辑索引 |
+| [kernel/types.ts](../electron/kernel/types.ts)、[shared.ts](../electron/kernel/shared.ts)、[paths.ts](../electron/kernel/paths.ts) | 已有 UUID、引用、快照、共享字段和受控磁盘路径 | 使用 v2 工程和基于快照的 VFS 索引 |
 | [composition.ts](../electron/composition.ts)、[nativeProject.ts](../electron/application/nativeProject.ts)、[platform.ts](../electron/application/platform.ts) | 默认构建配置决定工作区驱动，当前只注册 Bedrock。工作区同时负责挂载、编辑、构建和打包 | 拆出工作区服务、导入器、构建目标注册表。只增加一个 Java 工作区仍然会让目标决定编辑格式 |
 | [portable.ts](../electron/platforms/bedrock/workspace/portable.ts)、[families.ts](../electron/platforms/bedrock/workspace/families.ts) | Java 从 Bedrock 文件索引和渲染结果提取数据，部分 Java 文件已在这里生成 | 将原生解码、共享语义和 Java 文件生成分开。现有 `PortableContent` 含 Java 输出细节，只作过渡 |
 | [itemTargets.ts](../electron/application/itemTargets.ts)、[java/items.ts](../electron/platforms/java/items.ts) | 已有范围、加载器、默认配置和按运行版本临时构造的配置 | 抽出唯一的目标解析器，保留运行和导出各自的选项及版本锁 |
@@ -52,7 +52,7 @@ interface TargetAdapter {
 }
 ```
 
-`ResolvedProject` 只含本目标选中的资源、脚本模块、专属扩展和来源映射。适配器返回的计划接入已有 `BuildAdapter.plan`。公共层只依赖接口。第一阶段允许旧路径经独立兼容读入器生成共享数据，最终以“移除 Bedrock 读入器后新建纯 Java 工程仍可编辑、构建、运行”为验收条件。
+`ResolvedProject` 只含本目标选中的资源、脚本模块、专属扩展和来源映射。适配器返回的计划接入已有 `BuildAdapter.plan`。公共层只依赖接口。最终以“移除 Bedrock 读入器后新建纯 Java 工程仍可编辑、构建、运行”为验收条件。
 
 ## 三、统一资源身份和路径
 
@@ -74,7 +74,7 @@ interface TargetAdapter {
 
 ### 专属字段、变体与引用
 
-复用现有 `common / bedrock / java` 和加载器掩码。共享字段进入资源记录，平台独有字段可放在已支持的 `extensions/<platform>/<uuid>.json`。目标选择器只允许声明式数据，引用继续使用 UUID。沿用旧工程未标范围时的归属和配方引用推导规则，迁移前后逐目标比较资源集合。
+复用现有 `common / bedrock / java` 和加载器掩码。共享字段进入资源记录，平台独有字段可放在已支持的 `extensions/<platform>/<uuid>.json`。目标选择器只允许声明式数据，引用继续使用 UUID。资源显式声明目标范围，配方不能扩大材料和产物的平台范围。
 
 建议以共享值为基础，随后应用平台、加载器或版本条件下的覆盖。两个条件同时命中且写入同一字段时，只有更具体的条件可覆盖较宽条件。互不包含的条件发生冲突就报错，允许通过明确的交集变体解决。数组默认整段替换，带稳定成员 ID 的集合才按成员合并。每个结果字段保留来源，便于查看最终值和撤销覆盖。
 
@@ -120,7 +120,7 @@ events.blockPlaced.subscribe(({ player, block }) => {
 
 公共模块直接导入平台包应被拒绝，即使调用在运行时的 `if` 分支里。跨端通信只能通过声明过的消息通道。服务端逻辑不能加载客户端类，单人游戏也需区分逻辑端。[Forge 逻辑端说明](https://docs.minecraftforge.net/en/1.12.x/concepts/sides/)
 
-旧工程先沿用已有入口顺序和模块副作用。已有通用脚本的 `@minecraft/server` 导入由兼容层识别，只有验证过等价关系的符号才可自动迁移。原生基岩脚本不强制转换。提供 AST 级预览、差异和回退，避免全局替换模块名。保留 `@modlattice/java` 和既有储物 API 的兼容入口。
+公共脚本和平台专属脚本按当前工程的入口及模块依赖加载。目标适配器负责验证平台 API 和生成运行代码。
 
 编辑器插件 JS 库与游戏脚本分开解析。[现有插件管理器](../electron/extensions/manager.ts) 使用提供者和版本锁定库，命令经宿主预览提交。插件操作可逐步改为传递资源 ID、逻辑路径和修订号。若要发布游戏可用库，需单独声明游戏入口、目标、依赖锁和所需能力，随工程可复现构建。禁止把编辑器命令、宿主权限或仅存在于本机的插件依赖带入游戏。
 
@@ -191,16 +191,16 @@ events.blockPlaced.subscribe(({ player, block }) => {
 
 | 阶段 | 交付 | 通过条件 |
 | --- | --- | --- |
-| 0  固定基线 | 保存旧工程样本、各目标资源集合、解包后的产物摘要和两条错误的最小复现 | 覆盖纯基岩、纯 Java、通用、混合和多包同名工程。显式记录原有缺口 |
-| 1  路径与诊断 | 在原工作区外提供逻辑索引，扩展 [错误定位](../electron/diagnostics/issue.ts) 和 [IPC 校验](../electron/diagnostics/location.ts)，保留目标、能力、资源 ID、字段或行列。先接脚本、物品、纹理 | 切换目标后标签页、搜索、右键插件和诊断位置稳定。重命名后相对导入、撤销和旧链接可用。未编辑的工程字节不变 |
+| 0  固定基线 | 生成当前格式的工程样本、各目标资源集合、解包后的产物摘要和两条错误的最小复现 | 覆盖纯基岩、纯 Java、通用、混合和多包同名工程。显式记录原有缺口 |
+| 1  路径与诊断 | 在原工作区外提供逻辑索引，扩展 [错误定位](../electron/diagnostics/issue.ts) 和 [IPC 校验](../electron/diagnostics/location.ts)，保留目标、能力、资源 ID、字段或行列。先接脚本、物品、纹理 | 切换目标后标签页、搜索、右键插件和诊断位置稳定。重命名后相对导入、撤销和资源引用可用。未编辑的工程字节不变 |
 | 2  统一目标与能力 | 从现有版本表、资源表、经典版绑定和基岩 SDK 信息生成首批能力数据，先接两条示例 | 同一目标在补全、预检和构建中结果一致。切换运行目标不修改导出偏好，缓存不串用 |
 | 3  双端最小验证 | 一个物品、一张纹理、一个可放置方块、一段公共事件脚本。先接一个固定基岩稳定目标与 Java 1.21.4 的一个加载器 | 同一源码分别产出包和 JAR。成功放置只收到一次消息，取消时无消息。旧版给出预期诊断，储物工程无回归 |
 | 4  解耦编辑与构建 | 中立工作区接管创建、提交和变更监听，构建后端独立注册。按物品、配方、方块、实体、世界生成逐类迁移 | 新建纯 Java 样例无需创建 BP/RP 或解析 Bedrock JSON。原生基岩包保留未知字段与无损回写能力 |
 | 5  扩大版本覆盖 | 每个新增能力同时交付绑定、表项、类型、负例和运行证据。旧版放置事件作为独立任务 | 对目标表中全部组合运行静态及构建测试。行为测试按能力记录实际覆盖，不能用 JAR 生成成功代替游戏事件验证 |
 
-迁移期每类资源只有一个写入入口。可让新旧读入器并行计算并比较结果，禁止双写。优先沿用 v1 可表达的数据，新增必需字段或破坏旧版读写语义时，再使用 [迁移机制](../electron/kernel/migrations.ts) 预览差异并保留原件。回退时关闭新读入器或恢复迁移前副本。
+当前只支持 v2 工程。打开和导入工程归档时校验相同的格式版本。每类资源保留一个写入入口。
 
-验证可扩展 [工程内核测试](../validation/migration/kernel.cjs)、[通用物品测试](../validation/migration/portable-items.test.cjs)、[多版本产物测试](../validation/multiversion/export.test.cjs)、[运行目标测试](../validation/multiversion/runtime.cjs) 和 [储物验证](../validation/multiversion/storage.test.cjs)。在模块边界检查中禁止公共层导入任一平台实现，并禁止 Java 后端直接导入 Bedrock 工作区。旧工程兼容读入器只在组合入口接线。
+验证可扩展 [工程内核测试](../validation/migration/kernel.cjs)、[通用物品测试](../validation/migration/portable-items.test.cjs)、[多版本产物测试](../validation/multiversion/export.test.cjs)、[运行目标测试](../validation/multiversion/runtime.cjs) 和 [储物验证](../validation/multiversion/storage.test.cjs)。在模块边界检查中禁止公共层导入任一平台实现，并禁止 Java 后端直接导入 Bedrock 工作区。
 
 ### 编辑器呈现
 

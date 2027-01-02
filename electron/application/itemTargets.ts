@@ -109,8 +109,6 @@ export function compatible(profile:BuildProfile, loader:Loader) {
     (loader!=='fabric'||options.fabricApi===fabricApi);
 }
 
-// Unmarked legacy records belong to their native projection. An explicit common
-// resource must never disappear just because a target has no converter for it.
 export function applies(record:ResourceRecord,target:ItemTarget) {
   const {scope,loaders:only}=record.properties;
   if(scope==='common')return true;

@@ -38,6 +38,7 @@ import {validateLanguageFiles} from './native/languageFiles';
 import { addonIcon } from './export/packIcon';
 import {stockFormat,stockIcon,stockItem} from './items/overrides';
 import { digest, projectFile, readBytes, resources, visibleName } from '../../files';
+import { emitImports } from '../../vfs/scripts';
 
 // A generated script module has no source UUID to reuse. Give each pack a
 // stable, namespaced UUID without changing an existing manifest or module.
@@ -389,6 +390,11 @@ export async function preparePacks(project: ProjectInfo, version: string, runtim
       }
     }
     if (type==='data' && valid) {
+      for(const path of Object.keys(files))if(/^scripts\/.*\.js$/i.test(path)){
+        const source=decode(files[path]);
+        const output=emitImports(source,path,name=>Object.hasOwn(files,name));
+        if(output!==source)files[path]=Buffer.from(output);
+      }
       const script = modules.find((m:unknown) => readValue(m,'type') === 'script');
       if(terrains.length)installTerrain(files,script?.entry??'scripts/main.js',terrains);
       const projected=await installStorage(storage,files,script?.entry??'scripts/main.js',version,text);

@@ -31,8 +31,8 @@ export function projectMonitor(host:WatchContext) {
   let watcher: FSWatcher | undefined;
   let timer: NodeJS.Timeout | undefined;
 
-  function monitor(id: string, folder: string) {
-    const owner=host.owner();
+  function monitor(id:string,owner:NativeProject) {
+    const folder=owner.root;
     const paths = new Set<string>();
     const queued = new Set<ProjectChange>();
     let unnamed = false;
@@ -64,19 +64,17 @@ export function projectMonitor(host:WatchContext) {
         clearTimeout(timer);
         timer = setTimeout(() => {
           const event = {session:id,paths:Array.from(paths),refresh,revision};
-          const named = owner && !unnamed;
+          const named = !unnamed;
           const publish = () => {
             if (named && !queued.delete(event)) return;
             if (host.session() !== id || owner !== host.owner()) return;
             void host.language()?.watched(event.paths,event.refresh).catch(() => {});
-            notify(owner ? {...event,removed:event.paths.filter(key=>!owner.hash(key))} : event);
+            notify({...event,removed:event.paths.filter(key=>!owner.hash(key))});
           };
           // A projected move first removes the old logical file. Never send
           // that intermediate state to an editor awaiting the commit result.
-          if (owner) {
-            if (named) queued.add(event);
-            void host.queued().then(publish);
-          } else publish();
+          if (named) queued.add(event);
+          void host.queued().then(publish);
           unnamed = false;
           paths.clear();
           refresh = false;
@@ -184,9 +182,8 @@ export function projectMonitor(host:WatchContext) {
     clearTimeout(sourceTimer);
     clearTimeout(timer);
   }
-  function start(id:string,folder:string,owner?:NativeProject) {
-    const includeMount=monitor(id,folder);
-    if(owner)watchSource(owner,id,includeMount);
+  function start(id:string,owner:NativeProject) {
+    watchSource(owner,id,monitor(id,owner));
   }
   return {start,stop,get active(){return !!watcher;},flush:()=>refreshPending?.()};
 }

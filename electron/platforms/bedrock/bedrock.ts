@@ -22,6 +22,7 @@ export * from './compatibility/resources';
 export const particleMaterials = ['particles_alpha', 'particles_blend', 'particles_add', 'particles_opaque'] as const;
 
 export interface Entry {
+  virtualPath?: string;
   biomeAsset?:import('./native/biomeDocument').BiomeAsset;
   uiNamespace?:string;
   uiControls?:string[];
@@ -101,6 +102,7 @@ export interface ImportRule extends ImportOptions {
   output: string;
 }
 export interface Catalog {
+  entries?:import('../../application/contracts').Resource[];
   commonItems?:string[];
   platforms?:import('../../application/itemTargets').PlatformEntry[];
   platformRevision?:number;

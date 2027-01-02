@@ -22,7 +22,7 @@ export async function headless(launch:Launch,exit:()=>void,encrypted=false){
   // LiveServer serializes project calls. Open only the proposed text in the
   // language server, then release it before another session can observe it.
   let publication:((event:Publication)=>void)|undefined,version=0;
-  const projects=nativeWorkspace(data,roots,approved,()=>{},event=>publication?.(event),undefined,undefined,()=>undefined);
+  const projects=nativeWorkspace(data,roots,approved,()=>{},event=>publication?.(event));
   const visible=await openRequested(projects,roots,approved,launch);
   const session=visible.id,root=visible.project.path;
   async function diagnose(path:string,text:string){

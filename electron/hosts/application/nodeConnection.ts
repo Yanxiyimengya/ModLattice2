@@ -9,7 +9,7 @@ import { approvedSave, inside, requireOutsideProjects } from './writes';
 import type { ConnectionHost, WorkspaceService } from '../../application/capabilities';
 
 type WorkspaceFactory=(data:string,destinations:Set<string>,approved:Set<string>,notify:()=>void,
-  publish:undefined,report:(event:RuntimeEvent)=>void,resetAgent:undefined,defaultFolder:()=>undefined)=>WorkspaceService;
+  publish:undefined,report:(event:RuntimeEvent)=>void)=>WorkspaceService;
 
 function requireGrant(granted:unknown,code='denied'):asserts granted {
   if(!granted)throw new ProjectError(code);
@@ -31,7 +31,7 @@ export function nodeConnection(createWorkspace:WorkspaceFactory):ConnectionHost 
       if (from) requireGrant(!inside(from, root) && !inside(root, from) && !inside(from, data));
       await makeFolder(data);
 
-      const service=createWorkspace(data,new Set([dirname(root)]),new Set([root]),()=>{},undefined,report,undefined,()=>undefined);
+      const service=createWorkspace(data,new Set([dirname(root)]),new Set([root]),()=>{},undefined,report);
       try {
         const creating = options.create;
         let id: string;
