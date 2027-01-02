@@ -12,7 +12,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
-import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
@@ -34,7 +33,7 @@ final class Items {
     static final String FILE = "modlattice/items-v1.json";
     static final Map<String,JsonObject> sources = new TreeMap<>();
     static final Map<ResourceLocation,Block> blocks = new LinkedHashMap<>();
-    static final Map<ResourceLocation,EntityType<Pig>> mobs = new LinkedHashMap<>();
+    static final Map<ResourceLocation,EntityType<PathfinderMob>> mobs = new LinkedHashMap<>();
     static final Map<ResourceLocation,EntityType<Effect>> effects = new LinkedHashMap<>();
     static final Map<ResourceLocation,Dust> particles = new LinkedHashMap<>();
     static final Map<String,List<Item>> tabs = new LinkedHashMap<>();
@@ -106,10 +105,14 @@ final class Items {
             register.accept(id,block);
         });
     }
-    // Only add combat goals for entities explicitly configured for melee.
-    static final class Actor extends Pig {
-        Actor(EntityType<? extends Pig> type,Level level,JsonObject spec){
+    // No vanilla species AI, sounds, breeding, saddle or lightning conversion.
+    // Install only goals declared by the project.
+    static final class Actor extends PathfinderMob {
+        Actor(EntityType<? extends PathfinderMob> type,Level level,JsonObject spec){
             super(type,level);
+            if(spec.has("float"))goalSelector.addGoal(0,new net.minecraft.world.entity.ai.goal.FloatGoal(this));
+            if(spec.has("stroll"))goalSelector.addGoal(5,new net.minecraft.world.entity.ai.goal.RandomStrollGoal(this,spec.get("stroll").getAsDouble()));
+            if(spec.has("look"))goalSelector.addGoal(6,new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this,net.minecraft.world.entity.player.Player.class,spec.get("look").getAsFloat()));
             if(!spec.has("melee"))return;
             var melee=spec.getAsJsonObject("melee");
             goalSelector.addGoal(1,new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this,melee.get("speed").getAsDouble(),true));
@@ -120,10 +123,10 @@ final class Items {
         }
     }
     // Loaders may register items before entity types. The egg must refer to the exact registered instance.
-    private static EntityType<Pig> entityType(ResourceLocation id,JsonObject spec) {
+    private static EntityType<PathfinderMob> entityType(ResourceLocation id,JsonObject spec) {
         return mobs.computeIfAbsent(id,key->{
             models.put(key,spec);
-            return EntityType.Builder.<Pig>of((entity,level)->new Actor(entity,level,spec),MobCategory.CREATURE)
+            return EntityType.Builder.<PathfinderMob>of((entity,level)->new Actor(entity,level,spec),MobCategory.CREATURE)
                 .sized(spec.get("width").getAsFloat(),spec.get("height").getAsFloat())
                 .build(ResourceKey.create(Registries.ENTITY_TYPE,key));
         });
@@ -138,8 +141,8 @@ final class Items {
             models.put(id,spec); effects.put(id,type); register.accept(id,type);
         });
     }
-    static void attributes(BiConsumer<EntityType<Pig>,AttributeSupplier.Builder> add) {
-        mobs.forEach((id,type)->add.accept(type,Pig.createAttributes()
+    static void attributes(BiConsumer<EntityType<PathfinderMob>,AttributeSupplier.Builder> add) {
+        mobs.forEach((id,type)->add.accept(type,Mob.createMobAttributes()
             .add(Attributes.MAX_HEALTH,models.get(id).get("health").getAsDouble())
             .add(Attributes.ATTACK_DAMAGE,models.get(id).has("melee")?models.get(id).getAsJsonObject("melee").get("damage").getAsDouble():0)
             .add(Attributes.MOVEMENT_SPEED,models.get(id).get("speed").getAsDouble())));

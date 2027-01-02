@@ -13,6 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.passive.*;
+import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.item.*;
 import net.minecraft.util.*;
@@ -41,7 +42,7 @@ public final class ForgeContent {
     static final Map<ResourceLocation,Block> blocks=new LinkedHashMap<>();
     static final Map<Block,Machine.Plan> machines=new IdentityHashMap<>();
     static final Map<ResourceLocation,Item> items=new LinkedHashMap<>();
-    static final Map<ResourceLocation,EntityType<EntityPig>> types=new LinkedHashMap<>(); // @13..
+    static final Map<ResourceLocation,EntityType<EntityCreature>> types=new LinkedHashMap<>(); // @13..
     static JsonObject root;
     static void each(String group,BiConsumer<ResourceLocation,JsonObject> fn){
         if(root.has(group))for(JsonElement e:root.getAsJsonArray(group)){
@@ -161,24 +162,22 @@ public final class ForgeContent {
         models.forEach((type,s)->{ // @13..
             if(!s.has("spawnEgg"))return; // @13..
             ResourceLocation id=new ResourceLocation(MOD,s.get("name").getAsString()); // @13..
-            put(new ResourceLocation(MOD,s.get("spawnEgg").getAsString()),new ItemSpawnEgg(entity(id,type.asSubclass(EntityPig.class)),0x2c7568,0xbfea55,settings(s)),s); // @13..
+            put(new ResourceLocation(MOD,s.get("spawnEgg").getAsString()),new ItemSpawnEgg(entity(id,type.asSubclass(EntityCreature.class)),0x2c7568,0xbfea55,settings(s)),s); // @13..
         }); // @13..
         items.values().forEach(item->e.getRegistry().register(item));
     }
-    public static final class Species extends EntityPig {
-        // EntityPig(World) hard-codes the vanilla pig type in 1.13. The spawn
-        // packet must identify the registered species on the client as well.
-        @Override public EntityType<?> getType(){ // @13..
-            JsonObject s=models.get(getClass()); // @13..
-            return types.get(new ResourceLocation(MOD,s.get("name").getAsString())); // @13..
-        } // @13..
+    public static final class Species extends EntityCreature {
         public Species(World w){
-            super(w);
+            super(w); // @..12
+            super(types.get(new ResourceLocation(MOD,models.get(Species.class).get("name").getAsString())),w); // @13..
             JsonObject s=models.get(getClass());
             setSize(s.get("width").getAsFloat(),s.get("height").getAsFloat());
             getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(s.get("health").getAsDouble());
             getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(s.get("speed").getAsDouble());
             setHealth(getMaxHealth());
+            if(s.has("float"))tasks.addTask(0,new net.minecraft.entity.ai.EntityAISwimming(this));
+            if(s.has("stroll"))tasks.addTask(5,new net.minecraft.entity.ai.EntityAIWander(this,s.get("stroll").getAsDouble()));
+            if(s.has("look"))tasks.addTask(6,new net.minecraft.entity.ai.EntityAIWatchClosest(this,EntityPlayer.class,s.get("look").getAsFloat()));
         }
         @Override protected ResourceLocation getLootTable(){
             return new ResourceLocation(MOD,"entities/"+models.get(getClass()).get("name").getAsString());
@@ -190,15 +189,15 @@ public final class ForgeContent {
         for(Map.Entry<Class<?>,JsonObject> entry:models.entrySet()){
             JsonObject s=entry.getValue();
             ResourceLocation id=new ResourceLocation(MOD,s.get("name").getAsString());
-            Class<? extends EntityPig> type=entry.getKey().asSubclass(EntityPig.class);
-            EntityEntryBuilder<EntityPig> b=EntityEntryBuilder.<EntityPig>create().entity(type).id(id,index++).name(key(s)).tracker(80,3,true); // @..12
+            Class<? extends EntityCreature> type=entry.getKey().asSubclass(EntityCreature.class);
+            EntityEntryBuilder<EntityCreature> b=EntityEntryBuilder.<EntityCreature>create().entity(type).id(id,index++).name(key(s)).tracker(80,3,true); // @..12
             if(s.has("spawnEgg"))b.egg(0x2c7568,0xbfea55); // @..12
             e.getRegistry().register(b.build()); // @..12
             e.getRegistry().register(entity(id,type).setRegistryName(id)); // @13..
         }
     }
-    static EntityType<EntityPig> entity(ResourceLocation id,Class<? extends EntityPig> type){ // @13..
-        return types.computeIfAbsent(id,key->EntityType.Builder.<EntityPig>create(type,w->{ // @13..
+    static EntityType<EntityCreature> entity(ResourceLocation id,Class<? extends EntityCreature> type){ // @13..
+        return types.computeIfAbsent(id,key->EntityType.Builder.<EntityCreature>create(type,w->{ // @13..
             try{return type.getConstructor(World.class).newInstance(w);}catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);} // @13..
         }).tracker(80,3,true).build(key.toString())); // @13..
     } // @13..

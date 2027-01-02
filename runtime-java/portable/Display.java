@@ -8,7 +8,7 @@ import net.minecraft.client.render.entity.*;
 import net.minecraft.client.render.entity.model.*;
 import net.minecraft.client.render.*; // @15..
 import net.minecraft.client.util.math.MatrixStack; // @15..
-import net.minecraft.entity.passive.PigEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.Identifier;
 import net.fabricmc.fabric.api.client.render.EntityRendererRegistry; // @..14
 import net.fabricmc.fabric.api.client.rendereregistry.v1.EntityRendererRegistry; // @15..16
@@ -27,14 +27,14 @@ public final class Display implements ClientModInitializer {
             JsonObject spec=Content.models.get(type); // @15..
             EntityRendererRegistry.INSTANCE.register(type,(ctx,unused)-> // @15..16
             EntityRendererRegistry.register(type,ctx-> // @17..
-                spec.has("rig")?new Render(ctx,id,spec.getAsJsonObject("rig")):new PigEntityRenderer(ctx)); // @15..
+                new Render(ctx,id,spec.getAsJsonObject("rig"))); // @15..
         }); // @15..
     }
-    static class Render extends MobEntityRenderer<PigEntity,EntityModel<PigEntity>> {
+    static class Render extends MobEntityRenderer<MobEntity,EntityModel<MobEntity>> {
         final Map<Object,Identifier> textures=new HashMap<>();
         Render(EntityRenderDispatcher ctx){ // @..14
             super(ctx,new Rig(),.5f); // @..14
-            Content.mobs.forEach((id,type)->textures.put(type,Content.models.get(type).has("rig")?texture(id):new Identifier("textures/entity/pig/pig.png"))); // @..14
+            Content.mobs.forEach((id,type)->textures.put(type,texture(id))); // @..14
         } // @..14
         Render(EntityRenderDispatcher ctx,Identifier id,JsonObject rig){ // @15..16
         Render(EntityRendererFactory.Context ctx,Identifier id,JsonObject rig){ // @17..
@@ -42,21 +42,21 @@ public final class Display implements ClientModInitializer {
             textures.put(Content.mobs.get(id),texture(id)); // @15..
         } // @15..
         static Identifier texture(Identifier id){return new Identifier(id.getNamespace(),"textures/entity/"+id.getPath()+".png");}
-        @Override public Identifier getTexture(PigEntity mob){return textures.get(mob.getType());}
+        @Override public Identifier getTexture(MobEntity mob){return textures.get(mob.getType());}
     }
     static float[] floats(JsonArray data){
         float[] result=new float[data.size()];
         for(int i=0;i<result.length;i++)result[i]=data.get(i).getAsFloat();
         return result;
     }
-    static class Rig extends EntityModel<PigEntity> {
+    static class Rig extends EntityModel<MobEntity> {
         final List<ModelPart> parts=new ArrayList<>(),roots=new ArrayList<>();
         final List<float[]> defaults=new ArrayList<>();
-        final Map<PigEntity,Motion> clocks=new WeakHashMap<>();
+        final Map<MobEntity,Motion> clocks=new WeakHashMap<>();
         Motion.Program program;
-        final Map<Object,EntityModel<PigEntity>> variants=new HashMap<>(); // @..14
+        final Map<Object,EntityModel<MobEntity>> variants=new HashMap<>(); // @..14
         Rig(){ // @..14
-            Content.models.forEach((key,s)->variants.put(key,s.has("rig")?new Rig(s.getAsJsonObject("rig")):new PigEntityModel<>())); // @..14
+            Content.models.forEach((key,s)->variants.put(key,new Rig(s.getAsJsonObject("rig")))); // @..14
         } // @..14
         Rig(JsonObject rig){
             if(rig.has("motion"))program=Motion.parse(rig.getAsJsonObject("motion"));
@@ -86,7 +86,7 @@ public final class Display implements ClientModInitializer {
             this.parents=parents;
         }
         List<Integer> parents;
-        void pose(PigEntity mob,float limb,float speed,float age,float yaw,float pitch){
+        void pose(MobEntity mob,float limb,float speed,float age,float yaw,float pitch){
             Motion motion=program==null?null:clocks.computeIfAbsent(mob,key->new Motion(program,parts.size()));
             if(motion!=null){
                 motion.set("modified_move_speed",speed);motion.set("is_moving",speed>.01);
@@ -111,12 +111,12 @@ public final class Display implements ClientModInitializer {
             current=motion;
         }
         Motion current;
-        @Override public void render(PigEntity mob,float limb,float speed,float age,float yaw,float pitch,float scale){ // @..14
+        @Override public void render(MobEntity mob,float limb,float speed,float age,float yaw,float pitch,float scale){ // @..14
             if(!variants.isEmpty()){variants.get(mob.getType()).render(mob,limb,speed,age,yaw,pitch,scale);return;} // @..14
             pose(mob,limb,speed,age,yaw,pitch); // @..14
             for(ModelPart part:roots)part.render(scale); // @..14
         } // @..14
-        @Override public void setAngles(PigEntity mob,float limb,float speed,float age,float yaw,float pitch){ // @15..
+        @Override public void setAngles(MobEntity mob,float limb,float speed,float age,float yaw,float pitch){ // @15..
             pose(mob,limb,speed,age,yaw,pitch); // @15..
         } // @15..
         @Override public void render(MatrixStack matrices,VertexConsumer out,int light,int overlay,float r,float g,float b,float a){ // @15..

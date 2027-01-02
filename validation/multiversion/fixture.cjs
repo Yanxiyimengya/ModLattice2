@@ -33,6 +33,7 @@ async function fixture(folder,dimensions){
       ids:[ref(kind)],setting:{scope:'common',links},preview:false})
     if(dimensions)await bind('dimension',{biome:ref('biome')})
     await bind('entity',{model:ref('model'),texture:ref('texture'),animation:ref('animation'),loot:ref('loot')})
+    await api.createContent(id,{kind:'entity',id:'mlsugar:blank',name:'Blank',language:'ts',creationScope:'java',entityPreset:'empty'})
     return {app,id,version,project:project.path}
   }catch(e){await app.dispose();throw e}
 }

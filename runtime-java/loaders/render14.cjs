@@ -29,7 +29,7 @@ module.exports=function render(src){
     .replaceAll('float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light','double x,double y,double z,float yaw,float partial')
     .replace('super.render(mob,yaw,partial,stack,buffers,light)','super.render(mob,x,y,z,yaw,partial)')
     .replace(/        @Override public void renderToBuffer[^]*?        Rig\(JsonObject rig\)/,[
-     '        @Override public void render(Pig e,float swing,float speed,float age,float yaw,float pitch,float scale){',
+     '        @Override public void render(PathfinderMob e,float swing,float speed,float age,float yaw,float pitch,float scale){',
      '            update(current);parts.get(0).render(scale);',
      '        }',
      '        Rig(JsonObject rig)'

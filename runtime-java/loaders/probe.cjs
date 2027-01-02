@@ -4,6 +4,7 @@ module.exports=function probe(raw,loader,v){
  let src=raw
  if(v==='1.21.1')src=src.replace('server.getRecipeManager().get(RegistryKey.of(RegistryKeys.RECIPE,id("recipe1")))','server.getRecipeManager().get(id("recipe1"))')
    .replace('type.create(world,SpawnReason.COMMAND)','type.create(world)')
+   .replace('blankType.create(world,SpawnReason.COMMAND)','blankType.create(world)')
  if(loader==='fabric')return select(src,n)
  const api=neo?'net.neoforged':'net.minecraftforge'
  const bus=neo?api+'.neoforge.common.NeoForge.EVENT_BUS':api+'.common.MinecraftForge.EVENT_BUS'

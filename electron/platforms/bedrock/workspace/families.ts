@@ -10,6 +10,7 @@ import type {Index} from './codec';
 import type {Row} from './schema';
 import {failure} from '../../../i18n';
 import {faceAtlas} from './faceAtlas';
+import {PNG} from 'pngjs';
 import {playback} from './playback';
 import {miningField,miningSeconds} from '../blocks/mining';
 import {blockBoxes,fullBlockBox,portableBlockIssue} from './portableBlock';
@@ -27,6 +28,19 @@ export function category(record:ResourceRecord,body:JsonObject,food=false){
   const desc=body.description;
   const auto=creativeTab(isObject(desc)&&isObject(desc.menu_category)?desc.menu_category.category:undefined,record.kind,food);
   return tabs.find(k=>k!=='auto'&&k===record.properties.javaTab)??auto;
+}
+
+// A blank entity remains visible while its artwork is being authored. Generate
+// the neutral box in the Java export only, without creating project assets.
+function blankEntity(width:number,height:number,fail:(field:string)=>never){
+  const w=Math.max(1,Math.round(width*16)),h=Math.max(1,Math.round(height*16));
+  const texture=new PNG({width:w*4,height:h+w});
+  texture.data.fill(Buffer.from([156,178,181,255]));
+  const rig=bakeRig({'minecraft:geometry':[{
+    description:{texture_width:texture.width,texture_height:texture.height},
+    bones:[{name:'root',cubes:[{origin:[-w/2,0,-w/2],size:[w,h,w],uv:[0,0]}]}]
+  }]},undefined,fail);
+  return {rig,texture:PNG.sync.write(texture)};
 }
 
 export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Array,resources:ResourceRecord[],
@@ -169,7 +183,7 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
       const animated=animation&&json(animation);
       const graph=animated&&animation?playback(index.files.values(),json,animation.file.member,id,animated,
         record.properties.scope==='java'?record.properties.motionConfig:undefined,fail):undefined;
-      const rig=mesh?bakeRig(mesh,animated,fail,graph,packed):undefined;
+      let rig=mesh?bakeRig(mesh,animated,fail,graph,packed):undefined;
       const family=c['minecraft:type_family'];
       if(isObject(family)&&Array.isArray(family.family)&&family.family.includes('modlattice_effect')){
         if(!rig)return fail('effect requires model + texture (artwork_import with target)');
@@ -201,7 +215,17 @@ export function families(namespace:string,index:Index,render:(row:Row)=>Uint8Arr
           tints:[-13863576,-4199723].map(value=>({type:'minecraft:constant',value}))}});
         result.labels['item.'+namespace+'.'+spawnEgg]=name.replaceAll('_',' ')+' Spawn Egg';
       }
-      result.entities.push({name,spawnEgg,width:number(size.width??0.9,0.01,32,'width'),height:number(size.height??0.9,0.01,32,'height'),
+      const width=number(size.width??0.9,0.01,32,'width'),height=number(size.height??0.9,0.01,32,'height');
+      if(!rig){
+        const blank=blankEntity(width,height,fail);
+        rig=blank.rig;
+        result.files[assets+'textures/entity/'+name+'.png']=blank.texture;
+      }
+      const stroll=c['minecraft:behavior.random_stroll'],look=c['minecraft:behavior.look_at_player'];
+      result.entities.push({name,spawnEgg,width,height,
+        ...(isObject(c['minecraft:behavior.float'])?{float:true}:{}),
+        ...(isObject(stroll)?{stroll:number(stroll.speed_multiplier??1,0,10,'stroll speed')}:{}),
+        ...(isObject(look)?{look:number(look.look_distance??6,0,128,'look distance')}:{}),
         health:number(readShared(record,'entity','maxHealth')??(isObject(health)?health.max??health.value:health)??10,1,1024,'health'),
         speed:number(readShared(record,'entity','movementSpeed')??value(c['minecraft:movement'])??(melee||c['minecraft:navigation.walk']||c['minecraft:behavior.random_stroll']?0.25:0),0,4,'movement'),melee,rig});
       result.labels['entity.'+namespace+'.'+name]=name;

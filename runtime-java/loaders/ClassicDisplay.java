@@ -4,7 +4,7 @@ import java.util.*;
 import com.google.gson.*;
 import net.minecraft.client.model.*;
 import net.minecraft.client.renderer.entity.*;
-import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.EntityCreature;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 
@@ -14,9 +14,9 @@ final class Display {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Display()); // @..12
         ForgeContent.models.forEach((type,s)->{
             ResourceLocation texture=new ResourceLocation(ForgeContent.MOD,"textures/entity/"+s.get("name").getAsString()+".png");
-            RenderingRegistry.registerEntityRenderingHandler((Class<EntityPig>)type,manager->
-                !s.has("rig")?new RenderPig(manager):new RenderLiving<EntityPig>(manager,new Rig(s.getAsJsonObject("rig")),.5f){
-                    @Override protected ResourceLocation getEntityTexture(EntityPig e){return texture;}
+            RenderingRegistry.registerEntityRenderingHandler((Class<EntityCreature>)type,manager->
+                new RenderLiving<EntityCreature>(manager,new Rig(s.getAsJsonObject("rig")),.5f){
+                    @Override protected ResourceLocation getEntityTexture(EntityCreature e){return texture;}
                 });
         });
     }

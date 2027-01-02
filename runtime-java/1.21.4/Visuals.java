@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.PathfinderMob;
 
 /** Client-only. Geometry is baked on resource reload, motion evaluated for each entity. */
 final class Visuals {
@@ -39,14 +39,13 @@ final class Visuals {
     static ParticleProvider<net.minecraft.core.particles.SimpleParticleType> provider(SpriteSet sprites) {
         return (type,level,x,y,z,vx,vy,vz)->new Sprite((Items.Dust)type,sprites,level,x,y,z,vx,vy,vz);
     }
-    static EntityRendererProvider<Pig> renderer(ResourceLocation id) {
+    static EntityRendererProvider<PathfinderMob> renderer(ResourceLocation id) {
         var spec=Items.models.get(id);
-        if(!spec.has("rig"))return PigRenderer::new;
         return context->new Render(context,id,spec.getAsJsonObject("rig"));
     }
     static final class State extends LivingEntityRenderState { Motion motion; }
-    static final class Render extends MobRenderer<Pig,State,Rig> {
-        final Map<Pig,Motion> players=new WeakHashMap<>();
+    static final class Render extends MobRenderer<PathfinderMob,State,Rig> {
+        final Map<PathfinderMob,Motion> players=new WeakHashMap<>();
         final Motion.Program program;
         final int bones,radius;
         final ResourceLocation texture;
@@ -57,11 +56,11 @@ final class Visuals {
             bones=rig.getAsJsonArray("bones").size();
             texture=ResourceLocation.fromNamespaceAndPath(id.getNamespace(),"textures/entity/"+id.getPath()+".png");
         }
-        @Override protected AABB getBoundingBoxForCulling(Pig mob){
+        @Override protected AABB getBoundingBoxForCulling(PathfinderMob mob){
             return super.getBoundingBoxForCulling(mob).inflate(radius);
         }
         @Override public State createRenderState(){return new State();}
-        @Override public void extractRenderState(Pig mob,State state,float partial){
+        @Override public void extractRenderState(PathfinderMob mob,State state,float partial){
             super.extractRenderState(mob,state,partial);
             if(program==null)return;
             Motion m=players.computeIfAbsent(mob,key->new Motion(program,bones));

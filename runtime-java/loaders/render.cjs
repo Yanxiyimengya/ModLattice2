@@ -4,26 +4,26 @@ module.exports=function render(src,old){
  src['Visuals.java']=src['Visuals.java']
    .replace(/^import .*entity.state.*\n/gm,'')
    .replace(/static final class State extends .*?\{ Motion motion; \}/,'static final class State { Motion motion; float yRot; }')
-   .replace('MobRenderer<Pig,State,Rig>','MobRenderer<Pig,Rig>')
-   .replace(/@Override protected AABB getBoundingBoxForCulling\(Pig[^]*?if\(program==null\)return;/,
-    '@Override public boolean shouldRender(Pig mob,Frustum f,double x,double y,double z){\n'+
+   .replace('MobRenderer<PathfinderMob,State,Rig>','MobRenderer<PathfinderMob,Rig>')
+   .replace(/@Override protected AABB getBoundingBoxForCulling\(PathfinderMob[^]*?if\(program==null\)return;/,
+    '@Override public boolean shouldRender(PathfinderMob mob,Frustum f,double x,double y,double z){\n'+
     '            return super.shouldRender(mob,f,x,y,z)||f.isVisible(mob.getBoundingBox().inflate(radius));\n'+
     '        }\n'+
-    '        @Override public void render(Pig mob,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){\n'+
+    '        @Override public void render(PathfinderMob mob,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){\n'+
     '            model.current=null;\n'+
     '            if(program!=null)update(mob,partial);\n'+
     '            super.render(mob,yaw,partial,stack,buffers,light);\n'+
     '        }\n'+
-    '        void update(Pig mob,float partial){')
+    '        void update(PathfinderMob mob,float partial){')
    .replace('state.motion=m;', 'model.current=m;')
    .replaceAll('state.walkAnimationSpeed','mob.walkAnimation.speed(partial)')
    .replaceAll('state.walkAnimationPos','mob.walkAnimation.position(partial)')
    .replace('state.isBaby','mob.isBaby()').replace('state.xRot','mob.getViewXRot(partial)')
    .replace('state.yRot','mob.getViewYRot(partial)-mob.yBodyRot').replace('state.ageInTicks','(mob.tickCount+partial)')
-   .replace('getTextureLocation(State state)','getTextureLocation(Pig mob)')
-   .replace('EntityModel<State> {','net.minecraft.client.model.HierarchicalModel<Pig> {\n        Motion current;\n        public ModelPart root(){return parts.get(0);}')
+   .replace('getTextureLocation(State state)','getTextureLocation(PathfinderMob mob)')
+   .replace('EntityModel<State> {','net.minecraft.client.model.HierarchicalModel<PathfinderMob> {\n        Motion current;\n        public ModelPart root(){return parts.get(0);}')
    .replace(/super\(bake\(rig\)\);\s*parts.add\(root\(\)\);/,'parts.add(bake(rig));')
-   .replace(/void setupAnim\(State state\) \{\s*super.setupAnim\(state\);/,'void setupAnim(Pig mob,float swing,float speed,float age,float yaw,float pitch){update(current);}\n        void update(Motion current){\n            parts.forEach(ModelPart::resetPose);')
+   .replace(/void setupAnim\(State state\) \{\s*super.setupAnim\(state\);/,'void setupAnim(PathfinderMob mob,float swing,float speed,float age,float yaw,float pitch){update(current);}\n        void update(Motion current){\n            parts.forEach(ModelPart::resetPose);')
    .replaceAll('state.motion','current')
    .replace(/class Frame extends .* \{/,'class Frame { boolean isInvisible;')
    .replace('final PlayerRenderState player=new PlayerRenderState();','AbstractClientPlayer player;')

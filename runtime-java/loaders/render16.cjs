@@ -8,7 +8,7 @@ module.exports=function render(src){
    .replace('LightTexture.FULL_BRIGHT','15728880')
    .replace(/context\.bakeLayer\(ModelLayers\.PLAYER(?:_SLIM)?\)/g,'0f')
    .replace(/    static ModelPart bake[^]*?var cubes=CubeListBuilder.create\(\);/,[
-    '    static final class Rig extends net.minecraft.client.model.EntityModel<Pig> {',
+    '    static final class Rig extends net.minecraft.client.model.EntityModel<PathfinderMob> {',
     '        Motion current;',
     '        final List<ModelPart> parts=new ArrayList<>();',
     '        final List<float[]> offsets=new ArrayList<>();',

@@ -83,8 +83,8 @@ module.exports=function adapt(src,loader){
    .replace('mc.options.getCameraType().isFirstPerson()','mc.options.thirdPersonView==0')
    .replace(/(player|e)\.getPosition\(partial\)/g,'new Vec3($1.xo+($1.getX()-$1.xo)*partial,$1.yo+($1.getY()-$1.yo)*partial,$1.zo+($1.getZ()-$1.zo)*partial)')
  if(fabric){
-   src['Items.java']=src['Items.java'].replace(/EntityType\.Builder\.<Pig>of\([^]*?\.build\(key.toString\(\)\);/,[
-      'net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.<Pig>create(',
+   src['Items.java']=src['Items.java'].replace(/EntityType\.Builder\.<PathfinderMob>of\([^]*?\.build\(key.toString\(\)\);/,[
+      'net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.<PathfinderMob>create(',
       '    MobCategory.CREATURE,(entity,level)->new Actor(entity,level,spec))',
       '    .dimensions(EntityDimensions.scalable(spec.get("width").getAsFloat(),spec.get("height").getAsFloat())).build();'
    ].join('\n            '))

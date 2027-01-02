@@ -103,7 +103,22 @@ test('one workspace switches versions, isolation, exact loader metadata and dete
     if(!modern)assert.equal(json(files['assets/mlsugar/models/item/block1.json']).parent,'mlsugar:block/block1')
     const manifest=json(files[single?'modlattice/mlsugar.json':'modlattice/items-v1.json'])
     assert.equal(manifest.trades[0].sell,'mlsugar:berry')
-    assert.ok(manifest.entities[0].rig.motion.clips.length)
+    const custom=manifest.entities.find(e=>e.name==='entity1')
+    const blank=manifest.entities.find(e=>e.name==='blank')
+    assert.ok(custom.rig.motion.clips.length)
+    assert.ok(custom.stroll>0&&custom.look>0)
+    assert.equal(blank.speed,0)
+    for(const key of ['melee','float','stroll','look'])assert.equal(blank[key],undefined)
+    assert.equal(blank.spawnEgg,'blank_spawn_egg')
+    assert.equal(blank.rig.bones.length,1)
+    assert.ok(files['assets/mlsugar/textures/entity/blank.png'])
+    // Check the actual remapped classes shipped in each JAR, including both
+    // per-species classes generated for classic Forge.
+    const actors=Object.keys(runtime).filter(k=>/(?:Items\$Actor|ForgeContent\$Species\d+)\.class$/.test(k))
+    assert.equal(actors.length,pin.classic?2:1)
+    const base=target==='fabric'?'class_1314':pin.classic?'entity/EntityCreature':
+      pin.java===8?'entity/CreatureEntity':'world/entity/PathfinderMob'
+    for(const actor of actors)assert.ok(Buffer.from(runtime[actor]).includes('net/minecraft/'+base),actor+' '+mc)
     if(pin.pack<6){
       assert.equal(manifest.dimensions[0].biome,'mlsugar:biome1')
       assert.equal(manifest.biomes[0].name,'biome1')

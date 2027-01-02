@@ -109,6 +109,20 @@ public final class Check {
             require(block!=Blocks.AIR&&world.getBlockState(pos).getBlock()==block,"block");
             Entity mob=ForgeRegistries.ENTITIES.getValue(id("entity1")).newInstance(world); // @..12
             Entity mob=ForgeRegistries.ENTITIES.getValue(id("entity1")).create(world); // @13..
+            require(mob instanceof EntityCreature&&!(mob instanceof EntityAgeable),"non-breedable custom mob");
+            Entity blank=ForgeRegistries.ENTITIES.getValue(id("blank")).newInstance(world); // @..12
+            Entity blank=ForgeRegistries.ENTITIES.getValue(id("blank")).create(world); // @13..
+            require(blank instanceof EntityCreature&&!(blank instanceof EntityAgeable),"empty species");
+            blank.setLocationAndAngles(x+2.5,y,z+3.7,180,0);
+            require(world.spawnEntity(blank),"empty spawn");
+            ItemStack held=player.getHeldItem(EnumHand.MAIN_HAND);
+            try{
+                ItemStack egg=new ItemStack(Items.SPAWN_EGG,2); // @..12
+                ItemMonsterPlacer.applyEntityIdToItemStack(egg,id("blank")); // @..12
+                ItemStack egg=new ItemStack(ForgeRegistries.ITEMS.getValue(id("blank_spawn_egg")),2); // @13..
+                player.setHeldItem(EnumHand.MAIN_HAND,egg);
+                require(!blank.processInitialInteract(player,EnumHand.MAIN_HAND)&&egg.getCount()==2,"egg ignored");
+            }finally{player.setHeldItem(EnumHand.MAIN_HAND,held);}
             mob.setLocationAndAngles(x+1.3,y,z+3.7,180,0);
             ((EntityLiving)mob).setNoAI(true);
             require(world.spawnEntity(mob),"mob");

@@ -14,7 +14,9 @@ import net.minecraft.client.util.*;
 import net.minecraft.block.*;
 import net.minecraft.item.*;
 import net.minecraft.entity.*;
-import net.minecraft.entity.passive.PigEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.util.Hand;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -90,8 +92,26 @@ public final class Check implements ClientModInitializer {
         Entity mob=type.create(world); // @..20
         Entity mob=type.create(world,SpawnReason.COMMAND); // @21..
         mob.refreshPositionAndAngles(x+1.3,y,z+3.7,180,0);
-        ((PigEntity)mob).setAiDisabled(true);
+        require(mob instanceof MobEntity&&!(mob instanceof PassiveEntity),"non-breedable custom mob");
+        ((MobEntity)mob).setAiDisabled(true);
         require(world.spawnEntity(mob)&&mob.getType()==type,"mob");
+        EntityType<?> blankType=Registry.ENTITY_TYPE.get(id("blank")); // @..19
+        EntityType<?> blankType=Registries.ENTITY_TYPE.get(id("blank")); // @20..
+        Item egg=Registry.ITEM.get(id("blank_spawn_egg")); // @..19
+        Item egg=Registries.ITEM.get(id("blank_spawn_egg")); // @20..
+        Entity blank=blankType.create(world); // @..20
+        Entity blank=blankType.create(world,SpawnReason.COMMAND); // @21..
+        require(blank instanceof MobEntity&&!(blank instanceof PassiveEntity)&&blank.getType()==blankType&&egg!=Items.AIR,"empty species");
+        blank.refreshPositionAndAngles(x+2.5,y,z+3.7,180,0);
+        require(world.spawnEntity(blank),"empty spawn");
+        ItemStack held=player.getMainHandStack();
+        try{
+            player.setStackInHand(Hand.MAIN_HAND,new ItemStack(egg,2));
+            require(!blank.interact(player,Hand.MAIN_HAND),"egg ignored"); // @..15
+            require(blank.interact(player,Hand.MAIN_HAND)==net.minecraft.util.ActionResult.PASS,"egg ignored"); // @16..
+            require(player.getMainHandStack().getCount()==2,"egg retained");
+            require(world.getOtherEntities(blank,blank.getBoundingBox().expand(1.0),e->e instanceof net.minecraft.entity.passive.PigEntity).isEmpty(),"no pig offspring"); // @16..
+        }finally{player.setStackInHand(Hand.MAIN_HAND,held);}
         entity=mob.getEntityId(); // @..16
         entity=mob.getId(); // @17..
     }
